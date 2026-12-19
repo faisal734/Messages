@@ -375,4 +375,24 @@ class ConversationListTest {
         )
         assertEquals(listOf(1L), viaScan)
     }
+
+    @Test
+    fun lockedConversationsAreHiddenUnlessExplicitlyIncluded() {
+        val normal = convo(1, name = "Normal")
+        val locked = convo(2, name = "Secret").copy(isLocked = true)
+        val lockedArchived = convo(3, name = "Old Secret", archived = true).copy(isLocked = true)
+        val all = listOf(normal, locked, lockedArchived)
+
+        assertEquals(listOf(1L), filter(all, showArchived = false))
+        assertEquals(emptyList<Long>(), filter(all, showArchived = true))
+        assertEquals(emptyList<Long>(), filter(all, query = "Secret"))
+
+        val vault = ids(
+            ConversationList.filter(
+                all, showArchived = false, query = "", snippetFor = { it.snippet },
+                includeLocked = true
+            )
+        )
+        assertEquals(listOf(1L, 2L), vault)
+    }
 }

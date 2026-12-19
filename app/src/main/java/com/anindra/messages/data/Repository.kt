@@ -887,6 +887,8 @@ class Repository(private val context: Context) {
         if (conversationId != null) {
             clauses += "m.conversation_id=?"
             args += conversationId.toString()
+        } else {
+            clauses += "c.is_locked=0"
         }
         if (query.isNotBlank()) {
             clauses += "m.body LIKE ? ESCAPE '\\'"
@@ -2713,10 +2715,67 @@ class Repository(private val context: Context) {
         notifyChanged()
     }
 
+    private fun cleanReactionSnippet(raw: String): String {
+        var s = raw.trim().replace(Regex("\\s+"), " ")
+        s = s.removeSuffix("...").removeSuffix("\u2026").trim()
+        if ((s.startsWith('"') && s.endsWith('"') && s.length >= 2) ||
+            (s.startsWith('\u201C') && s.endsWith('\u201D') && s.length >= 2) ||
+            (s.startsWith('\'') && s.endsWith('\'') && s.length >= 2)
+        ) {
+            s = s.substring(1, s.length - 1).trim()
+        }
+        return s
+    }
+
+    private fun findReactionTargetBlocking(
+        dbHandle: SQLiteDatabase,
+        convoId: Long,
+        rawSnippet: String,
+        beforeTimestamp: Long? = null
+    ): Pair<Long, String>? {
+        val clean = cleanReactionSnippet(rawSnippet)
+        if (clean.isEmpty()) return null
+        val timeClause = if (beforeTimestamp != null) " AND timestamp <= ?" else ""
+        val args = if (beforeTimestamp != null) {
+            arrayOf(convoId.toString(), beforeTimestamp.toString())
+        } else {
+            arrayOf(convoId.toString())
+        }
+        var prefixMatch: Pair<Long, String>? = null
+        var containsMatch: Pair<Long, String>? = null
+        dbHandle.rawQuery(
+            "SELECT id,body,reactions FROM messages WHERE conversation_id=? AND deleted_at=0$timeClause ORDER BY timestamp DESC, id DESC LIMIT 120",
+            args
+        ).use { c ->
+            while (c.moveToNext()) {
+                val body = c.getString(1) ?: continue
+                if (ReactionFallback.parse(body) != null) continue
+                val quoted = com.anindra.messages.ui.MessageReactions.quote(body)
+                val trimmed = body.trim().replace(Regex("\\s+"), " ")
+                val id = c.getLong(0)
+                val rx = c.getString(2) ?: ""
+                if (quoted == clean || trimmed == clean) {
+                    return id to rx
+                }
+                if (prefixMatch == null && clean.length >= 2 &&
+                    (quoted.startsWith(clean) || trimmed.startsWith(clean) || clean.startsWith(quoted))
+                ) {
+                    prefixMatch = id to rx
+                }
+                if (containsMatch == null && clean.length >= 6 &&
+                    (quoted.contains(clean, ignoreCase = true) || trimmed.contains(clean, ignoreCase = true))
+                ) {
+                    containsMatch = id to rx
+                }
+            }
+        }
+        return prefixMatch ?: containsMatch
+    }
+
     /**
      * Applies a reaction that arrived as text from another of our devices
      * (#188). Finds the newest message in the conversation whose body matches
-     * the quoted snippet and toggles the emoji on it. Returns false when nothing
+     * the quoted snippet and applies the emoji on it. Returns false when nothing
      * matches, so the caller stores the text as an ordinary message instead.
      */
     suspend fun applyIncomingReaction(
@@ -2726,20 +2785,8 @@ class Repository(private val context: Context) {
         added: Boolean
     ): Boolean = runOnIoAsync {
         val convoId = conversationIdForAddressBlocking(address) ?: return@runOnIoAsync false
-        val like = snippet.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        var targetId = -1L
-        var current = ""
-        db.readableDatabase.rawQuery(
-            "SELECT id,reactions FROM messages WHERE conversation_id=? AND deleted_at=0 " +
-                "AND body LIKE ? ESCAPE '\\' ORDER BY timestamp DESC, id DESC LIMIT 1",
-            arrayOf(convoId.toString(), like)
-        ).use { c ->
-            if (c.moveToFirst()) {
-                targetId = c.getLong(0)
-                current = c.getString(1)
-            }
-        }
-        if (targetId < 0) return@runOnIoAsync false
+        val (targetId, current) = findReactionTargetBlocking(db.readableDatabase, convoId, snippet)
+            ?: return@runOnIoAsync false
         val map = parseReactions(current).toMutableMap()
         if (added) map[emoji] = (map[emoji] ?: 0) + 1 else map.remove(emoji)
         db.writableDatabase.execSQL(
@@ -2748,6 +2795,67 @@ class Repository(private val context: Context) {
         )
         notifyChanged()
         true
+    }
+
+    /**
+     * Converts any leftover reaction fallback text bubbles already stored in
+     * `messages` into emoji badges on their target message and soft-deletes the
+     * redundant text bubble.
+     */
+    private fun reconcileStoredReactionBubblesBlocking(): Boolean {
+        val writable = db.writableDatabase
+        data class StoredReaction(val id: Long, val convoId: Long, val body: String, val timestamp: Long)
+        val candidates = mutableListOf<StoredReaction>()
+        writable.rawQuery(
+            """SELECT id, conversation_id, body, timestamp FROM messages
+               WHERE deleted_at=0 AND (body LIKE 'Reacted %' OR body LIKE 'Removed %'
+                 OR body LIKE 'تفاعل %' OR body LIKE 'أزال %')
+               ORDER BY timestamp ASC, id ASC""",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                candidates += StoredReaction(
+                    id = c.getLong(0),
+                    convoId = c.getLong(1),
+                    body = c.getString(2) ?: "",
+                    timestamp = c.getLong(3)
+                )
+            }
+        }
+        if (candidates.isEmpty()) return false
+        val touchedConvos = HashSet<Long>()
+        val now = System.currentTimeMillis()
+        writable.beginTransactionNonExclusive()
+        try {
+            for (row in candidates) {
+                val parsed = ReactionFallback.parse(row.body) ?: continue
+                val (targetId, current) = findReactionTargetBlocking(
+                    writable, row.convoId, parsed.snippet, beforeTimestamp = row.timestamp
+                ) ?: continue
+                val map = parseReactions(current).toMutableMap()
+                if (parsed.added) {
+                    map[parsed.emoji] = (map[parsed.emoji] ?: 0).coerceAtLeast(1)
+                } else {
+                    map.remove(parsed.emoji)
+                }
+                writable.execSQL(
+                    "UPDATE messages SET reactions=? WHERE id=?",
+                    arrayOf<Any?>(serializeReactions(map), targetId)
+                )
+                writable.execSQL(
+                    "UPDATE messages SET deleted_at=? WHERE id=?",
+                    arrayOf<Any?>(now, row.id)
+                )
+                touchedConvos.add(row.convoId)
+            }
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
+        }
+        if (touchedConvos.isNotEmpty()) {
+            refreshConversationSnippetsFor(touchedConvos)
+        }
+        return touchedConvos.isNotEmpty()
     }
 
     fun markMessageStatusSuspend(messageId: Long, status: String) {
@@ -5379,6 +5487,8 @@ class Repository(private val context: Context) {
                 var done = 0
                 var pagedSucceeded = false
                 var uncachedProgressNotified = false
+                data class PendingSyncReaction(val sms: SysSms, val parsed: ReactionFallback.Parsed)
+                val pendingSyncReactions = ArrayList<PendingSyncReaction>()
 
                 fun resolveBatchNames(batch: List<SysSms>) {
                     if (!contactsAllowed) return
@@ -5415,6 +5525,13 @@ class Repository(private val context: Context) {
                     writable.beginTransactionNonExclusive()
                     try {
                         for (m in pending) {
+                            val parsedReaction = ReactionFallback.parse(m.body)
+                            if (parsedReaction != null) {
+                                pendingSyncReactions.add(PendingSyncReaction(m, parsedReaction))
+                                seenInRun?.add(m.sysId)
+                                done++
+                                continue
+                            }
                             val target = cachedCanonical(m.address)
                             val key = target.lowercase()
                             val isMe = m.type != android.provider.Telephony.Sms.MESSAGE_TYPE_INBOX
@@ -5751,6 +5868,112 @@ class Repository(private val context: Context) {
                             }
                         }
                     }
+                    if (pendingSyncReactions.isNotEmpty()) {
+                        val chronological = pendingSyncReactions.sortedWith(
+                            compareBy({ it.sms.normalizedTs }, { it.sms.sysId })
+                        )
+                        val unmatchedInbound = ArrayList<SysSms>()
+                        writable.beginTransactionNonExclusive()
+                        try {
+                            for (item in chronological) {
+                                val m = item.sms
+                                val isMe = m.type != android.provider.Telephony.Sms.MESSAGE_TYPE_INBOX
+                                val targetAddr = cachedCanonical(m.address)
+                                val cid = addressIndex.find(targetAddr, targetAddr.lowercase())
+                                val match = if (cid != null && cid > 0L) {
+                                    findReactionTargetBlocking(
+                                        writable, cid, item.parsed.snippet, beforeTimestamp = m.normalizedTs
+                                    )
+                                } else {
+                                    null
+                                }
+                                if (match != null) {
+                                    val (targetId, currentRx) = match
+                                    val map = parseReactions(currentRx).toMutableMap()
+                                    if (item.parsed.added) {
+                                        map[item.parsed.emoji] = (map[item.parsed.emoji] ?: 0).coerceAtLeast(1)
+                                    } else {
+                                        map.remove(item.parsed.emoji)
+                                    }
+                                    writable.execSQL(
+                                        "UPDATE messages SET reactions=? WHERE id=?",
+                                        arrayOf<Any?>(serializeReactions(map), targetId)
+                                    )
+                                    changed = true
+                                } else if (!isMe) {
+                                    unmatchedInbound.add(m)
+                                }
+                            }
+                            writable.setTransactionSuccessful()
+                        } finally {
+                            writable.endTransaction()
+                        }
+                        if (unmatchedInbound.isNotEmpty()) {
+                            resolveBatchNames(unmatchedInbound)
+                            batchLatest.clear()
+                            writable.beginTransactionNonExclusive()
+                            try {
+                                for (m in unmatchedInbound) {
+                                    val target = cachedCanonical(m.address)
+                                    val key = target.lowercase()
+                                    val normalizedTs = m.normalizedTs
+                                    var cid = addressIndex.find(target, key) ?: -1L
+                                    if (cid <= 0L) {
+                                        val displayName = resolvedNames[target] ?: target
+                                        insertConvoStmt.bindString(1, target)
+                                        insertConvoStmt.bindString(2, displayName)
+                                        insertConvoStmt.bindString(3, m.body)
+                                        insertConvoStmt.bindLong(4, normalizedTs)
+                                        insertConvoStmt.bindLong(5, 0L)
+                                        cid = insertConvoStmt.executeInsert()
+                                        if (cid <= 0L) continue
+                                        insertRecipientStmt.bindLong(1, cid)
+                                        insertRecipientStmt.bindString(2, target)
+                                        insertRecipientStmt.executeInsert()
+                                        addressIndex.put(cid, target, key, isGroup = false)
+                                        convoLatestTs[cid] = normalizedTs
+                                    } else {
+                                        val prevTs = convoLatestTs[cid] ?: Long.MIN_VALUE
+                                        if (normalizedTs > prevTs) {
+                                            convoLatestTs[cid] = normalizedTs
+                                            batchLatest[cid] = LatestSnippet(normalizedTs, m.body, false)
+                                        }
+                                        if (cid in preExistingConvos) touchedPreExistingConvos.add(cid)
+                                    }
+                                    val status = com.anindra.messages.ui.MessageDetails.statusFromProvider(m.type, m.providerStatus)
+                                    insertMsgStmt.bindLong(1, cid)
+                                    insertMsgStmt.bindString(2, m.body)
+                                    insertMsgStmt.bindLong(3, normalizedTs)
+                                    insertMsgStmt.bindLong(4, 0L)
+                                    insertMsgStmt.bindString(5, status)
+                                    insertMsgStmt.bindLong(6, m.sysId)
+                                    insertMsgStmt.bindString(7, MmsSupport.TRANSPORT_SMS)
+                                    insertMsgStmt.bindLong(8, m.subId.toLong())
+                                    insertMsgStmt.bindLong(9, m.sentAt)
+                                    val rowId = insertMsgStmt.executeInsert()
+                                    if (rowId > 0L) {
+                                        insertProviderIdStmt.bindLong(1, rowId)
+                                        insertProviderIdStmt.bindString(2, MmsSupport.TRANSPORT_SMS)
+                                        insertProviderIdStmt.bindLong(3, m.sysId)
+                                        insertProviderIdStmt.executeInsert()
+                                    }
+                                    changed = true
+                                }
+                                if (batchLatest.isNotEmpty()) {
+                                    for ((cid, latest) in batchLatest) {
+                                        updateConvoSnippetStmt.bindString(1, latest.body)
+                                        updateConvoSnippetStmt.bindLong(2, latest.timestamp)
+                                        updateConvoSnippetStmt.bindLong(3, if (latest.isMe) 1L else 0L)
+                                        updateConvoSnippetStmt.bindLong(4, cid)
+                                        updateConvoSnippetStmt.executeUpdateDelete()
+                                    }
+                                }
+                                writable.setTransactionSuccessful()
+                            } finally {
+                                writable.endTransaction()
+                            }
+                        }
+                    }
                 } finally {
                     insertConvoStmt.close()
                     insertRecipientStmt.close()
@@ -5765,6 +5988,10 @@ class Repository(private val context: Context) {
 
                 // SMS-only app: skip MMS provider scanning during sync to keep it fast.
                 if (repairGroupThreadsBlocking()) changed = true
+                if (!settings.reactionCleanupDone) {
+                    if (reconcileStoredReactionBubblesBlocking()) changed = true
+                    settings.reactionCleanupDone = true
+                }
 
                 val stale = hasAnyRow(
                     """SELECT 1 FROM conversations c

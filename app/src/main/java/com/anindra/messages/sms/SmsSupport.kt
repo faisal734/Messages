@@ -147,7 +147,8 @@ object NotificationHelper {
         privacyMode: Boolean = false,
         senderIcon: IconCompat? = null,
         audio: Boolean = false,
-        contact: Boolean = false
+        contact: Boolean = false,
+        hideBody: Boolean = false
     ): NotificationCompat.Style {
         val hideLinks = app.repository.settings.hideLinks
         val person = Person.Builder().setName(senderName)
@@ -158,6 +159,15 @@ object NotificationHelper {
             .build()
         val style = NotificationCompat.MessagingStyle(me)
             .setConversationTitle(senderName)
+
+        if (hideBody || privacyMode) {
+            style.addMessage(
+                NotificationCompat.MessagingStyle.Message(
+                    fallbackText, System.currentTimeMillis(), person
+                )
+            )
+            return style
+        }
 
         val history = convoId
             ?.let { app.repository.notificationHistory(it, NotificationHistory.MAX_LINES) }
@@ -202,7 +212,7 @@ object NotificationHelper {
             val message = NotificationCompat.MessagingStyle.Message(
                 text, it.timestamp, if (it.fromMe) me else person
             )
-            if (!privacyMode && it === newestImage && it.imageUri != null) {
+            if (it === newestImage && it.imageUri != null) {
                 NotificationImage.prepare(context, it.imageUri)?.let { uri ->
                     message.setData(NotificationImage.MIME, uri)
                 }
@@ -545,7 +555,15 @@ object NotificationHelper {
         val isMuted = convoId != null && app.repository.isConversationMutedBlocking(convoId)
         if (isMuted) return
         val isLockedChat = convoId != null && app.repository.isConversationLockedBlocking(convoId)
-        val hideDetails = privacyMode || isLockedChat
+        val displayMode = NotificationPolicy.resolveDisplayMode(
+            globalMode = settings.notificationDisplayMode,
+            perConversationMode = convoId?.let { settings.notificationDisplayModeFor(it) },
+            privacyModeEnabled = privacyMode,
+            isLockedChat = isLockedChat
+        )
+        if (displayMode == com.anindra.messages.data.NotificationDisplayMode.MUTE_ALL) return
+        val hideSender = displayMode == com.anindra.messages.data.NotificationDisplayMode.HAVE_MESSAGE
+        val hideBody = hideSender || displayMode == com.anindra.messages.data.NotificationDisplayMode.SENDER_ONLY
 
         val tapIntent = Intent(context, MainActivity::class.java)
         tapIntent.putExtra("open_conversation_address", from)
@@ -582,8 +600,8 @@ object NotificationHelper {
             .setLabel(replyLabel)
             .build()
 
-        // Alphanumeric sender IDs cannot receive replies, and locked chats hide inline reply.
-        val replyAction = if (replyable && !isLockedChat) {
+        // Alphanumeric sender IDs cannot receive replies, and hidden-body or locked chats hide inline reply.
+        val replyAction = if (replyable && !hideBody && !isLockedChat) {
             NotificationCompat.Action.Builder(
                 R.drawable.ic_reply, replyLabel, replyIntent
             ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
@@ -621,11 +639,10 @@ object NotificationHelper {
         ).build()
 
         val senderName = app.repository.contactNameFor(from) ?: from
-        val avatar = if (hideDetails) null else ConversationAvatar.forAddress(context, from)
-        val title = if (hideDetails) context.getString(R.string.notif_title_private) else senderName
+        val avatar = if (hideSender) null else ConversationAvatar.forAddress(context, from)
+        val title = if (hideSender) context.getString(R.string.notif_title_private) else senderName
         val text = when {
-            isLockedChat -> context.getString(R.string.chat_locked_preview)
-            privacyMode -> context.getString(R.string.notif_body_private)
+            hideBody -> context.getString(R.string.notif_body_private)
             body.isBlank() && imageUri != null -> context.getString(R.string.notif_photo)
             body.isBlank() && audio -> context.getString(R.string.notif_voice)
             app.repository.settings.hideLinks -> hideUrls(body)
@@ -637,6 +654,7 @@ object NotificationHelper {
         // notification still posts, just without a bubble.
         val bubbleConversationId = convoId?.takeIf {
             !isLockedChat &&
+                !hideBody &&
                 app.repository.settings.bubblesFor(it) &&
                 NotificationBubble.shouldAttach(it, replyable)
         }
@@ -664,8 +682,9 @@ object NotificationHelper {
             .setContentIntent(tap)
             .setStyle(
                 groupedStyle(
-                    context, app, convoId, senderName, text, imageUri, privacyMode,
-                    senderIcon = avatar?.icon, audio = audio, contact = contact
+                    context, app, convoId, title, text, imageUri, privacyMode,
+                    senderIcon = avatar?.icon, audio = audio, contact = contact,
+                    hideBody = hideBody
                 )
             )
         avatar?.let { builder.setLargeIcon(it.bitmap) }

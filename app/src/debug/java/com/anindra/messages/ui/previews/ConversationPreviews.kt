@@ -49,6 +49,9 @@ import com.anindra.messages.ui.SwipeActionDialog
 import com.anindra.messages.ui.SwipeActionPreview
 import com.anindra.messages.ui.SwipeConversationItem
 import com.anindra.messages.ui.SwipeDirection
+import com.anindra.messages.data.NotificationDisplayMode
+import com.anindra.messages.ui.LockedChatsEmptyState
+import com.anindra.messages.ui.NotificationDisplayModeDialog
 import com.anindra.messages.ui.theme.A11yOptions
 import com.anindra.messages.ui.theme.MessagesTheme
 import com.anindra.messages.R
@@ -278,7 +281,7 @@ private fun RuleSectionPreview() {
             ),
             onDelete = {}
         )
-        RuleSection(category = InboxCategory.OTP, rules = emptyList(), onDelete = {})
+        RuleSection(category = InboxCategory.TRANSACTIONS, rules = emptyList(), onDelete = {})
     }
 }
 
@@ -290,7 +293,7 @@ private fun InboxCategoryChipsPreview() {
         InboxCategoryChips(
             selected = null,
             onSelect = {},
-            unreadCounts = mapOf(null to 5, InboxCategory.FAVORITES to 2, InboxCategory.OTP to 1)
+            unreadCounts = mapOf(null to 5, InboxCategory.FAVORITES to 2, InboxCategory.TRANSACTIONS to 3)
         )
         InboxCategoryChips(selected = InboxCategory.FAVORITES, onSelect = {})
         InboxCategoryChips(selected = InboxCategory.TRANSACTIONS, onSelect = {})
@@ -310,7 +313,7 @@ private fun InboxCategoryChipsPreview() {
 private fun InboxCategoryEmptyStatePreview() {
     Stage {
         InboxCategoryEmptyState(category = InboxCategory.FAVORITES, modifier = Modifier.padding(vertical = 24.dp))
-        InboxCategoryEmptyState(category = InboxCategory.OTP, modifier = Modifier.padding(vertical = 24.dp))
+        InboxCategoryEmptyState(category = InboxCategory.TRANSACTIONS, modifier = Modifier.padding(vertical = 24.dp))
     }
 }
 
@@ -404,6 +407,31 @@ private fun StarredMessagesListPreview() {
             hasQuery = false,
             onOpen = {},
             onUnstar = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Locked chats empty state", showBackground = true, widthDp = 380)
+@Composable
+private fun LockedChatsEmptyStatePreview() {
+    Stage {
+        LockedChatsEmptyState(modifier = Modifier.padding(vertical = 32.dp))
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Notification display mode dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun NotificationDisplayModeDialogPreview() {
+    Stage {
+        NotificationDisplayModeDialog(
+            title = "Notification display",
+            selected = NotificationDisplayMode.SENDER_ONLY,
+            allowDefaultOption = true,
+            appDefaultMode = NotificationDisplayMode.SENDER_AND_BODY,
+            onSelect = {},
+            onDismiss = {}
         )
     }
 }

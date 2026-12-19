@@ -167,14 +167,16 @@ class ChatPreferencesAndFeaturesTest {
             listOf(
                 InboxCategory.FAVORITES,
                 InboxCategory.TRANSACTIONS,
-                InboxCategory.OTP,
                 InboxCategory.SPAM
             ),
             InboxCategory.INBOX_TABS
         )
         assertFalse(InboxCategory.PERSONAL in InboxCategory.INBOX_TABS)
+        assertFalse(InboxCategory.OTP in InboxCategory.INBOX_TABS)
+        assertTrue(InboxCategory.TRANSACTIONS.matchesStoredKey("otp"))
+        assertTrue(InboxCategory.TRANSACTIONS.matchesStoredKey("transactions"))
         assertEquals(
-            listOf(InboxCategory.TRANSACTIONS, InboxCategory.OTP, InboxCategory.SPAM),
+            listOf(InboxCategory.TRANSACTIONS, InboxCategory.SPAM),
             InboxCategory.RULE_CATEGORIES
         )
         assertEquals(InboxCategory.FAVORITES, InboxCategory.fromKey("favorites"))

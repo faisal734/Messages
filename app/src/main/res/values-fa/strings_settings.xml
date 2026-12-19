@@ -231,4 +231,17 @@
     <string name="settings_section_automation">پیام‌ها و خودکارسازی</string>
     <string name="settings_section_reading">اعلان‌ها و خواندن</string>
     <string name="settings_section_system">سیستم و عیب‌یابی</string>
+    <string name="notif_display_mode_title">نمایش اعلان</string>
+    <string name="notif_display_mode_subtitle_app">محتوای نمایش‌داده‌شده در اعلان پیام جدید</string>
+    <string name="notif_display_mode_mute_all">بی‌صدا کردن همه</string>
+    <string name="notif_display_mode_mute_all_desc">عدم نمایش اعلان برای پیام‌های جدید</string>
+    <string name="notif_display_mode_have_message">شما یک پیام دارید</string>
+    <string name="notif_display_mode_have_message_desc">پنهان کردن نام فرستنده و متن پیام</string>
+    <string name="notif_display_mode_sender_only">نام فرستنده</string>
+    <string name="notif_display_mode_sender_only_desc">نمایش نام فرستنده و پنهان کردن متن پیام</string>
+    <string name="notif_display_mode_sender_body">نام فرستنده و پیام</string>
+    <string name="notif_display_mode_sender_body_desc">نمایش نام فرستنده و متن پیام</string>
+    <string name="notif_display_mode_default">پیش‌فرض برنامه (%1$s)</string>
+    <string name="notif_display_mode_dialog_app_title">سبک اعلان</string>
+    <string name="notif_display_mode_dialog_chat_title">سبک اعلان گفتگو</string>
 </resources>

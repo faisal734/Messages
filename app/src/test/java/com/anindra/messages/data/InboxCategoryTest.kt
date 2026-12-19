@@ -135,4 +135,13 @@ class InboxCategoryTest {
         assertNull(InboxCategory.fromKey("promotions"))
         assertNull(InboxCategory.fromKey("otp-code"))
     }
+
+    @Test
+    fun transactionsTabIncludesOtpThreadsWithoutHorizontalScrollingTabs() {
+        assertEquals(3, InboxCategory.INBOX_TABS.size)
+        assertEquals(true, InboxCategory.TRANSACTIONS.matchesStoredKey(InboxCategory.TRANSACTIONS.key))
+        assertEquals(true, InboxCategory.TRANSACTIONS.matchesStoredKey(InboxCategory.OTP.key))
+        assertEquals(false, InboxCategory.TRANSACTIONS.matchesStoredKey(InboxCategory.SPAM.key))
+        assertEquals(false, InboxCategory.SPAM.matchesStoredKey(InboxCategory.OTP.key))
+    }
 }

@@ -104,6 +104,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -216,6 +217,7 @@ fun ConversationsScreen(
     onOpenSettings: () -> Unit,
     onOpenSavedMessages: () -> Unit = {},
     onOpenStarredMessages: () -> Unit = {},
+    onOpenLockedChats: () -> Unit = {},
     onOpenMessage: (conversationId: Long, messageId: Long, conversationLocked: Boolean) -> Unit = { _, _, _ -> },
     /**
      * The list is composed behind the chat even while the chat is showing, so
@@ -314,6 +316,7 @@ fun ConversationsScreen(
     val loaded = minSkeletonShown &&
         (conversations.isNotEmpty() || !readSmsAllowed || (syncDone && syncProgress == null))
     var sheetConvoId by remember { mutableLongStateOf(-1L) }
+    var lockNotifDialogTargetId by remember { mutableLongStateOf(-1L) }
     val sheetConvo = conversations.find { it.id == sheetConvoId }
     // The owner's own picture, behind a long press on the top bar's avatar.
     var ownerSheetOpen by remember { mutableStateOf(false) }
@@ -510,14 +513,14 @@ fun ConversationsScreen(
     val categorized = when (val tab = vm.inboxCategory) {
         null -> displayed
         InboxCategory.FAVORITES -> displayed.filter { it.isFavorite }
-        else -> displayed.filter { it.category == tab.key }
+        else -> displayed.filter { tab.matchesStoredKey(it.category) }
     }
     val categoryUnreadCounts = remember(displayed) {
         buildMap<InboxCategory?, Int> {
             put(null, displayed.count { it.unreadCount > 0 })
             put(InboxCategory.FAVORITES, displayed.count { it.isFavorite && it.unreadCount > 0 })
             for (cat in InboxCategory.RULE_CATEGORIES) {
-                put(cat, displayed.count { it.category == cat.key && it.unreadCount > 0 })
+                put(cat, displayed.count { cat.matchesStoredKey(it.category) && it.unreadCount > 0 })
             }
         }
     }
@@ -697,13 +700,39 @@ fun ConversationsScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(
-                            onClick = onOpenStarredMessages,
-                            modifier = Modifier.testTag("starred_messages_button")
+                        val starHaptics = LocalHapticFeedback.current
+                        val starredLabel = stringResource(R.string.starred_messages_title)
+                        val lockedChatsLabel = stringResource(R.string.locked_chats_title)
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .combinedClickable(
+                                    onClick = onOpenStarredMessages,
+                                    onLongClickLabel = lockedChatsLabel,
+                                    onLongClick = {
+                                        starHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        verifyForAppLockChange(context) { verdict ->
+                                            when (verdict) {
+                                                AppLockVerdict.Verified -> onOpenLockedChats()
+                                                AppLockVerdict.NoScreenLock -> Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.lock_setup_needed),
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                                AppLockVerdict.Rejected -> Unit
+                                            }
+                                        }
+                                    }
+                                )
+                                .semantics { contentDescription = starredLabel }
+                                .testTag("starred_messages_button"),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Outlined.StarBorder,
-                                stringResource(R.string.starred_messages_title)
+                                contentDescription = null
                             )
                         }
                         IconButton(onClick = { searching = true }) {
@@ -1134,7 +1163,12 @@ fun ConversationsScreen(
                         val nextLocked = !target.isLocked
                         verifyForAppLockChange(context) { verdict ->
                             when (verdict) {
-                                AppLockVerdict.Verified -> vm.setConversationLocked(target.id, nextLocked)
+                                AppLockVerdict.Verified -> {
+                                    vm.setConversationLocked(target.id, nextLocked)
+                                    if (nextLocked) {
+                                        lockNotifDialogTargetId = target.id
+                                    }
+                                }
                                 AppLockVerdict.NoScreenLock -> Toast.makeText(
                                     context,
                                     context.getString(R.string.lock_setup_needed),
@@ -1173,6 +1207,25 @@ fun ConversationsScreen(
                 vm.deleteConversation(convo.id)
             },
             onDismiss = { permanentDeleteTarget = null }
+        )
+    }
+
+    if (lockNotifDialogTargetId > 0L) {
+        val targetId = lockNotifDialogTargetId
+        NotificationDisplayModeDialog(
+            title = stringResource(R.string.notif_display_mode_dialog_chat_title),
+            selected = vm.settings.notificationDisplayModeFor(targetId),
+            allowDefaultOption = true,
+            appDefaultMode = vm.settings.notificationDisplayMode,
+            onSelect = { mode ->
+                vm.settings.setNotificationDisplayModeFor(targetId, mode)
+                lockNotifDialogTargetId = -1L
+                showNotice(context.getString(R.string.chat_locked_access_hint))
+            },
+            onDismiss = {
+                lockNotifDialogTargetId = -1L
+                showNotice(context.getString(R.string.chat_locked_access_hint))
+            }
         )
     }
 }
@@ -1524,7 +1577,8 @@ internal fun ConversationRow(
     onArchive: () -> Unit = {},
     onLongClick: () -> Unit = {},
     selected: Boolean = false,
-    selectionMode: Boolean = false
+    selectionMode: Boolean = false,
+    revealLockedPreview: Boolean = false
 ) {
     val now = LocalNowTick.current
     val reduceMotion = LocalReduceMotion.current
@@ -1536,9 +1590,10 @@ internal fun ConversationRow(
         )
     }
     val isMuted = com.anindra.messages.data.MuteDuration.isMuted(convo.mutedUntil, now)
-    val hasDraft = !convo.isLocked && settings.draftsEnabled && convo.draft.isNotBlank()
-    val scheduledLabel = if (convo.isLocked) null else LocalScheduledPreview.current[convo.id]
-    val previewLabel = if (convo.isLocked) {
+    val hideLockedContent = convo.isLocked && !revealLockedPreview
+    val hasDraft = !hideLockedContent && settings.draftsEnabled && convo.draft.isNotBlank()
+    val scheduledLabel = if (hideLockedContent) null else LocalScheduledPreview.current[convo.id]
+    val previewLabel = if (hideLockedContent) {
         context.getString(R.string.chat_locked_preview)
     } else {
         ConversationPreview.text(
@@ -1675,7 +1730,7 @@ internal fun ConversationRow(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (convo.unreadCount > 0) FontWeight.Medium else FontWeight.Normal,
                         color = when {
-                            convo.isLocked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                            hideLockedContent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
                             convo.unreadCount > 0 -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -1828,13 +1883,9 @@ internal fun InboxCategoryChips(
     val density = LocalDensity.current
     val dismissAtPx = with(density) { CategoryRowDismiss.THRESHOLD.toPx() }
     val reduceMotion = LocalReduceMotion.current
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val tabs = remember { listOf<InboxCategory?>(null) + InboxCategory.INBOX_TABS }
     val selectedIndex = remember(selected) { tabs.indexOf(selected).coerceAtLeast(0) }
-    val scrollState = rememberScrollState()
     val tabBounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
-    var viewportWidthPx by remember { mutableIntStateOf(0) }
-    var rowWidthPx by remember { mutableIntStateOf(0) }
     var indicatorReady by remember { mutableStateOf(false) }
 
     val targetBounds = tabBounds[selectedIndex]
@@ -1843,26 +1894,6 @@ internal fun InboxCategoryChips(
         if (hasTarget && !indicatorReady) {
             withFrameNanos {}
             indicatorReady = true
-        }
-    }
-
-    LaunchedEffect(selectedIndex, viewportWidthPx, rowWidthPx) {
-        val bounds = tabBounds[selectedIndex] ?: return@LaunchedEffect
-        if (viewportWidthPx <= 0 || rowWidthPx <= 0) return@LaunchedEffect
-        val (x, w) = bounds
-        val leadPadPx = with(density) { 20.dp.toPx() }
-        val startPx = leadPadPx + if (isRtl) (rowWidthPx - (x + w)) else x
-        val endPx = startPx + w
-        val marginPx = with(density) { 28.dp.toPx() }
-        val desired = when {
-            startPx - marginPx < scrollState.value -> (startPx - marginPx).coerceAtLeast(0f)
-            endPx + marginPx > scrollState.value + viewportWidthPx ->
-                (endPx + marginPx - viewportWidthPx).coerceAtMost(scrollState.maxValue.toFloat())
-            else -> null
-        }
-        if (desired != null) {
-            val dest = desired.roundToInt()
-            if (reduceMotion) scrollState.scrollTo(dest) else scrollState.animateScrollTo(dest)
         }
     }
 
@@ -1883,7 +1914,6 @@ internal fun InboxCategoryChips(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .onSizeChanged { viewportWidthPx = it.width }
             .pointerInput(onDismiss) {
                 var dragged = 0f
                 var dismissed = false
@@ -1899,11 +1929,13 @@ internal fun InboxCategoryChips(
                     }
                 }
             }
-            .horizontalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .testTag("inbox_category_bar")
     ) {
-        Box(contentAlignment = Alignment.CenterStart) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.CenterStart
+        ) {
             // Outer connected capsule sits slightly inset vertically so each tab keeps a full 48dp touch target.
             Surface(
                 modifier = Modifier
@@ -1915,7 +1947,7 @@ internal fun InboxCategoryChips(
                 border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.45f))
             ) {}
 
-            Box(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                 if (hasTarget) {
                     Box(
                         modifier = Modifier
@@ -1938,7 +1970,7 @@ internal fun InboxCategoryChips(
                 }
                 Row(
                     modifier = Modifier
-                        .onSizeChanged { rowWidthPx = it.width }
+                        .fillMaxWidth()
                         .selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -1958,6 +1990,7 @@ internal fun InboxCategoryChips(
                             drawContainer = false,
                             bounceIcon = category == InboxCategory.FAVORITES,
                             modifier = Modifier
+                                .weight(1f)
                                 .onGloballyPositioned { coords ->
                                     val x = coords.positionInParent().x
                                     val w = coords.size.width.toFloat()
@@ -2045,7 +2078,6 @@ internal fun InboxCategoryChip(
     Box(
         modifier = modifier
             .height(48.dp)
-            .widthIn(min = 56.dp)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
@@ -2062,16 +2094,19 @@ internal fun InboxCategoryChip(
     ) {
         val pillModifier = if (drawContainer) {
             Modifier
+                .fillMaxWidth()
                 .height(36.dp)
                 .clip(CircleShape)
                 .background(if (selected) cs.primary else cs.surfaceContainerLow)
         } else {
-            Modifier.height(36.dp)
+            Modifier
+                .fillMaxWidth()
+                .height(36.dp)
         }
         Row(
-            modifier = pillModifier.padding(horizontal = 13.dp),
+            modifier = pillModifier.padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
         ) {
             if (icon != null) {
                 Icon(
@@ -2088,11 +2123,13 @@ internal fun InboxCategoryChip(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
             AnimatedVisibility(
                 visible = unreadCount > 0,

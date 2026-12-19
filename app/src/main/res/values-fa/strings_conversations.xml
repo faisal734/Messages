@@ -95,4 +95,10 @@
     <string name="starred_messages_count_none">هنوز هیچ‌کدام</string>
     <string name="starred_search_hint">جست‌وجو در پیام‌های ستاره‌دار</string>
     <string name="starred_sender_you">شما</string>
+    <string name="locked_chats_title">گفتگوهای قفل‌شده</string>
+    <string name="locked_chats_empty">هیچ گفتگوی قفل‌شده‌ای وجود ندارد</string>
+    <string name="locked_chats_empty_hint">روی یک گفتگو نگه دارید و قفل گفتگو را انتخاب کنید تا اینجا پنهان شود</string>
+    <string name="chat_locked_access_hint">گفتگو قفل و پنهان شد. برای باز کردن گفتگوهای قفل‌شده، آیکون ستاره در بالا را نگه دارید.</string>
+    <string name="locked_chats_unlock_action">باز کردن قفل گفتگو</string>
+    <string name="starred_long_press_hint">پیام‌های ستاره‌دار (برای گفتگوهای قفل‌شده نگه دارید)</string>
 </resources>

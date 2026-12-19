@@ -95,4 +95,10 @@
     <string name="starred_messages_count_none">لا توجد بعد</string>
     <string name="starred_search_hint">البحث في الرسائل المميزة</string>
     <string name="starred_sender_you">أنت</string>
+    <string name="locked_chats_title">المحادثات المقفلة</string>
+    <string name="locked_chats_empty">لا توجد محادثات مقفلة</string>
+    <string name="locked_chats_empty_hint">اضغط مطولًا على أي محادثة واختر قفل المحادثة لإخفائها هنا</string>
+    <string name="chat_locked_access_hint">تم قفل المحادثة وإخفاؤها. اضغط مطولًا على أيقونة النجمة في الأعلى للوصول للمحادثات المقفلة.</string>
+    <string name="locked_chats_unlock_action">إلغاء القفل</string>
+    <string name="starred_long_press_hint">الرسائل المميزة (اضغط مطولًا للمحادثات المقفلة)</string>
 </resources>

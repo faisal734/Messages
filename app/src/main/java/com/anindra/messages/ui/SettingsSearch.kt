@@ -209,6 +209,7 @@ object SettingsSearch {
             R.string.transfer_log_title,
             R.string.diagnostics_title)
         screen(Route.NOTIFICATIONS, R.string.settings_notif_title,
+            R.string.notif_display_mode_title,
             R.string.settings_send_sound_title,
             R.string.settings_receive_sound_title,
             R.string.settings_notif_action_reply_title,

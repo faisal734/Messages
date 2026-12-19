@@ -1950,6 +1950,7 @@ open class MainActivity : FragmentActivity() {
                 // goes back to the chat; from contact details, to the details.
                 var addPeopleReturn by remember { mutableStateOf("details") }
                 var starredReturn by remember { mutableStateOf("list") }
+                var chatReturnRoute by remember { mutableStateOf("list") }
                 var showDefaultSmsDialog by remember { mutableStateOf(false) }
                 var defaultSmsChecked by remember { mutableStateOf(false) }
                 // Hoisted above the AnimatedContent so every settings screen keeps
@@ -2197,11 +2198,12 @@ open class MainActivity : FragmentActivity() {
                         "accessibility" -> navRoute = "advanced"
                         "spam" -> navRoute = "settings"
                         "starred" -> navRoute = starredReturn
+                        "locked" -> navRoute = "list"
                         else -> navRoute = "list"
                     }
                 }
 
-                val routeDepth = mapOf("list" to 0, "opening" to 0, "chat" to 1, "details" to 2, "new" to 1, "settings" to 1, "starred" to 1, "trash" to 2, "spam" to 2, "inbox" to 2, "inbox-rules" to 3,
+                val routeDepth = mapOf("list" to 0, "opening" to 0, "chat" to 1, "details" to 2, "new" to 1, "settings" to 1, "starred" to 1, "locked" to 1, "trash" to 2, "spam" to 2, "inbox" to 2, "inbox-rules" to 3,
                         "advanced" to 2, "about" to 2, "accessibility" to 3,
                         "new-group" to 2,
                         "group-name" to 2,
@@ -2256,19 +2258,25 @@ open class MainActivity : FragmentActivity() {
                     ConversationsScreen(
                         vm = vm,
                         onOpenConversation = { id, query ->
+                            chatReturnRoute = "list"
                             openChatRoute(id, query, null, true, false)
                         },
                         onOpenMessage = { id, messageId, locked ->
+                            chatReturnRoute = "list"
                             openChatRoute(id, null, messageId, true, locked)
                         },
                         onOpenStarredMessages = {
                             starredReturn = "list"
                             navRoute = "starred"
                         },
+                        onOpenLockedChats = {
+                            navRoute = "locked"
+                        },
                         onNewChat = { navRoute = "new" },
                         onOpenSettings = { navRoute = "settings" },
                         onOpenSavedMessages = {
                             vm.openSavedMessages { id ->
+                                chatReturnRoute = "list"
                                 chatId = id
                                 chatSearchQuery = null
                                 chatFocusMessageId = null
@@ -2412,7 +2420,16 @@ open class MainActivity : FragmentActivity() {
                                         vm = vm,
                                         onBack = { navRoute = starredReturn },
                                         onOpenMessage = { convoId, msgId, locked ->
+                                            chatReturnRoute = "list"
                                             openChatRoute(convoId, null, msgId, true, locked)
+                                        }
+                                    )
+                                    "locked" -> com.anindra.messages.ui.LockedChatsScreen(
+                                        vm = vm,
+                                        onBack = { navRoute = "list" },
+                                        onOpenConversation = { convoId ->
+                                            chatReturnRoute = "locked"
+                                            openChatRoute(convoId, null, null, false, false)
                                         }
                                     )
                                     "inbox" -> InboxSettingsScreen(
@@ -2548,7 +2565,10 @@ open class MainActivity : FragmentActivity() {
                                             // follow-up).
                                             when (bubbleBackAction(bubbleMode, vm.settings.bubbleBackCloses)) {
                                                 BubbleBack.FINISH -> finish()
-                                                BubbleBack.SHOW_LIST -> navRoute = "list"
+                                                BubbleBack.SHOW_LIST -> {
+                                                    navRoute = chatReturnRoute
+                                                    chatReturnRoute = "list"
+                                                }
                                                 BubbleBack.STAY -> Unit
                                             }
                                         },

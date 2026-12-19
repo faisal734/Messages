@@ -40,10 +40,12 @@ object ConversationList {
          *  active: then only messages that satisfy the filter may surface a
          *  thread, and the snippet — which is just the newest message's body —
          *  must not count as one. */
-        snippetIsAMatch: Boolean = true
+        snippetIsAMatch: Boolean = true,
+        includeLocked: Boolean = false
     ): List<Conversation> = conversations.filter { convo ->
         when {
             convo.blocked -> false
+            !includeLocked && convo.isLocked -> false
             showArchived -> convo.archived
             else -> !convo.archived
         }

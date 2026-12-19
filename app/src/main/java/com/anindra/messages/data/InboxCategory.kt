@@ -17,16 +17,23 @@ enum class InboxCategory(val key: String) {
     companion object {
         /** Visible inbox tabs shown after "All". PERSONAL stays in the enum so
          *  existing/classified personal threads keep a non-blank key under "All". */
-        val INBOX_TABS: List<InboxCategory> = listOf(FAVORITES, TRANSACTIONS, OTP, SPAM)
+        val INBOX_TABS: List<InboxCategory> = listOf(FAVORITES, TRANSACTIONS, SPAM)
 
         /** Destinations a user filing rule can target (Favorites is toggled per
-         *  chat, and Personal is no longer a separate tab). */
-        val RULE_CATEGORIES: List<InboxCategory> = listOf(TRANSACTIONS, OTP, SPAM)
+         *  chat, Personal stays under All, and OTP merges into Transactions). */
+        val RULE_CATEGORIES: List<InboxCategory> = listOf(TRANSACTIONS, SPAM)
 
         /** The category stored under [key], or null for a blank/unknown value —
          *  an unclassified thread shows under "All" and nowhere else. */
         fun fromKey(key: String): InboxCategory? =
             entries.firstOrNull { it.key == key }
+    }
+
+    /** Matches stored conversation categories to visible tabs (OTP conversations
+     *  surface inside the combined Transactions tab). */
+    fun matchesStoredKey(storedKey: String): Boolean = when (this) {
+        TRANSACTIONS -> storedKey == TRANSACTIONS.key || storedKey == OTP.key
+        else -> storedKey == key
     }
 }
 
@@ -112,7 +119,10 @@ object InboxCategoryRules {
      */
     fun group(rules: List<CategoryRule>): Map<InboxCategory, List<CategoryRule>> =
         InboxCategory.RULE_CATEGORIES.associateWith { category ->
-            rules.filter { it.category == category }
+            rules.filter {
+                it.category == category ||
+                    (category == InboxCategory.TRANSACTIONS && it.category == InboxCategory.OTP)
+            }
         }
 
     /**

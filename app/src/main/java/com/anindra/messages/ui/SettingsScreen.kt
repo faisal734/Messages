@@ -155,6 +155,7 @@ fun SettingsScreen(
 
     var privacyMode by remember(revision) { mutableStateOf(vm.settings.privacyModeEnabled) }
     var appLock by remember(revision) { mutableStateOf(vm.settings.appLockEnabled) }
+    var appLockNotifModeDialog by remember { mutableStateOf(false) }
 
     var simDialog by remember { mutableStateOf(false) }
     // Seeded from the phone rather than from an empty list: starting empty made
@@ -448,6 +449,7 @@ fun SettingsScreen(
                                 AppLockVerdict.Verified -> {
                                     appLock = enable
                                     vm.settings.appLockEnabled = enable
+                                    if (enable) appLockNotifModeDialog = true
                                 }
                                 AppLockVerdict.NoScreenLock -> Toast.makeText(
                                     context,
@@ -586,6 +588,21 @@ fun SettingsScreen(
 
 
 
+
+    if (appLockNotifModeDialog) {
+        NotificationDisplayModeDialog(
+            title = stringResource(R.string.notif_display_mode_dialog_app_title),
+            selected = vm.settings.notificationDisplayMode,
+            allowDefaultOption = false,
+            onSelect = { picked ->
+                if (picked != null) {
+                    vm.settings.notificationDisplayMode = picked
+                }
+                appLockNotifModeDialog = false
+            },
+            onDismiss = { appLockNotifModeDialog = false }
+        )
+    }
 
     if (markReadDialog) {
         AlertDialog(

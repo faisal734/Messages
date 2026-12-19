@@ -93,4 +93,10 @@
     <string name="starred_messages_count_none">Noch keine</string>
     <string name="starred_search_hint">Markierte Nachrichten durchsuchen</string>
     <string name="starred_sender_you">Du</string>
+    <string name="locked_chats_title">Locked chats</string>
+    <string name="locked_chats_empty">No locked chats</string>
+    <string name="locked_chats_empty_hint">Long-press a chat and choose Lock chat to keep it hidden here</string>
+    <string name="chat_locked_access_hint">Chat locked and hidden. Long-press the star icon at the top to open locked chats.</string>
+    <string name="locked_chats_unlock_action">Unlock chat</string>
+    <string name="starred_long_press_hint">Starred messages (long-press for locked chats)</string>
 </resources>

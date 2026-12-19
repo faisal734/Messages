@@ -231,4 +231,17 @@
     <string name="settings_section_automation">Messages et automatisation</string>
     <string name="settings_section_reading">Notifications et lecture</string>
     <string name="settings_section_system">Système et diagnostic</string>
+    <string name="notif_display_mode_title">Notification display</string>
+    <string name="notif_display_mode_subtitle_app">What new message notifications show</string>
+    <string name="notif_display_mode_mute_all">Mute all</string>
+    <string name="notif_display_mode_mute_all_desc">Do not show notifications for new messages</string>
+    <string name="notif_display_mode_have_message">You have a message</string>
+    <string name="notif_display_mode_have_message_desc">Hide sender name and message text</string>
+    <string name="notif_display_mode_sender_only">Sender name</string>
+    <string name="notif_display_mode_sender_only_desc">Show sender name and hide message text</string>
+    <string name="notif_display_mode_sender_body">Sender name and message</string>
+    <string name="notif_display_mode_sender_body_desc">Show both sender name and message text</string>
+    <string name="notif_display_mode_default">App default (%1$s)</string>
+    <string name="notif_display_mode_dialog_app_title">Notification style</string>
+    <string name="notif_display_mode_dialog_chat_title">Chat notification style</string>
 </resources>

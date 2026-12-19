@@ -205,6 +205,10 @@ onBack: () -> Unit,
     var bubbleEnabled by remember(bubbleRevision) {
         mutableStateOf(vm.settings.bubblesFor(conversationId))
     }
+    var showNotifStyleDialog by remember { mutableStateOf(false) }
+    var lockingPromptActive by remember { mutableStateOf(false) }
+    val appNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayMode }
+    val convoNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayModeFor(conversationId) }
     val currentConvo = convo!!
     val isChatMuted = remember(currentConvo.mutedUntil) { MuteDuration.isMuted(currentConvo.mutedUntil) }
     val isChatLocked = currentConvo.isLocked
@@ -554,7 +558,13 @@ onBack: () -> Unit,
                             onCheckedChange = { enable ->
                                 verifyForAppLockChange(context) { verdict ->
                                     when (verdict) {
-                                        AppLockVerdict.Verified -> vm.setConversationLocked(conversationId, enable)
+                                        AppLockVerdict.Verified -> {
+                                            vm.setConversationLocked(conversationId, enable)
+                                            if (enable) {
+                                                lockingPromptActive = true
+                                                showNotifStyleDialog = true
+                                            }
+                                        }
                                         AppLockVerdict.NoScreenLock -> Toast.makeText(
                                             context,
                                             context.getString(R.string.lock_setup_needed),
@@ -609,6 +619,24 @@ onBack: () -> Unit,
                     }
                 )
                 if (!isSavedMessages) {
+                    val notifStyleSubtitle = if (convoNotifMode == null) {
+                        context.getString(
+                            R.string.notif_display_mode_default,
+                            notificationDisplayModeLabel(appNotifMode, context)
+                        )
+                    } else {
+                        notificationDisplayModeLabel(convoNotifMode, context)
+                    }
+                    DetailCardRow(
+                        icon = Icons.Rounded.Notifications,
+                        title = stringResource(R.string.notif_display_mode_title),
+                        subtitle = notifStyleSubtitle,
+                        drillIn = true,
+                        onClick = {
+                            lockingPromptActive = false
+                            showNotifStyleDialog = true
+                        }
+                    )
                     // One control per chat (#421): the switch says whether the chat
                     // owns a channel of its own, and the label opens Android's page
                     // for it — off, silent, sound and vibration. The label is inert
@@ -766,6 +794,38 @@ onBack: () -> Unit,
             onSelectMessage = { msgId ->
                 showStarredSheet = false
                 onOpenStarredMessage(msgId)
+            }
+        )
+    }
+
+    if (showNotifStyleDialog) {
+        NotificationDisplayModeDialog(
+            title = stringResource(R.string.notif_display_mode_dialog_chat_title),
+            selected = convoNotifMode,
+            allowDefaultOption = !lockingPromptActive,
+            appDefaultMode = appNotifMode,
+            onSelect = { picked ->
+                vm.settings.setNotificationDisplayModeFor(conversationId, picked)
+                showNotifStyleDialog = false
+                if (lockingPromptActive) {
+                    lockingPromptActive = false
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.chat_locked_access_hint),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            },
+            onDismiss = {
+                showNotifStyleDialog = false
+                if (lockingPromptActive) {
+                    lockingPromptActive = false
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.chat_locked_access_hint),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         )
     }

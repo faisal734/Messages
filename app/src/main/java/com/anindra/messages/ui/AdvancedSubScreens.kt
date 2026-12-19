@@ -66,6 +66,8 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
 
     var sendSound by remember(revision) { mutableStateOf(vm.settings.sendSoundEnabled) }
     var receiveSound by remember(revision) { mutableStateOf(vm.settings.receiveSoundEnabled) }
+    var notifDisplayMode by remember(revision) { mutableStateOf(vm.settings.notificationDisplayMode) }
+    var showNotifDisplayDialog by remember { mutableStateOf(false) }
     var actionReply by remember(revision) { mutableStateOf(vm.settings.notifActionReply) }
     var actionMarkRead by remember(revision) { mutableStateOf(vm.settings.notifActionMarkRead) }
     var actionDelete by remember(revision) { mutableStateOf(vm.settings.notifActionDelete) }
@@ -78,6 +80,12 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
         SearchableSettingsCard(0) {
             SettingsRow(
                 position = RowPosition.FIRST,
+                title = stringResource(R.string.notif_display_mode_title),
+                subtitle = notificationDisplayModeLabel(notifDisplayMode, context),
+                onClick = { showNotifDisplayDialog = true }
+            )
+            SettingsRow(
+                position = RowPosition.MIDDLE,
                 title = stringResource(R.string.settings_send_sound_title),
                 checked = sendSound,
                 onChecked = { sendSound = it; vm.settings.sendSoundEnabled = it }
@@ -130,6 +138,22 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
         }
 
         SettingsFooter(stringResource(R.string.settings_notif_footer))
+    }
+
+    if (showNotifDisplayDialog) {
+        NotificationDisplayModeDialog(
+            title = stringResource(R.string.notif_display_mode_dialog_app_title),
+            selected = notifDisplayMode,
+            allowDefaultOption = false,
+            onSelect = { picked ->
+                if (picked != null) {
+                    notifDisplayMode = picked
+                    vm.settings.notificationDisplayMode = picked
+                }
+                showNotifDisplayDialog = false
+            },
+            onDismiss = { showNotifDisplayDialog = false }
+        )
     }
 }
 

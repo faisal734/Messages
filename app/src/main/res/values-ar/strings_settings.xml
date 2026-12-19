@@ -231,4 +231,17 @@
     <string name="settings_section_automation">الرسائل والأتمتة</string>
     <string name="settings_section_reading">الإشعارات والقراءة</string>
     <string name="settings_section_system">النظام والتشخيص</string>
+    <string name="notif_display_mode_title">عرض الإشعارات</string>
+    <string name="notif_display_mode_subtitle_app">ما يظهر في إشعارات الرسائل الجديدة</string>
+    <string name="notif_display_mode_mute_all">كتم الكل</string>
+    <string name="notif_display_mode_mute_all_desc">عدم إظهار أي إشعارات للرسائل الجديدة</string>
+    <string name="notif_display_mode_have_message">لديك رسالة</string>
+    <string name="notif_display_mode_have_message_desc">إخفاء اسم المرسل ونص الرسالة</string>
+    <string name="notif_display_mode_sender_only">اسم المرسل</string>
+    <string name="notif_display_mode_sender_only_desc">إظهار اسم المرسل وإخفاء نص الرسالة</string>
+    <string name="notif_display_mode_sender_body">اسم المرسل مع نص الرسالة</string>
+    <string name="notif_display_mode_sender_body_desc">إظهار اسم المرسل ونص الرسالة</string>
+    <string name="notif_display_mode_default">الافتراضي للتطبيق (%1$s)</string>
+    <string name="notif_display_mode_dialog_app_title">أسلوب الإشعار</string>
+    <string name="notif_display_mode_dialog_chat_title">أسلوب إشعار المحادثة</string>
 </resources>

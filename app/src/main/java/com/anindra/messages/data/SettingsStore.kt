@@ -98,6 +98,9 @@ class SettingsStore(context: Context) {
         const val KEY_LAST_SYNC_COMPLETED_AT = "last_sync_completed_at"
         const val KEY_SMS_STATUS_BACKFILL_DONE = "sms_status_backfill_done"
         const val KEY_LAST_SMS_SYNC_DATE = "last_sms_sync_date"
+        const val KEY_REACTION_CLEANUP_DONE = "reaction_cleanup_done"
+        const val KEY_NOTIFICATION_DISPLAY_MODE = "notification_display_mode"
+        const val KEY_CONVO_NOTIF_MODE_PREFIX = "convo_notif_mode_"
         const val KEY_EMOJI_BUTTON = "emoji_button_enabled"
         const val KEY_MMS_ENABLED = "mms_enabled"
         const val KEY_PERMANENT_DELETE = "permanent_delete_enabled"
@@ -237,6 +240,34 @@ class SettingsStore(context: Context) {
     var lastSmsSyncDate: Long
         get() = prefs.getLong(KEY_LAST_SMS_SYNC_DATE, 0L)
         set(v) { prefs.edit().putLong(KEY_LAST_SMS_SYNC_DATE, v).apply() }
+
+    var reactionCleanupDone: Boolean
+        get() = prefs.getBoolean(KEY_REACTION_CLEANUP_DONE, false)
+        set(v) { prefs.edit().putBoolean(KEY_REACTION_CLEANUP_DONE, v).apply() }
+
+    var notificationDisplayMode: NotificationDisplayMode
+        get() = NotificationDisplayMode.fromStorage(
+            prefs.getString(KEY_NOTIFICATION_DISPLAY_MODE, NotificationDisplayMode.SENDER_AND_BODY.storageValue)
+        )
+        set(v) {
+            prefs.edit().putString(KEY_NOTIFICATION_DISPLAY_MODE, v.storageValue).apply()
+            _revision.value++
+        }
+
+    fun notificationDisplayModeFor(conversationId: Long): NotificationDisplayMode? =
+        prefs.getString(KEY_CONVO_NOTIF_MODE_PREFIX + conversationId, null)
+            ?.let { NotificationDisplayMode.fromStorageOrNull(it) }
+
+    fun setNotificationDisplayModeFor(conversationId: Long, mode: NotificationDisplayMode?) {
+        val edit = prefs.edit()
+        if (mode == null) {
+            edit.remove(KEY_CONVO_NOTIF_MODE_PREFIX + conversationId)
+        } else {
+            edit.putString(KEY_CONVO_NOTIF_MODE_PREFIX + conversationId, mode.storageValue)
+        }
+        edit.apply()
+        _revision.value++
+    }
 
     var simSubscriptionId: Int
         get() = prefs.getInt(KEY_SIM_SUBSCRIPTION_ID, DEFAULTS_SIM_SUBSCRIPTION_ID)
@@ -663,4 +694,19 @@ class SettingsStore(context: Context) {
 
     /** True when [body] contains any blocked keyword (case-insensitive). */
     fun isKeywordBlocked(body: String): Boolean = KeywordFilter.isBlocked(body, blockedKeywords)
+}
+
+enum class NotificationDisplayMode(val storageValue: String) {
+    MUTE_ALL("mute_all"),
+    HAVE_MESSAGE("have_message"),
+    SENDER_ONLY("sender_only"),
+    SENDER_AND_BODY("sender_and_body");
+
+    companion object {
+        fun fromStorage(raw: String?): NotificationDisplayMode =
+            entries.firstOrNull { it.storageValue == raw } ?: SENDER_AND_BODY
+
+        fun fromStorageOrNull(raw: String?): NotificationDisplayMode? =
+            entries.firstOrNull { it.storageValue == raw }
+    }
 }
