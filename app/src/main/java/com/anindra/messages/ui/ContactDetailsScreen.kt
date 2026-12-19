@@ -37,12 +37,16 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -94,8 +98,14 @@ import kotlinx.coroutines.Dispatchers
 import com.anindra.messages.R
 import com.anindra.messages.AppViewModel
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import com.anindra.messages.data.ConversationTextExporter
+import com.anindra.messages.data.MuteDuration
 import com.anindra.messages.data.SavedContact
 import com.anindra.messages.data.ContactLookup
+import com.anindra.messages.data.SimCards
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,6 +140,7 @@ fun ContactDetailsScreen(
     conversationId: Long,
 onBack: () -> Unit,
     onAddPeople: () -> Unit = {},
+    onOpenStarredMessage: (Long) -> Unit = {},
     scrollState: ScrollState = rememberScrollState()
 ) {
     val context = LocalContext.current
@@ -182,13 +193,47 @@ onBack: () -> Unit,
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var showBlockDialog by remember { mutableStateOf(false) }
-    var showStyleDialog by remember { mutableStateOf(false) }
+    var showMuteDialog by remember { mutableStateOf(false) }
+    var showSimDialog by remember { mutableStateOf(false) }
+    var showStarredSheet by remember { mutableStateOf(false) }
+    val starredMessages by remember(conversationId, vm.settings.hideLinks) {
+        vm.starredMessages("", vm.settings.hideLinks, conversationId = conversationId)
+    }.collectAsState(initial = emptyList())
+    val sims = remember(context) { SimCards.load(context).filter { it.slotIndex >= 0 }.sortedBy { it.slotIndex } }
+    val exportScope = rememberCoroutineScope()
     val bubbleRevision by vm.settings.revision.collectAsState()
     var bubbleEnabled by remember(bubbleRevision) {
         mutableStateOf(vm.settings.bubblesFor(conversationId))
     }
-    val chatStyle = remember(bubbleRevision, conversationId) {
-        vm.settings.chatStyleFor(conversationId)
+    val currentConvo = convo!!
+    val isChatMuted = remember(currentConvo.mutedUntil) { MuteDuration.isMuted(currentConvo.mutedUntil) }
+    val isChatLocked = currentConvo.isLocked
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            exportScope.launch(Dispatchers.IO) {
+                val ok = runCatching {
+                    val msgs = vm.messages(conversationId).first()
+                    val text = ConversationTextExporter.format(
+                        title = name.ifBlank { address },
+                        address = address,
+                        messages = msgs,
+                        meLabel = context.getString(R.string.export_me_label)
+                    )
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(text.toByteArray(Charsets.UTF_8))
+                    } ?: error("no stream")
+                }.isSuccess
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        context,
+                        context.getString(if (ok) R.string.export_txt_success else R.string.export_txt_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
     val isSavedMessages = com.anindra.messages.data.SavedMessages.isSaved(address)
     var numberIsBlocked by remember { mutableStateOf(false) }
@@ -485,10 +530,83 @@ onBack: () -> Unit,
             // per-conversation controls, split by a hairline like Google's.
             GroupedRowList(Modifier.padding(horizontal = SettingsLayout.SCREEN_PADDING)) {
                 DetailCardRow(
-                    icon = Icons.Rounded.Palette,
-                    title = stringResource(R.string.chat_style_title),
+                    icon = Icons.Rounded.Star,
+                    iconColor = if (starredMessages.isNotEmpty()) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    title = stringResource(R.string.starred_messages_title),
+                    subtitle = if (starredMessages.isNotEmpty()) {
+                        context.getString(R.string.starred_messages_count, starredMessages.size)
+                    } else {
+                        stringResource(R.string.starred_messages_count_none)
+                    },
                     drillIn = true,
-                    onClick = { showStyleDialog = true }
+                    onClick = { showStarredSheet = true }
+                )
+                DetailCardRow(
+                    icon = Icons.Rounded.Lock,
+                    title = stringResource(R.string.chat_lock_title),
+                    subtitle = stringResource(
+                        if (isChatLocked) R.string.chat_lock_on else R.string.chat_lock_off
+                    ),
+                    trailing = {
+                        Switch(
+                            checked = isChatLocked,
+                            onCheckedChange = { enable ->
+                                verifyForAppLockChange(context) { verdict ->
+                                    when (verdict) {
+                                        AppLockVerdict.Verified -> vm.setConversationLocked(conversationId, enable)
+                                        AppLockVerdict.NoScreenLock -> Toast.makeText(
+                                            context,
+                                            context.getString(R.string.lock_setup_needed),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        AppLockVerdict.Rejected -> Unit
+                                    }
+                                }
+                            }
+                        )
+                    }
+                )
+                if (!isSavedMessages) {
+                    DetailCardRow(
+                        icon = if (isChatMuted) Icons.Rounded.NotificationsOff else Icons.Rounded.Notifications,
+                        title = stringResource(R.string.mute_dialog_title),
+                        subtitle = if (isChatMuted) {
+                            if (currentConvo.mutedUntil == Long.MAX_VALUE) {
+                                stringResource(R.string.mute_always)
+                            } else {
+                                stringResource(R.string.mute_active_until)
+                            }
+                        } else null,
+                        drillIn = true,
+                        onClick = { showMuteDialog = true }
+                    )
+                    if (sims.size > 1) {
+                        val preferredSimLabel = sims.firstOrNull { it.subscriptionId == currentConvo.preferredSubId }
+                            ?.let { sim ->
+                                val label = sim.displayName?.takeIf { it.isNotBlank() }
+                                    ?: sim.carrierName?.takeIf { it.isNotBlank() }
+                                    ?: "SIM ${sim.slotIndex + 1}"
+                                "$label (SIM ${sim.slotIndex + 1})"
+                            } ?: stringResource(R.string.settings_sim_default)
+                        DetailCardRow(
+                            icon = Icons.Rounded.SimCard,
+                            title = stringResource(R.string.preferred_sim_title),
+                            subtitle = preferredSimLabel,
+                            drillIn = true,
+                            onClick = { showSimDialog = true }
+                        )
+                    }
+                }
+                DetailCardRow(
+                    icon = Icons.Rounded.Description,
+                    title = stringResource(R.string.export_txt_title),
+                    subtitle = stringResource(R.string.export_txt_subtitle),
+                    drillIn = true,
+                    onClick = {
+                        val safeName = (name.ifBlank { address }).replace(Regex("[^a-zA-Z0-9._-]"), "_").take(40)
+                        exportLauncher.launch("chat_$safeName.txt")
+                    }
                 )
                 if (!isSavedMessages) {
                     // One control per chat (#421): the switch says whether the chat
@@ -639,18 +757,35 @@ onBack: () -> Unit,
         }
     }
 
-    if (showStyleDialog) {
-        ChatStyleDialog(
-            initialStyle = chatStyle,
-            onApply = { updated ->
-                vm.settings.setChatStyle(conversationId, updated)
-                showStyleDialog = false
+    if (showStarredSheet) {
+        StarredMessagesSheet(
+            vm = vm,
+            conversationId = conversationId,
+            title = groupTitleDisplay,
+            onDismiss = { showStarredSheet = false },
+            onSelectMessage = { msgId ->
+                showStarredSheet = false
+                onOpenStarredMessage(msgId)
+            }
+        )
+    }
+
+    if (showMuteDialog) {
+        MuteConversationDialog(
+            currentlyMuted = isChatMuted,
+            onPick = { duration ->
+                vm.setConversationMutedUntil(conversationId, duration.mutedUntil())
             },
-            onReset = {
-                vm.settings.clearChatStyle(conversationId)
-                showStyleDialog = false
-            },
-            onDismiss = { showStyleDialog = false }
+            onDismiss = { showMuteDialog = false }
+        )
+    }
+
+    if (showSimDialog) {
+        PreferredSimDialog(
+            sims = sims,
+            currentSubId = currentConvo.preferredSubId,
+            onPick = { subId -> vm.setConversationPreferredSubId(conversationId, subId) },
+            onDismiss = { showSimDialog = false }
         )
     }
 
@@ -718,6 +853,7 @@ internal fun DetailActionButton(
 internal fun DetailCardRow(
     icon: ImageVector,
     title: String,
+    subtitle: String? = null,
     titleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     iconColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
     drillIn: Boolean = false,
@@ -738,12 +874,20 @@ internal fun DetailCardRow(
             tint = iconColor
         )
         Spacer(Modifier.width(16.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = titleColor,
-            modifier = Modifier.weight(1f)
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = titleColor
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         if (drillIn) {
             Spacer(Modifier.width(8.dp))
             Icon(

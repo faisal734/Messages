@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">キーワードまたは送信者</string>
     <string name="settings_inbox_categories_title">カテゴリを表示</string>
     <string name="settings_inbox_categories_subtitle">メイン画面のカテゴリタブ</string>
+    <string name="inbox_category_favorites">お気に入り</string>
+    <string name="inbox_category_empty">このカテゴリにメッセージはありません</string>
+    <string name="favorites_empty">お気に入りのチャットはありません</string>
+    <string name="favorites_empty_hint">チャットを長押ししてお気に入りに追加</string>
+    <string name="sheet_favorite">お気に入りに追加</string>
+    <string name="sheet_unfavorite">お気に入りから削除</string>
+    <string name="convo_favorited">お気に入りに追加しました</string>
+    <string name="convo_unfavorited">お気に入りから削除しました</string>
+    <string name="access_favorite">お気に入り</string>
+    <string name="starred_messages_title">スター付きメッセージ</string>
+    <string name="starred_messages_count">%1$d件</string>
+    <string name="starred_messages_count_none">なし</string>
+    <string name="starred_search_hint">スター付きメッセージを検索</string>
+    <string name="starred_sender_you">自分</string>
 </resources>

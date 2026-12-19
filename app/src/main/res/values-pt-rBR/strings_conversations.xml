@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">Palavra ou remetente</string>
     <string name="settings_inbox_categories_title">Mostrar categorias</string>
     <string name="settings_inbox_categories_subtitle">Abas de categorias na tela principal</string>
+    <string name="inbox_category_favorites">Favoritas</string>
+    <string name="inbox_category_empty">Nenhuma mensagem nesta categoria</string>
+    <string name="favorites_empty">Nenhuma conversa favorita ainda</string>
+    <string name="favorites_empty_hint">Pressione e segure uma conversa para adicionar às Favoritas</string>
+    <string name="sheet_favorite">Adicionar às favoritas</string>
+    <string name="sheet_unfavorite">Remover das favoritas</string>
+    <string name="convo_favorited">Adicionada às favoritas</string>
+    <string name="convo_unfavorited">Removida das favoritas</string>
+    <string name="access_favorite">Favorita</string>
+    <string name="starred_messages_title">Mensagens com estrela</string>
+    <string name="starred_messages_count">%1$d com estrela</string>
+    <string name="starred_messages_count_none">Nenhuma ainda</string>
+    <string name="starred_search_hint">Pesquisar mensagens com estrela</string>
+    <string name="starred_sender_you">Você</string>
 </resources>

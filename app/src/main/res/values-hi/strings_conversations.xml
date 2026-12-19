@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">शब्द या प्रेषक</string>
     <string name="settings_inbox_categories_title">श्रेणियाँ दिखाएँ</string>
     <string name="settings_inbox_categories_subtitle">मुख्य स्क्रीन पर श्रेणी टैब</string>
+    <string name="inbox_category_favorites">पसंदीदा</string>
+    <string name="inbox_category_empty">इस श्रेणी में कोई संदेश नहीं है</string>
+    <string name="favorites_empty">अभी कोई पसंदीदा चैट नहीं है</string>
+    <string name="favorites_empty_hint">पसंदीदा में जोड़ने के लिए किसी चैट को दबाकर रखें</string>
+    <string name="sheet_favorite">पसंदीदा में जोड़ें</string>
+    <string name="sheet_unfavorite">पसंदीदा से हटाएं</string>
+    <string name="convo_favorited">पसंदीदा में जोड़ा गया</string>
+    <string name="convo_unfavorited">पसंदीदा से हटाया गया</string>
+    <string name="access_favorite">पसंदीदा</string>
+    <string name="starred_messages_title">तारांकित संदेश</string>
+    <string name="starred_messages_count">%1$d तारांकित</string>
+    <string name="starred_messages_count_none">अभी कोई नहीं</string>
+    <string name="starred_search_hint">तारांकित संदेश खोजें</string>
+    <string name="starred_sender_you">आप</string>
 </resources>

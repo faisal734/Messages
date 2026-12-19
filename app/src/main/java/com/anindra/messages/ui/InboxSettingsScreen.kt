@@ -27,8 +27,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Drafts
+import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.ForwardToInbox
+import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.MarkChatRead
+import androidx.compose.material.icons.rounded.MarkEmailUnread
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -112,12 +131,19 @@ fun InboxSettingsScreen(
     var rightAction by remember(revision) { mutableStateOf(vm.settings.swipeRightAction) }
     var showSwipeActions by remember { mutableStateOf(false) }
     var deliveryReports by remember(revision) { mutableStateOf(vm.settings.deliveryReportsEnabled) }
+    var deliveryIndicatorStyle by remember(revision) { mutableStateOf(vm.settings.deliveryIndicatorStyle) }
+    var showDeliveryStyleDialog by remember { mutableStateOf(false) }
+    var bubbleMetaDisplay by remember(revision) { mutableStateOf(vm.settings.bubbleMetaDisplay) }
+    var showBubbleMetaDialog by remember { mutableStateOf(false) }
+    var chatWallpaperStyle by remember(revision) { mutableStateOf(vm.settings.chatWallpaperStyle) }
+    var showWallpaperDialog by remember { mutableStateOf(false) }
+    val lastSyncAt = remember(revision) { vm.settings.lastSyncCompletedAt }
     var drafts by remember(revision) { mutableStateOf(vm.settings.draftsEnabled) }
     var simIndicator by remember(revision) { mutableStateOf(vm.settings.showSimIndicator) }
     var unreadAtTop by remember(revision) { mutableStateOf(vm.settings.unreadAtTopEnabled) }
     var emojiButton by remember(revision) { mutableStateOf(vm.settings.emojiButtonEnabled) }
     var forwarding by remember(revision) { mutableStateOf(vm.settings.forwardingEnabled) }
-    var delayed by remember(revision) { mutableStateOf(vm.settings.delayedSendingEnabled) }
+    var delayedSending by remember(revision) { mutableStateOf(vm.settings.delayedSendingEnabled) }
     var delaySeconds by remember(revision) { mutableIntStateOf(vm.settings.delaySeconds) }
     var delayDialog by remember { mutableStateOf(false) }
     var calendarDialog by remember { mutableStateOf(false) }
@@ -169,12 +195,118 @@ fun InboxSettingsScreen(
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))
 
+            SettingsSectionHeader(stringResource(R.string.settings_section_chat_appearance))
             SearchableSettingsCard(0) {
+                SettingsRow(
+                    position = RowPosition.FIRST,
+                    title = stringResource(R.string.settings_wallpaper_style_title),
+                    subtitle = stringResource(chatWallpaperStyle.labelRes()),
+                    onClick = { showWallpaperDialog = true },
+                    leadingIcon = Icons.Rounded.Wallpaper,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_bubble_meta_title),
+                    subtitle = stringResource(bubbleMetaDisplay.labelRes()),
+                    onClick = { showBubbleMetaDialog = true },
+                    leadingIcon = Icons.Rounded.Schedule,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_delivery_style_title),
+                    subtitle = stringResource(deliveryIndicatorStyle.labelRes()),
+                    onClick = { showDeliveryStyleDialog = true },
+                    leadingIcon = Icons.Rounded.DoneAll,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.settings_pinch_zoom_title),
+                    checked = vm.settings.pinchZoomEnabled,
+                    onChecked = { vm.settings.pinchZoomEnabled = it },
+                    leadingIcon = Icons.Rounded.ZoomIn
+                )
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_sending))
+            SearchableSettingsCard(1) {
+                SettingsRow(
+                    position = RowPosition.FIRST,
+                    title = stringResource(R.string.settings_delivery_reports_title),
+                    subtitle = stringResource(R.string.settings_delivery_reports_subtitle),
+                    checked = deliveryReports,
+                    onChecked = {
+                        deliveryReports = it
+                        vm.settings.deliveryReportsEnabled = it
+                    },
+                    leadingIcon = Icons.Rounded.MarkChatRead
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_delayed_title),
+                    subtitle = stringResource(R.string.settings_delayed_subtitle),
+                    checked = delayedSending,
+                    onChecked = {
+                        delayedSending = it
+                        vm.settings.delayedSendingEnabled = it
+                    },
+                    leadingIcon = Icons.Rounded.Timer
+                )
+                if (delayedSending) {
+                    SettingsRow(
+                        position = RowPosition.MIDDLE,
+                        title = stringResource(R.string.settings_delay_secs_title),
+                        subtitle = stringResource(R.string.settings_delay_with_value, delaySeconds),
+                        onClick = { delayDialog = true },
+                        leadingIcon = Icons.Rounded.HourglassBottom,
+                        showChevron = true
+                    )
+                }
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_forwarding_title),
+                    checked = forwarding,
+                    onChecked = { forwarding = it; vm.settings.forwardingEnabled = it },
+                    leadingIcon = Icons.Rounded.ForwardToInbox
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_advanced_emoji_button),
+                    checked = emojiButton,
+                    onChecked = { emojiButton = it; vm.settings.emojiButtonEnabled = it },
+                    leadingIcon = Icons.Rounded.EmojiEmotions
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_drafts_title),
+                    subtitle = stringResource(R.string.settings_drafts_subtitle),
+                    checked = drafts,
+                    onChecked = { drafts = it; vm.settings.draftsEnabled = it },
+                    leadingIcon = Icons.Rounded.Drafts
+                )
+                SettingsRow(
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.settings_sim_indicator),
+                    subtitle = stringResource(R.string.settings_sim_indicator_desc),
+                    checked = simIndicator,
+                    onChecked = { simIndicator = it; vm.settings.showSimIndicator = it },
+                    leadingIcon = Icons.Rounded.SimCard
+                )
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_inbox_org))
+            SearchableSettingsCard(2) {
                 SettingsRow(
                     position = RowPosition.FIRST,
                     title = stringResource(R.string.settings_inbox_rules_title),
                     subtitle = stringResource(R.string.settings_inbox_rules_subtitle),
-                    onClick = onOpenRules
+                    onClick = onOpenRules,
+                    leadingIcon = Icons.Rounded.FilterList,
+                    showChevron = true
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
@@ -184,59 +316,37 @@ fun InboxSettingsScreen(
                         vm.settings.calendarSystem,
                         context
                     ),
-                    onClick = { calendarDialog = true }
+                    onClick = { calendarDialog = true },
+                    leadingIcon = Icons.Rounded.CalendarMonth,
+                    showChevron = true
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
                     title = stringResource(R.string.settings_archiving_title),
                     checked = archiving,
-                    onChecked = { archiving = it; vm.settings.archivingEnabled = it }
+                    onChecked = { archiving = it; vm.settings.archivingEnabled = it },
+                    leadingIcon = Icons.Rounded.Archive
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
                     title = stringResource(R.string.settings_pinned_title),
                     checked = pinned,
-                    onChecked = { pinned = it; vm.settings.pinnedEnabled = it; if (!it) vm.unpinAll() }
+                    onChecked = { pinned = it; vm.settings.pinnedEnabled = it; if (!it) vm.unpinAll() },
+                    leadingIcon = Icons.Rounded.PushPin
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
                     title = stringResource(R.string.settings_swipe_actions_title),
                     trailing = { ChangeAffordance() },
-                    onClick = { showSwipeActions = true }
+                    onClick = { showSwipeActions = true },
+                    leadingIcon = Icons.Rounded.Swipe
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
                     title = stringResource(R.string.settings_unread_top_title),
                     checked = unreadAtTop,
-                    onChecked = { unreadAtTop = it; vm.settings.unreadAtTopEnabled = it }
-                )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_delivery_reports_title),
-                    subtitle = stringResource(R.string.settings_delivery_reports_subtitle),
-                    checked = deliveryReports,
-                    onChecked = {
-                        deliveryReports = it
-                        vm.settings.deliveryReportsEnabled = it
-                    }
-                )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_pinch_zoom_title),
-                    checked = vm.settings.pinchZoomEnabled,
-                    onChecked = { vm.settings.pinchZoomEnabled = it }
-                )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_forwarding_title),
-                    checked = forwarding,
-                    onChecked = { forwarding = it; vm.settings.forwardingEnabled = it }
-                )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_advanced_emoji_button),
-                    checked = emojiButton,
-                    onChecked = { emojiButton = it; vm.settings.emojiButtonEnabled = it }
+                    onChecked = { unreadAtTop = it; vm.settings.unreadAtTopEnabled = it },
+                    leadingIcon = Icons.Rounded.MarkEmailUnread
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
@@ -244,46 +354,83 @@ fun InboxSettingsScreen(
                     subtitle = context.getString(
                         R.string.settings_blocked_numbers_count, blockedNumbers.size
                     ),
-                    onClick = { showBlocked = true }
+                    onClick = { showBlocked = true },
+                    leadingIcon = Icons.Rounded.Block,
+                    showChevron = true
                 )
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_drafts_title),
-                    subtitle = stringResource(R.string.settings_drafts_subtitle),
-                    checked = drafts,
-                    onChecked = { drafts = it; vm.settings.draftsEnabled = it }
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.manual_sync_title),
+                    subtitle = if (lastSyncAt > 0L) {
+                        val timeText = formatDateTime(
+                            lastSyncAt,
+                            DateStyle.Day,
+                            is24HourFormat(context),
+                            com.anindra.messages.data.SettingsStore.calendarSystemOf(context)
+                        )
+                        context.getString(R.string.manual_sync_last, timeText)
+                    } else {
+                        stringResource(R.string.manual_sync_never)
+                    },
+                    onClick = {
+                        vm.syncFromSystem()
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.manual_sync_started),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    leadingIcon = Icons.Rounded.Sync,
+                    showChevron = true
                 )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_sim_indicator),
-                    subtitle = stringResource(R.string.settings_sim_indicator_desc),
-                    checked = simIndicator,
-                    onChecked = { simIndicator = it; vm.settings.showSimIndicator = it }
-                )
-                SettingsRow(
-                    position = if (delayed) RowPosition.MIDDLE else RowPosition.LAST,
-                    title = stringResource(R.string.settings_delayed_title),
-                    checked = delayed,
-                    onChecked = {
-                        delayed = it; vm.settings.delayedSendingEnabled = it
-                        if (it) delayDialog = true
-                    }
-                )
-                if (delayed) {
-                    SettingsRow(
-                        position = RowPosition.LAST,
-                        title = stringResource(R.string.settings_delay_secs_title),
-                        subtitle = String.format(
-                            context.getString(R.string.settings_delay_with_value), delaySeconds
-                        ),
-                        onClick = { delayDialog = true }
-                    )
-                }
             }
 
             SettingsFooter(stringResource(R.string.settings_inbox_footer))
         }
         }
+    }
+
+    if (delayDialog) {
+        val options = listOf(2, 3, 5, 10, 15, 30)
+        AlertDialog(
+            onDismissRequest = { delayDialog = false },
+            title = { Text(stringResource(R.string.settings_pin_delay)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.settings_choose_delay),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    options.forEach { secs ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = delaySeconds == secs,
+                                    onClick = {
+                                        delaySeconds = secs
+                                        vm.settings.delaySeconds = secs
+                                        delayDialog = false
+                                    }
+                                )
+                                .heightIn(min = A11y.MIN_TOUCH_DP.dp)
+                        ) {
+                            RadioButton(selected = delaySeconds == secs, onClick = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.settings_delay_with_value, secs))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { delayDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
     }
 
     if (showBlocked) {
@@ -302,51 +449,36 @@ fun InboxSettingsScreen(
         )
     }
 
-    if (delayDialog) {
-        val options = listOf(1, 3, 5, 10, 30)
-        AlertDialog(
-            onDismissRequest = { delayDialog = false },
-            title = { Text(stringResource(R.string.settings_pin_delay)) },
-            text = {
-                Column {
-                    DialogText(
-                        stringResource(R.string.settings_choose_delay),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    options.forEach { secs ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    delaySeconds = secs
-                                    vm.settings.delaySeconds = secs
-                                    delayDialog = false
-                                }
-                                .heightIn(min = A11y.MIN_TOUCH_DP.dp)
-                        ) {
-                            RadioButton(
-                                selected = delaySeconds == secs,
-                                onClick = {
-                                    delaySeconds = secs
-                                    vm.settings.delaySeconds = secs
-                                    delayDialog = false
-                                }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = context.getString(R.string.settings_countdown_placeholder, secs)
-                            )
-                        }
-                    }
-                }
+    if (showDeliveryStyleDialog) {
+        DeliveryIndicatorPickerDialog(
+            current = deliveryIndicatorStyle,
+            onPick = { picked ->
+                deliveryIndicatorStyle = picked
+                vm.settings.deliveryIndicatorStyle = picked
             },
-            confirmButton = {
-                TextButton(onClick = { delayDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
+            onDismiss = { showDeliveryStyleDialog = false }
+        )
+    }
+
+    if (showBubbleMetaDialog) {
+        BubbleMetaPickerDialog(
+            current = bubbleMetaDisplay,
+            onPick = { picked ->
+                bubbleMetaDisplay = picked
+                vm.settings.bubbleMetaDisplay = picked
+            },
+            onDismiss = { showBubbleMetaDialog = false }
+        )
+    }
+
+    if (showWallpaperDialog) {
+        ChatWallpaperPickerDialog(
+            current = chatWallpaperStyle,
+            onPick = { picked ->
+                chatWallpaperStyle = picked
+                vm.settings.chatWallpaperStyle = picked
+            },
+            onDismiss = { showWallpaperDialog = false }
         )
     }
 }
@@ -557,12 +689,13 @@ internal fun AddCategoryRuleForm(
             modifier = Modifier.fillMaxWidth()
         )
         SettingsGroup {
-            InboxCategory.entries.forEachIndexed { index, candidate ->
+            val targets = InboxCategory.RULE_CATEGORIES
+            targets.forEachIndexed { index, candidate ->
                 SettingsRow(
                     position = when {
-                        InboxCategory.entries.size == 1 -> RowPosition.SINGLE
+                        targets.size == 1 -> RowPosition.SINGLE
                         index == 0 -> RowPosition.FIRST
-                        index == InboxCategory.entries.lastIndex -> RowPosition.LAST
+                        index == targets.lastIndex -> RowPosition.LAST
                         else -> RowPosition.MIDDLE
                     },
                     title = stringResource(candidate.labelRes),

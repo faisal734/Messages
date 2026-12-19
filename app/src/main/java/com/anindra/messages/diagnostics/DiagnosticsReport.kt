@@ -744,11 +744,7 @@ object DiagnosticsReport {
             locale = Locale.getDefault().toString(),
             timeZone = TimeZone.getDefault().id,
             themeMode = settings.themeMode,
-            calendar = if (settings.calendarChoice == CalendarSystem.AUTO) {
-                "${settings.calendarSystem.storageValue} (automatic)"
-            } else {
-                "${settings.calendarSystem.storageValue} (chosen explicitly)"
-            },
+            calendar = "${settings.calendarSystem.storageValue} (chosen explicitly)",
             calendarSample = formatDate(
                 CALENDAR_SAMPLE_MILLIS,
                 DateStyle.DayWithYear,

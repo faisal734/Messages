@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">Слово или отправитель</string>
     <string name="settings_inbox_categories_title">Показывать категории</string>
     <string name="settings_inbox_categories_subtitle">Вкладки категорий на главном экране</string>
+    <string name="inbox_category_favorites">Избранное</string>
+    <string name="inbox_category_empty">В этой категории нет сообщений</string>
+    <string name="favorites_empty">Пока нет избранных чатов</string>
+    <string name="favorites_empty_hint">Нажмите и удерживайте чат, чтобы добавить в Избранное</string>
+    <string name="sheet_favorite">Добавить в избранное</string>
+    <string name="sheet_unfavorite">Убрать из избранного</string>
+    <string name="convo_favorited">Добавлено в избранное</string>
+    <string name="convo_unfavorited">Убрано из избранного</string>
+    <string name="access_favorite">Избранное</string>
+    <string name="starred_messages_title">Избранные сообщения</string>
+    <string name="starred_messages_count">Отмечено: %1$d</string>
+    <string name="starred_messages_count_none">Пока нет</string>
+    <string name="starred_search_hint">Поиск избранных сообщений</string>
+    <string name="starred_sender_you">Вы</string>
 </resources>

@@ -9,7 +9,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.anindra.messages.ui.SwipeConversationItem
 import com.anindra.messages.ui.SwipeableConversationItem
-import com.anindra.messages.ui.legacy.SwipeableConversationItem as LegacySwipeableConversationItem
 
 /**
  * The swipe wrappers, previewed in their resting state.
@@ -43,24 +42,6 @@ private fun SwipeableRowPreview() {
             settings = fullRowSettings,
             swipeEnabled = false,
             convo = sampleConversation(2, "Swipe disabled", "Gestures are off"),
-            workProfile = false,
-            showArchived = false,
-            onClick = {},
-            onDelete = {}
-        )
-    }
-}
-
-@PreviewLightDark
-@Preview(name = "Swipeable row (legacy UI)", showBackground = true, widthDp = 380)
-@Composable
-private fun LegacySwipeableRowPreview() {
-    Stage {
-        LegacySwipeableConversationItem(
-            context = LocalContext.current,
-            settings = fullRowSettings,
-            swipeEnabled = true,
-            convo = sampleConversation(1, "Priya Raman", "Swipe me either way", unreadCount = 1),
             workProfile = false,
             showArchived = false,
             onClick = {},

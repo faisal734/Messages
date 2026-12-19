@@ -80,4 +80,18 @@
     <string name="inbox_rules_pattern_hint">關鍵字或寄件者</string>
     <string name="settings_inbox_categories_title">顯示分類</string>
     <string name="settings_inbox_categories_subtitle">主畫面上的分類標籤</string>
+    <string name="inbox_category_favorites">最愛</string>
+    <string name="inbox_category_empty">此分類中沒有訊息</string>
+    <string name="favorites_empty">尚無最愛的對話</string>
+    <string name="favorites_empty_hint">長按對話即可將其加入最愛</string>
+    <string name="sheet_favorite">加入最愛</string>
+    <string name="sheet_unfavorite">從最愛移除</string>
+    <string name="convo_favorited">已加入最愛</string>
+    <string name="convo_unfavorited">已從最愛移除</string>
+    <string name="access_favorite">最愛</string>
+    <string name="starred_messages_title">星號訊息</string>
+    <string name="starred_messages_count">%1$d 則星號</string>
+    <string name="starred_messages_count_none">尚無</string>
+    <string name="starred_search_hint">搜尋星號訊息</string>
+    <string name="starred_sender_you">我</string>
 </resources>

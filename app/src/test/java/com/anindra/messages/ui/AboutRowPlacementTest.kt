@@ -24,7 +24,6 @@ class AboutRowPlacementTest {
     private fun source(path: String) = File(main, "java/com/anindra/messages/$path").readText()
 
     private val settings = source("ui/SettingsScreen.kt")
-    private val legacy = source("ui/legacy/LegacySettingsScreen.kt")
     private val mainActivity = source("MainActivity.kt")
     private val search = source("ui/SettingsSearch.kt")
 
@@ -44,8 +43,8 @@ class AboutRowPlacementTest {
         ).find(settings)
         assertTrue("the Advanced row is missing from Settings", advanced != null)
         assertTrue(
-            "Advanced sits above About now, so it must not keep the LAST corners",
-            advanced!!.groupValues[1] == "MIDDLE"
+            "Advanced opens the More group above About, so it must carry FIRST corners",
+            advanced!!.groupValues[1] == "FIRST"
         )
     }
 
@@ -78,10 +77,6 @@ class AboutRowPlacementTest {
         assertFalse(
             "Settings no longer prints its own footer; the version lives on About",
             settings.contains("SettingsFooter(stringResource(R.string.messages_footer))")
-        )
-        assertFalse(
-            "the legacy sheet no longer prints the same line",
-            legacy.contains("stringResource(R.string.messages_footer)")
         )
     }
 
@@ -122,16 +117,14 @@ class AboutRowPlacementTest {
         // remembered offset of 0 while the list settled. Two guards keep it from
         // ever overruling the reader, and both are timing-dependent enough that
         // only the source can pin them.
-        for ((name, src) in listOf("Settings" to settings, "legacy settings" to legacy)) {
-            assertTrue(
-                "$name must skip the restore when nothing was remembered",
-                Regex("""if \(target > 0\) \{""").containsMatchIn(src)
-            )
-            assertTrue(
-                "$name must stop restoring once the reader scrolls",
-                src.contains("if (scrollState.isScrollInProgress) break")
-            )
-        }
+        assertTrue(
+            "Settings must skip the restore when nothing was remembered",
+            Regex("""if \(target > 0\) \{""").containsMatchIn(settings)
+        )
+        assertTrue(
+            "Settings must stop restoring once the reader scrolls",
+            settings.contains("if (scrollState.isScrollInProgress) break")
+        )
     }
 
     @Test
@@ -151,12 +144,10 @@ class AboutRowPlacementTest {
     fun theListKeepsItsBottomMarginWithoutTheFooter() {
         // The footer supplied the space under the last card; removing it left
         // the About row flush against the bottom inset.
-        for ((name, src) in listOf("Settings" to settings, "legacy settings" to legacy)) {
-            assertTrue(
-                "$name must close the list with room under the last row",
-                src.contains("Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))")
-            )
-        }
+        assertTrue(
+            "Settings must close the list with room under the last row",
+            settings.contains("Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))")
+        )
         val about = source("ui/AboutScreen.kt")
         assertTrue(
             "the About screen ends with the same gap",
@@ -165,11 +156,9 @@ class AboutRowPlacementTest {
     }
 
     @Test
-    fun theLegacySheetRendersTheSameRow() {
-        assertTrue("legacy row", legacy.contains("R.string.settings_about_title"))
-        assertTrue("legacy opens the same route", legacy.contains("onOpenAbout"))
+    fun theAboutRowIsSearchable() {
         assertTrue(
-            "the legacy row is searchable, or the index test fails",
+            "the About row is searchable, or the index test fails",
             search.contains("R.string.settings_about_title")
         )
     }

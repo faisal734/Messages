@@ -30,10 +30,6 @@ class AppLockVerificationWiringTest {
         File(main, "java/com/anindra/messages/ui/SettingsScreen.kt").readText()
     }
 
-    private val legacyUi: String by lazy {
-        File(main, "java/com/anindra/messages/ui/legacy/LegacyAdvancedSettingsScreen.kt").readText()
-    }
-
     /** The body of the App lock row in one of the two screens. */
     private fun appLockRow(src: String): String {
         val at = src.indexOf("R.string.settings_applock_title")
@@ -58,7 +54,7 @@ class AppLockVerificationWiringTest {
 
     @Test
     fun bothUilsRouteTheAppLockRowThroughTheSharedCheck() {
-        listOf("new UI" to newUi, "legacy UI" to legacyUi).forEach { (label, src) ->
+        listOf("new UI" to newUi).forEach { (label, src) ->
             val row = appLockRow(src)
             assertTrue(
                 "$label: the App lock row must call verifyForAppLockChange()",
@@ -69,7 +65,7 @@ class AppLockVerificationWiringTest {
 
     @Test
     fun theSettingIsOnlyWrittenOnTheVerifiedBranch() {
-        listOf("new UI" to newUi, "legacy UI" to legacyUi).forEach { (label, src) ->
+        listOf("new UI" to newUi).forEach { (label, src) ->
             val row = appLockRow(src)
             val verified = row.indexOf("AppLockVerdict.Verified")
             assertTrue("$label: no Verified branch in the App lock row", verified > 0)
@@ -87,7 +83,7 @@ class AppLockVerificationWiringTest {
     fun noUiKeepsTheOldCapabilityCheck() {
         // The old code asked only "does a credential exist" and applied the
         // change without ever prompting.
-        listOf("new UI" to newUi, "legacy UI" to legacyUi).forEach { (label, src) ->
+        listOf("new UI" to newUi).forEach { (label, src) ->
             assertTrue(
                 "$label still calls canAuthenticate() directly in the App lock row",
                 !appLockRow(src).contains("canAuthenticate")
@@ -125,7 +121,7 @@ class AppLockVerificationWiringTest {
 
     @Test
     fun bothUlsHandleEveryVerdict() {
-        listOf("new UI" to newUi, "legacy UI" to legacyUi).forEach { (label, src) ->
+        listOf("new UI" to newUi).forEach { (label, src) ->
             val row = appLockRow(src)
             listOf("Verified", "NoScreenLock", "Rejected").forEach { v ->
                 assertTrue("$label: the App lock row ignores $v", row.contains("AppLockVerdict.$v"))

@@ -9,17 +9,16 @@ import com.anindra.messages.ui.CalendarDatePicker
 /**
  * The schedule grid (#363), which replaced Material's Gregorian-only picker.
  *
- * Showing the Jalali calendar is the point: a Gregorian render would not prove
- * the grid reads the user's choice at all.
+ * Showing the Hijri calendar proves the grid reads the user's choice.
  */
 @PreviewLightDark
-@Preview(name = "Schedule grid (Jalali)", showBackground = true, widthDp = 360, heightDp = 460)
+@Preview(name = "Schedule grid (Hijri)", showBackground = true, widthDp = 360, heightDp = 460)
 @Composable
 private fun CalendarDatePickerPreview() {
     Stage {
         CalendarDatePicker(
             utcMillis = SAMPLE_TS,
-            calendar = CalendarSystem.PERSIAN,
+            calendar = CalendarSystem.HIJRI_UMALQURA,
             onPick = {}
         )
     }

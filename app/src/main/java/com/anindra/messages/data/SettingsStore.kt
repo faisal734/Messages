@@ -90,6 +90,14 @@ class SettingsStore(context: Context) {
         const val KEY_BUBBLE_BACK_CLOSES = "bubble_back_closes"
         const val KEY_SUGGESTED_REPLIES = "suggested_replies_enabled"
         const val KEY_SHOW_SIM_INDICATOR = "show_sim_indicator"
+        const val KEY_DELIVERY_INDICATOR_STYLE = "delivery_indicator_style"
+        const val KEY_BUBBLE_META_DISPLAY = "bubble_meta_display"
+        const val KEY_CHAT_WALLPAPER_STYLE = "chat_wallpaper_style"
+        const val KEY_AUTO_DELETE_OTP = "auto_delete_otp_enabled"
+        const val KEY_QUICK_TEMPLATES = "quick_templates"
+        const val KEY_LAST_SYNC_COMPLETED_AT = "last_sync_completed_at"
+        const val KEY_SMS_STATUS_BACKFILL_DONE = "sms_status_backfill_done"
+        const val KEY_LAST_SMS_SYNC_DATE = "last_sms_sync_date"
         const val KEY_EMOJI_BUTTON = "emoji_button_enabled"
         const val KEY_MMS_ENABLED = "mms_enabled"
         const val KEY_PERMANENT_DELETE = "permanent_delete_enabled"
@@ -139,7 +147,7 @@ class SettingsStore(context: Context) {
         const val A11Y_FONT_MAX = 130
         const val DEFAULTS_NOTIFICATIONS = true
         const val DEFAULTS_SOUNDS = true
-        const val DEFAULTS_DELIVERY = false
+        const val DEFAULTS_DELIVERY = true
         const val DEFAULTS_SIM_SUBSCRIPTION_ID = -1
         const val DEFAULTS_EMOJI_BUTTON = false
         const val DEFAULTS_UNREAD_AT_TOP = false
@@ -161,7 +169,7 @@ class SettingsStore(context: Context) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
         private fun storedCalendarOf(prefs: SharedPreferences): String? =
-            prefs.getString(KEY_CALENDAR, CalendarSystem.AUTO.storageValue)
+            prefs.getString(KEY_CALENDAR, CalendarSystem.GREGORIAN.storageValue)
     }
 
     var themeMode: String
@@ -191,6 +199,44 @@ class SettingsStore(context: Context) {
     var deliveryReportsEnabled: Boolean
         get() = prefs.getBoolean(KEY_DELIVERY_REPORTS, DEFAULTS_DELIVERY)
         set(v) { prefs.edit().putBoolean(KEY_DELIVERY_REPORTS, v).apply(); _revision.value++ }
+
+    var deliveryIndicatorStyle: DeliveryIndicatorStyle
+        get() = DeliveryIndicatorStyle.fromStorage(
+            prefs.getString(KEY_DELIVERY_INDICATOR_STYLE, DeliveryIndicatorStyle.TEXT.storageValue)
+        )
+        set(v) { prefs.edit().putString(KEY_DELIVERY_INDICATOR_STYLE, v.storageValue).apply(); _revision.value++ }
+
+    var bubbleMetaDisplay: BubbleMetaDisplay
+        get() = BubbleMetaDisplay.fromStorage(
+            prefs.getString(KEY_BUBBLE_META_DISPLAY, BubbleMetaDisplay.TIME_AND_STATUS.storageValue)
+        )
+        set(v) { prefs.edit().putString(KEY_BUBBLE_META_DISPLAY, v.storageValue).apply(); _revision.value++ }
+
+    var chatWallpaperStyle: ChatWallpaperStyle
+        get() = ChatWallpaperStyle.fromStorage(
+            prefs.getString(KEY_CHAT_WALLPAPER_STYLE, ChatWallpaperStyle.PATTERN.storageValue)
+        )
+        set(v) { prefs.edit().putString(KEY_CHAT_WALLPAPER_STYLE, v.storageValue).apply(); _revision.value++ }
+
+    var autoDeleteOtpEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_DELETE_OTP, false)
+        set(v) { prefs.edit().putBoolean(KEY_AUTO_DELETE_OTP, v).apply(); _revision.value++ }
+
+    var quickTemplates: List<String>
+        get() = QuickTemplates.decode(prefs.getString(KEY_QUICK_TEMPLATES, null))
+        set(v) { prefs.edit().putString(KEY_QUICK_TEMPLATES, QuickTemplates.encode(v)).apply(); _revision.value++ }
+
+    var lastSyncCompletedAt: Long
+        get() = prefs.getLong(KEY_LAST_SYNC_COMPLETED_AT, 0L)
+        set(v) { prefs.edit().putLong(KEY_LAST_SYNC_COMPLETED_AT, v).apply(); _revision.value++ }
+
+    var smsStatusBackfillDone: Boolean
+        get() = prefs.getBoolean(KEY_SMS_STATUS_BACKFILL_DONE, false)
+        set(v) { prefs.edit().putBoolean(KEY_SMS_STATUS_BACKFILL_DONE, v).apply() }
+
+    var lastSmsSyncDate: Long
+        get() = prefs.getLong(KEY_LAST_SMS_SYNC_DATE, 0L)
+        set(v) { prefs.edit().putLong(KEY_LAST_SMS_SYNC_DATE, v).apply() }
 
     var simSubscriptionId: Int
         get() = prefs.getInt(KEY_SIM_SUBSCRIPTION_ID, DEFAULTS_SIM_SUBSCRIPTION_ID)
@@ -256,19 +302,19 @@ class SettingsStore(context: Context) {
         }
 
     var retentionEnabled: Boolean
-        get() = prefs.getBoolean(KEY_RETENTION_ENABLED, true)
+        get() = prefs.getBoolean(KEY_RETENTION_ENABLED, false)
         set(v) { prefs.edit().putBoolean(KEY_RETENTION_ENABLED, v).apply(); _revision.value++ }
 
     var retentionTrash: Boolean
-        get() = prefs.getBoolean(KEY_RETENTION_TRASH, true)
+        get() = prefs.getBoolean(KEY_RETENTION_TRASH, false)
         set(v) { prefs.edit().putBoolean(KEY_RETENTION_TRASH, v).apply(); _revision.value++ }
 
     var retentionKeywordMessages: Boolean
-        get() = prefs.getBoolean(KEY_RETENTION_KEYWORD, true)
+        get() = prefs.getBoolean(KEY_RETENTION_KEYWORD, false)
         set(v) { prefs.edit().putBoolean(KEY_RETENTION_KEYWORD, v).apply(); _revision.value++ }
 
     var retentionBlockedSenders: Boolean
-        get() = prefs.getBoolean(KEY_RETENTION_BLOCKED, true)
+        get() = prefs.getBoolean(KEY_RETENTION_BLOCKED, false)
         set(v) { prefs.edit().putBoolean(KEY_RETENTION_BLOCKED, v).apply(); _revision.value++ }
 
     var forwardingEnabled: Boolean
@@ -282,8 +328,8 @@ class SettingsStore(context: Context) {
      * sync either way.
      */
     var useNewUi: Boolean
-        get() = prefs.getBoolean(KEY_USE_NEW_UI, true)
-        set(v) { prefs.edit().putBoolean(KEY_USE_NEW_UI, v).apply(); _revision.value++ }
+        get() = true
+        set(_) { prefs.edit().putBoolean(KEY_USE_NEW_UI, true).apply(); _revision.value++ }
 
     /** Legacy chat surfaces still gate on this. */
     var draftsEnabled: Boolean
@@ -431,8 +477,8 @@ class SettingsStore(context: Context) {
      * from Notifications settings, and off removes both places at once.
      */
     var suggestedRepliesEnabled: Boolean
-        get() = prefs.getBoolean(KEY_SUGGESTED_REPLIES, false)
-        set(v) { prefs.edit().putBoolean(KEY_SUGGESTED_REPLIES, v).apply(); _revision.value++ }
+        get() = false
+        set(_) { prefs.edit().putBoolean(KEY_SUGGESTED_REPLIES, false).apply(); _revision.value++ }
 
     var showSimIndicator: Boolean
         get() = prefs.getBoolean(KEY_SHOW_SIM_INDICATOR, true)
@@ -442,19 +488,10 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_EMOJI_BUTTON, DEFAULTS_EMOJI_BUTTON)
         set(v) { prefs.edit().putBoolean(KEY_EMOJI_BUTTON, v).apply(); _revision.value++ }
 
-    /**
-     * Whether the app will send MMS at all.
-     *
-     * Turning it off leaves text messaging untouched: the composer loses its
-     * attach button, its tray and the microphone (a voice note is an MMS
-     * attachment). Turning it off turns the emoji setting on so the button
-     * fills the empty slot; the user can switch the emoji button off again and
-     * the composer will keep it off. Incoming MMS is still received — a
-     * picture someone sends is not something the setting should throw away.
-     */
+    /** SMS-only app: MMS sending and background polling stay off. */
     var mmsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_MMS_ENABLED, true)
-        set(v) { prefs.edit().putBoolean(KEY_MMS_ENABLED, v).apply(); _revision.value++ }
+        get() = false
+        set(_) { prefs.edit().putBoolean(KEY_MMS_ENABLED, false).apply(); _revision.value++ }
 
     var permanentDeleteEnabled: Boolean
         get() = prefs.getBoolean(KEY_PERMANENT_DELETE, false)
@@ -496,7 +533,7 @@ class SettingsStore(context: Context) {
     /** Writes the derived pair once, then the getters read the new keys. */
     private fun migrateSwipeActions(): Pair<SwipeAction, SwipeAction> {
         val (left, right) = SwipeAction.legacyPair(
-            enabled = prefs.getBoolean(KEY_SWIPE_ACTIONS_ENABLED, true),
+            enabled = prefs.getBoolean(KEY_SWIPE_ACTIONS_ENABLED, false),
             reverse = prefs.getBoolean(KEY_REVERSE_SWIPE, false)
         )
         prefs.edit()

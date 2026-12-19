@@ -80,4 +80,18 @@
     <string name="inbox_rules_pattern_hint">关键词或发件人</string>
     <string name="settings_inbox_categories_title">显示分类</string>
     <string name="settings_inbox_categories_subtitle">主屏幕上的分类标签</string>
+    <string name="inbox_category_favorites">收藏</string>
+    <string name="inbox_category_empty">此分类中没有消息</string>
+    <string name="favorites_empty">暂无收藏的对话</string>
+    <string name="favorites_empty_hint">长按对话即可将其添加到收藏</string>
+    <string name="sheet_favorite">添加到收藏</string>
+    <string name="sheet_unfavorite">取消收藏</string>
+    <string name="convo_favorited">已添加到收藏</string>
+    <string name="convo_unfavorited">已取消收藏</string>
+    <string name="access_favorite">已收藏</string>
+    <string name="starred_messages_title">星标消息</string>
+    <string name="starred_messages_count">%1$d 条星标</string>
+    <string name="starred_messages_count_none">暂无</string>
+    <string name="starred_search_hint">搜索星标消息</string>
+    <string name="starred_sender_you">我</string>
 </resources>

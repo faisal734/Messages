@@ -32,9 +32,7 @@ internal fun formatDate(
     zone: ZoneId = ZoneId.systemDefault(),
     renderer: DateRenderer = platformDateRenderer
 ): String {
-    val effective =
-        if (calendar == CalendarSystem.AUTO) CalendarSystem.forLanguage(locale) else calendar
-    return renderer.render(style, effective, ts, locale, zone)
+    return renderer.render(style, calendar, ts, locale, zone)
 }
 
 /**
@@ -90,9 +88,7 @@ internal fun displayYear(
     locale: Locale = Locale.getDefault(),
     zone: ZoneId = ZoneId.systemDefault()
 ): Int {
-    val effective =
-        if (calendar == CalendarSystem.AUTO) CalendarSystem.forLanguage(locale) else calendar
-    val keyword = effective.icuKeyword
+    val keyword = calendar.icuKeyword
         ?: return Instant.ofEpochMilli(ts).atZone(zone).year
     val icuCalendar = android.icu.util.Calendar.getInstance(
         android.icu.util.TimeZone.getTimeZone(zone.id),

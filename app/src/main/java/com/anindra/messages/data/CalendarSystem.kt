@@ -25,32 +25,22 @@ enum class CalendarSystem(
     val icuKeyword: String?,
     val keepsEra: Boolean = false
 ) {
-    AUTO("auto", null),
     GREGORIAN("gregorian", null),
-    PERSIAN("persian", "persian"),
-    HIJRI_UMALQURA("hijri_umalqura", "islamic-umalqura"),
-    HEBREW("hebrew", "hebrew"),
-    BUDDHIST("buddhist", "buddhist"),
-    JAPANESE("japanese", "japanese", keepsEra = true),
-    INDIAN("indian", "indian"),
-    COPTIC("coptic", "coptic");
+    HIJRI_UMALQURA("hijri_umalqura", "islamic-umalqura");
 
     companion object {
-        /** Unknown stored values fall back to [AUTO] rather than throwing. */
+        /** Unknown or retired stored values fall back to [GREGORIAN]. */
         fun fromStorage(value: String?): CalendarSystem =
-            entries.firstOrNull { it.storageValue == value } ?: AUTO
+            entries.firstOrNull { it.storageValue == value } ?: GREGORIAN
 
         /** The local calendar a language expects to read its dates in. */
         fun forLanguage(locale: Locale): CalendarSystem = when (locale.language) {
-            "fa" -> PERSIAN
             "ar" -> HIJRI_UMALQURA
             else -> GREGORIAN
         }
 
-        /** The calendar that will actually render, never [AUTO]. */
-        fun resolve(stored: String?, locale: Locale): CalendarSystem {
-            val chosen = fromStorage(stored)
-            return if (chosen == AUTO) forLanguage(locale) else chosen
-        }
+        /** The calendar that will actually render. */
+        fun resolve(stored: String?, locale: Locale): CalendarSystem =
+            fromStorage(stored)
     }
 }

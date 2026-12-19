@@ -36,7 +36,6 @@ import com.anindra.messages.ui.ReschedulePicker
 import com.anindra.messages.ui.RowPosition
 import com.anindra.messages.ui.SettingsFooter
 import com.anindra.messages.ui.SettingsScaffold
-import com.anindra.messages.ui.legacy.SettingsSearchResults
 import com.anindra.messages.ui.TrashMessageRow
 import com.anindra.messages.ui.TrashReasonTag
 import com.anindra.messages.ui.TrashRow
@@ -198,7 +197,7 @@ private fun ArchiveInboundChoiceDialogPreview() {
 private fun CalendarPickerDialogPreview() {
     Stage {
         CalendarPickerDialog(
-            choice = CalendarSystem.AUTO,
+            choice = CalendarSystem.GREGORIAN,
             onChoose = {},
             onDismiss = {}
         )
@@ -281,15 +280,4 @@ private fun EmptyStatesPreview() {
 @Composable
 private fun ReschedulePickerPreview() {
     Stage { ReschedulePicker(timestamp = SAMPLE_TS, onDone = {}, onDismiss = {}) }
-}
-
-@PreviewLightDark
-@Preview(name = "Settings search results", showBackground = true, widthDp = 380)
-@Composable
-private fun SettingsSearchResultsPreview() {
-    // The indices are the ones SettingsSearch.LEGACY_OPTIONS assigns, so this
-    // renders the same labels a real search would return.
-    Stage {
-        SettingsSearchResults(results = listOf(3, 9, 15), onPick = {})
-    }
 }

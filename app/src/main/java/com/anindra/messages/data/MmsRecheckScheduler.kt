@@ -32,21 +32,9 @@ object MmsRecheckScheduler {
     /** The first re-check delay; each retry doubles it, to WorkManager's 5-hour cap. */
     const val INITIAL_BACKOFF_MINUTES = 15L
 
+    /** SMS-only app: background MMS polling is disabled and any existing work is canceled. */
     fun start(context: Context) {
-        val request = OneTimeWorkRequestBuilder<MmsRecheckWorker>()
-            .setConstraints(
-                Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build()
-            )
-            .setBackoffCriteria(
-                BackoffPolicy.EXPONENTIAL, INITIAL_BACKOFF_MINUTES, TimeUnit.MINUTES
-            )
-            .build()
-        // KEEP, not REPLACE: a repeated download failure must not reset the
-        // backoff, or a device with data off would be re-checked every 15
-        // minutes instead of backing off.
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK_NAME, ExistingWorkPolicy.KEEP, request
-        )
+        cancel(context)
     }
 
     /** Dropped once nothing is pending, so no wake-up is left behind. */

@@ -91,7 +91,8 @@ class SmsReceiver : BroadcastReceiver() {
                     val values = android.content.ContentValues().apply {
                         put(Telephony.Sms.ADDRESS, address)
                         put(Telephony.Sms.BODY, body)
-                        put(Telephony.Sms.DATE, parts.first().timestampMillis)
+                        put(Telephony.Sms.DATE, System.currentTimeMillis())
+                        put(Telephony.Sms.DATE_SENT, parts.first().timestampMillis)
                         put(Telephony.Sms.READ, 0)
                         put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
                         put(Telephony.Sms.SUBSCRIPTION_ID, subId)
@@ -108,7 +109,14 @@ class SmsReceiver : BroadcastReceiver() {
             val inForeground = ForegroundTracker.isAppInForeground
             val threadOpen = ForegroundTracker.isConversationOpen(address)
             val counts = NotificationPolicy.countsAsUnread(inForeground, threadOpen)
-            val convoId = repo.receiveMessage(address, body, sysId, subId, markUnread = counts)
+            val convoId = repo.receiveMessage(
+                address,
+                body,
+                sysId,
+                subId,
+                markUnread = counts,
+                sentAt = parts.first().timestampMillis
+            )
             // A code moves the thread to the OTP tab: the category was decided
             // from the message that opened the thread, and a bank's OTPs arrive
             // in the same thread as its debits.

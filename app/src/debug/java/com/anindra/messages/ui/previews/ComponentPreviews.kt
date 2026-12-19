@@ -152,80 +152,6 @@ private fun SwipeActionRowsPreview() {
 }
 
 @PreviewLightDark
-@Preview(name = "Settings row (legacy UI)", showBackground = true, widthDp = 380)
-@Composable
-private fun SettingsRowLegacyPreview() {
-    MessagesTheme(mode = "system") {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(12.dp)
-        ) {
-            com.anindra.messages.ui.legacy.SettingsGroup {
-                com.anindra.messages.ui.legacy.SettingsRow(
-                    title = "Notifications",
-                    subtitle = "Sound and alerts",
-                    checked = true,
-                    onChecked = {}
-                )
-                com.anindra.messages.ui.legacy.SettingsRow(
-                    title = "Notification sound",
-                    subtitle = "Default (system)",
-                    onClick = {}
-                )
-                com.anindra.messages.ui.legacy.SettingsRow(
-                    title = "Delivery reports",
-                    subtitle = null,
-                    checked = false,
-                    onChecked = {}
-                )
-                com.anindra.messages.ui.legacy.SettingsRow(
-                    title = "Disabled row",
-                    subtitle = "Greyed out at 38% alpha",
-                    enabled = false,
-                    onClick = {}
-                )
-            }
-        }
-    }
-}
-
-@PreviewLightDark
-@Preview(name = "Legacy row highlighted", showBackground = true, widthDp = 380)
-@Composable
-private fun LegacyRowHighlightedPreview() {
-    // What a search result flashes when the jump lands on it. The highlighted
-    // title is matched by string inside SettingsRow, so it is set by name here.
-    MessagesTheme(mode = "system") {
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.anindra.messages.ui.legacy.LocalHighlightedSetting provides "Diagnostics"
-        ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(12.dp)
-            ) {
-                com.anindra.messages.ui.legacy.SettingsGroup {
-                    com.anindra.messages.ui.legacy.SettingsRow(
-                        title = "Redesigned interface",
-                        subtitle = "Use the new settings and list layout",
-                        checked = false,
-                        onChecked = {}
-                    )
-                    com.anindra.messages.ui.legacy.SettingsRow(
-                        title = "Diagnostics",
-                        subtitle = "Device and app diagnostics for troubleshooting",
-                        onClick = {}
-                    )
-                }
-            }
-        }
-    }
-}
-
-@PreviewLightDark
 @Preview(name = "Swipe action previews", showBackground = true, widthDp = 380)
 @Composable
 private fun SwipeActionPreviewGrid() {
@@ -298,14 +224,13 @@ private fun AvatarsLargeTouchPreview() {
             Spacer(Modifier.width(12.dp))
             PersonAvatar(key = "Sarah", size = 56.dp)
         }
-        com.anindra.messages.ui.legacy.SettingsGroup {
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "Large touch targets",
-                subtitle = "Rows grow to 72dp when accessibility mode is on",
-                checked = true,
-                onChecked = {}
-            )
-        }
+        SettingsRow(
+            title = "Large touch targets",
+            subtitle = "Rows grow to 72dp when accessibility mode is on",
+            checked = true,
+            onChecked = {},
+            position = RowPosition.SINGLE
+        )
     }
 }
 
@@ -321,19 +246,19 @@ private fun AvatarsLargeTouchPreview() {
 @Composable
 private fun FontScaleLargestPreview() {
     Stage(a11y = A11yOptions(enabled = true, fontScalePercent = 130)) {
-        com.anindra.messages.ui.legacy.SettingsGroup {
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "Notifications",
-                subtitle = "Sound, vibration and alerts",
-                checked = true,
-                onChecked = {}
-            )
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "Message font size",
-                subtitle = "130% of the system size",
-                onClick = {}
-            )
-        }
+        SettingsRow(
+            title = "Notifications",
+            subtitle = "Sound, vibration and alerts",
+            checked = true,
+            onChecked = {},
+            position = RowPosition.FIRST
+        )
+        SettingsRow(
+            title = "Message font size",
+            subtitle = "130% of the system size",
+            onClick = {},
+            position = RowPosition.LAST
+        )
         ChatBubble(
             msg = bubble("Does this still fit on one line at 130%?", isMe = false, id = 500L),
             showTime = true,

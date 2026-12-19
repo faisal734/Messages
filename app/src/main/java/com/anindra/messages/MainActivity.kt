@@ -287,7 +287,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * settings file, so it survives moving between chats and settings and is
      * gone after a restart.
      */
-    var inboxCategoriesRevealed by mutableStateOf(false)
+    var inboxCategoriesRevealed by mutableStateOf(true)
 
     /** Which tab the inbox is showing; null is "All". Session state, like the
      *  reveal above. */
@@ -532,12 +532,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setStarred(messageIds: List<Long>, starred: Boolean) =
         scope.launch { repo.setStarred(messageIds, starred) }
 
-    /** The Starred scope of the home search (#394). */
+    /** Bookmarked messages globally or scoped to one conversation (#394). */
     fun starredMessages(
         query: String,
         hideLinks: Boolean,
-        filters: MessageSearchFilters? = null
-    ) = repo.starredMessages(query, hideLinks, filters)
+        filters: MessageSearchFilters? = null,
+        conversationId: Long? = null
+    ) = repo.starredMessages(query, hideLinks, filters, conversationId)
 
     fun deleteMessage(messageId: Long) =
         scope.launch { repo.deleteMessageSuspend(messageId) }
@@ -1220,6 +1221,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun unpin(id: Long) = scope.launch { repo.setPinnedSuspend(id, false) }
 
     fun setPinned(id: Long, pinned: Boolean) = scope.launch { repo.setPinnedSuspend(id, pinned) }
+
+    fun setConversationMutedUntil(id: Long, mutedUntil: Long) {
+        scope.launch(Dispatchers.IO) { repo.setConversationMutedUntil(id, mutedUntil) }
+    }
+
+    fun setConversationLocked(id: Long, locked: Boolean) {
+        scope.launch(Dispatchers.IO) { repo.setConversationLocked(id, locked) }
+    }
+
+    fun setConversationFavorite(id: Long, favorite: Boolean) {
+        scope.launch(Dispatchers.IO) { repo.setConversationFavorite(id, favorite) }
+    }
+
+    fun setConversationPreferredSubId(id: Long, subId: Int) {
+        scope.launch(Dispatchers.IO) { repo.setConversationPreferredSubId(id, subId) }
+    }
+
+    fun purgeOldOtpMessages(onDone: (Int) -> Unit = {}) {
+        scope.launch(Dispatchers.IO) {
+            val count = repo.purgeOldOtpMessages()
+            withContext(Dispatchers.Main) { onDone(count) }
+        }
+    }
 
     fun archiveConversation(id: Long) = scope.launch {
         repo.setArchivedSuspend(id, true)
@@ -1919,10 +1943,13 @@ open class MainActivity : FragmentActivity() {
                 // highlight and scroll to the matching message. Null for every
                 // other way into a chat (new, scheduled, spam, intent).
                 var chatSearchQuery by remember { mutableStateOf<String?>(null) }
+                var chatFocusMessageId by remember { mutableStateOf<Long?>(null) }
+                var chatFocusToken by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var detailsId by remember { mutableStateOf(-1L) }
                 // Where the add-people picker returns to. Opened from a chat it
                 // goes back to the chat; from contact details, to the details.
                 var addPeopleReturn by remember { mutableStateOf("details") }
+                var starredReturn by remember { mutableStateOf("list") }
                 var showDefaultSmsDialog by remember { mutableStateOf(false) }
                 var defaultSmsChecked by remember { mutableStateOf(false) }
                 // Hoisted above the AnimatedContent so every settings screen keeps
@@ -1937,7 +1964,6 @@ open class MainActivity : FragmentActivity() {
                 val contactDetailsScroll = rememberScrollState()
                 val inboxScroll = rememberScrollState()
                 val settingsRevision by vm.settings.revision.collectAsState()
-                val useNewUi = settingsRevision.let { vm.settings.useNewUi }
                 val trashConversationList = rememberLazyListState()
                 val trashMessageList = rememberLazyListState()
                 val spamConversationList = rememberLazyListState()
@@ -1984,36 +2010,57 @@ open class MainActivity : FragmentActivity() {
                 androidx.compose.runtime.LaunchedEffect(pendingOpenAddress) {
                     val addr = pendingOpenAddress ?: return@LaunchedEffect
                     val repo = (application as com.anindra.messages.MessagesApplication).repository
-                    val id = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        repo.conversationIdForAddress(addr) ?: repo.getOrCreateConversationBlocking(addr)
+                    val (id, locked) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val cid = repo.conversationIdForAddress(addr) ?: repo.getOrCreateConversationBlocking(addr)
+                        cid to (cid > 0 && repo.isConversationLockedBlocking(cid))
                     }
-                    chatId = id
-                    chatSearchQuery = null
-                    navRoute = if (id > 0) "chat" else "list"
                     pendingOpenAddress = null
-                    // Keep the bubble's notification alive while this window
-                    // hosts it; the chat's own dismissal is deferred.
-                    if (id > 0 && isBubbleLaunch(intent)) {
-                        bubbleConversationId = id
-                        com.anindra.messages.sms.BubbleHost.enter(id)
+                    val enterChat = {
+                        chatId = id
+                        chatSearchQuery = null
+                        chatFocusMessageId = null
+                        navRoute = if (id > 0) "chat" else "list"
+                        if (id > 0 && isBubbleLaunch(intent)) {
+                            bubbleConversationId = id
+                            com.anindra.messages.sms.BubbleHost.enter(id)
+                        } else {
+                            com.anindra.messages.sms.NotificationHelper
+                                .retireBubbleForFullChat(this@MainActivity, id)
+                        }
+                    }
+                    if (locked) {
+                        navRoute = "list"
+                        com.anindra.messages.ui.verifyForAppLockChange(this@MainActivity) { verdict ->
+                            if (verdict == com.anindra.messages.ui.AppLockVerdict.Verified) enterChat()
+                        }
                     } else {
-                        // A full-screen open by address must retire that
-                        // conversation's floating bubble too: cancelling by
-                        // address hash never reaches the bubble's
-                        // conversation-id notification.
-                        com.anindra.messages.sms.NotificationHelper
-                            .retireBubbleForFullChat(this@MainActivity, id)
+                        enterChat()
                     }
                 }
 
                 androidx.compose.runtime.LaunchedEffect(pendingOpenConversationId) {
                     val id = pendingOpenConversationId ?: return@LaunchedEffect
-                    chatId = id
-                    chatSearchQuery = null
-                    navRoute = if (id > 0) "chat" else "list"
                     pendingOpenConversationId = null
-                    com.anindra.messages.sms.NotificationHelper
-                        .retireBubbleForFullChat(this@MainActivity, id)
+                    val repo = (application as com.anindra.messages.MessagesApplication).repository
+                    val locked = id > 0 && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        repo.isConversationLockedBlocking(id)
+                    }
+                    val enterChat = {
+                        chatId = id
+                        chatSearchQuery = null
+                        chatFocusMessageId = null
+                        navRoute = if (id > 0) "chat" else "list"
+                        com.anindra.messages.sms.NotificationHelper
+                            .retireBubbleForFullChat(this@MainActivity, id)
+                    }
+                    if (locked) {
+                        navRoute = "list"
+                        com.anindra.messages.ui.verifyForAppLockChange(this@MainActivity) { verdict ->
+                            if (verdict == com.anindra.messages.ui.AppLockVerdict.Verified) enterChat()
+                        }
+                    } else {
+                        enterChat()
+                    }
                 }
 
                 if (showDefaultSmsDialog) {
@@ -2149,11 +2196,12 @@ open class MainActivity : FragmentActivity() {
                         "about" -> navRoute = "settings"
                         "accessibility" -> navRoute = "advanced"
                         "spam" -> navRoute = "settings"
+                        "starred" -> navRoute = starredReturn
                         else -> navRoute = "list"
                     }
                 }
 
-                val routeDepth = mapOf("list" to 0, "opening" to 0, "chat" to 1, "details" to 2, "new" to 1, "settings" to 1, "trash" to 2, "spam" to 2, "inbox" to 2, "inbox-rules" to 3,
+                val routeDepth = mapOf("list" to 0, "opening" to 0, "chat" to 1, "details" to 2, "new" to 1, "settings" to 1, "starred" to 1, "trash" to 2, "spam" to 2, "inbox" to 2, "inbox-rules" to 3,
                         "advanced" to 2, "about" to 2, "accessibility" to 3,
                         "new-group" to 2,
                         "group-name" to 2,
@@ -2173,36 +2221,49 @@ open class MainActivity : FragmentActivity() {
                     windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
                 val listWeight = 0.4f
 
-                val conversationList: @Composable () -> Unit = {
-                    if (useNewUi) ConversationsScreen(
-                        vm = vm,
-                        onOpenConversation = { id, query ->
+                val openChatRoute: (Long, String?, Long?, Boolean, Boolean) -> Unit =
+                    { id, query, focusMsgId, requireLockCheck, lockedHint ->
+                        val openChat = {
                             com.anindra.messages.sms.NotificationHelper
                                 .clearConversationNotification(this@MainActivity, id)
                             retireFullChatBubble(id)
                             chatId = id
-                            chatSearchQuery = handoffSearchQuery(query)
+                            chatSearchQuery = query?.let { handoffSearchQuery(it) }
+                            chatFocusMessageId = focusMsgId
+                            if (focusMsgId != null) chatFocusToken++
                             navRoute = "chat"
-                        },
-                        onNewChat = { navRoute = "new" },
-                        onOpenSettings = { navRoute = "settings" },
-                        onOpenSavedMessages = {
-                            vm.openSavedMessages { id ->
-                                chatId = id
-                                chatSearchQuery = null
-                                navRoute = "chat"
+                        }
+                        if (requireLockCheck && (lockedHint || vm.cachedConversation(id)?.isLocked == true)) {
+                            com.anindra.messages.ui.verifyForAppLockChange(this@MainActivity) { verdict ->
+                                when (verdict) {
+                                    com.anindra.messages.ui.AppLockVerdict.Verified -> openChat()
+                                    com.anindra.messages.ui.AppLockVerdict.NoScreenLock -> {
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.lock_setup_needed),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                    com.anindra.messages.ui.AppLockVerdict.Rejected -> Unit
+                                }
                             }
-                        },
-                        backHandled = bubbleBackHandled,
-                    ) else com.anindra.messages.ui.legacy.ConversationsScreen(
+                        } else {
+                            openChat()
+                        }
+                    }
+
+                val conversationList: @Composable () -> Unit = {
+                    ConversationsScreen(
                         vm = vm,
                         onOpenConversation = { id, query ->
-                            com.anindra.messages.sms.NotificationHelper
-                                .clearConversationNotification(this@MainActivity, id)
-                            retireFullChatBubble(id)
-                            chatId = id
-                            chatSearchQuery = handoffSearchQuery(query)
-                            navRoute = "chat"
+                            openChatRoute(id, query, null, true, false)
+                        },
+                        onOpenMessage = { id, messageId, locked ->
+                            openChatRoute(id, null, messageId, true, locked)
+                        },
+                        onOpenStarredMessages = {
+                            starredReturn = "list"
+                            navRoute = "starred"
                         },
                         onNewChat = { navRoute = "new" },
                         onOpenSettings = { navRoute = "settings" },
@@ -2210,6 +2271,7 @@ open class MainActivity : FragmentActivity() {
                             vm.openSavedMessages { id ->
                                 chatId = id
                                 chatSearchQuery = null
+                                chatFocusMessageId = null
                                 navRoute = "chat"
                             }
                         },
@@ -2295,6 +2357,7 @@ open class MainActivity : FragmentActivity() {
                                             vm.openOrCreate(address, name) { id ->
                                                 chatId = id
                                                 chatSearchQuery = null
+                                                chatFocusMessageId = null
                                                 navRoute = "chat"
                                             }
                                         },
@@ -2324,12 +2387,13 @@ open class MainActivity : FragmentActivity() {
                                                 namingAddresses = emptyList()
                                                 chatId = id
                                                 chatSearchQuery = null
+                                                chatFocusMessageId = null
                                                 navRoute = "chat"
                                             }
                                         },
                                         onBack = { navRoute = "new-group" }
                                     )
-                                    "settings" -> if (useNewUi) SettingsScreen(
+                                    "settings" -> SettingsScreen(
                                         vm = vm,
                                         onBack = { navRoute = "list" },
                                         onOpenTrash = { navRoute = "trash" },
@@ -2337,19 +2401,19 @@ open class MainActivity : FragmentActivity() {
                                         onOpenSpamBlocked = { navRoute = "spam" },
                                         onOpenInbox = { navRoute = "inbox" },
                                         onOpenScheduled = { navRoute = "scheduled" },
+                                        onOpenStarred = {
+                                            starredReturn = "settings"
+                                            navRoute = "starred"
+                                        },
                                         onOpenAbout = { navRoute = "about" },
                                         scrollState = settingsScroll
-                                    ) else com.anindra.messages.ui.legacy.SettingsScreen(
-                                        onOpenRoute = { route -> navRoute = route },
-                                        onOpenJumpTarget = { row -> settingsJumpTarget = row },
+                                    )
+                                    "starred" -> com.anindra.messages.ui.StarredMessagesScreen(
                                         vm = vm,
-                                        onBack = { navRoute = "list" },
-                                        onOpenTrash = { navRoute = "trash" },
-                                        onOpenAdvanced = { navRoute = "advanced" },
-                                        onOpenSpamBlocked = { navRoute = "spam" },
-                                        onOpenScheduled = { navRoute = "scheduled" },
-                                        onOpenAbout = { navRoute = "about" },
-                                        scrollState = settingsScroll
+                                        onBack = { navRoute = starredReturn },
+                                        onOpenMessage = { convoId, msgId, locked ->
+                                            openChatRoute(convoId, null, msgId, true, locked)
+                                        }
                                     )
                                     "inbox" -> InboxSettingsScreen(
                                         vm = vm,
@@ -2361,10 +2425,10 @@ open class MainActivity : FragmentActivity() {
                                         vm = vm,
                                         onBack = { navRoute = "inbox" }
                                     )
-                                    "advanced" -> if (useNewUi) AdvancedSettingsScreen(
+                                    "advanced" -> AdvancedSettingsScreen(
                                         vm = vm,
                                         onBack = { navRoute = "settings" },
-onOpenAccessibility = { navRoute = "accessibility" },
+                                        onOpenAccessibility = { navRoute = "accessibility" },
                                         onOpenNotifications = { navRoute = "notif-settings" },
                                         onOpenAutoDelete = { navRoute = "auto-delete" },
                                         onOpenLinks = { navRoute = "links" },
@@ -2375,14 +2439,6 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                             navRoute = route
                                         },
                                         scrollState = advancedScroll
-                                    ) else com.anindra.messages.ui.legacy.AdvancedSettingsScreen(
-                                        vm = vm,
-                                        onBack = { navRoute = "settings" },
-                                        onOpenAccessibility = { navRoute = "accessibility" },
-                                        onOpenMmsCheck = { navRoute = "mms-check" },
-                                        onOpenTransferLog = { navRoute = "transfer-log" },
-                                        searchRow = settingsJumpTarget,
-                                        onSearchRowHandled = { settingsJumpTarget = null },
                                     )
                                     "transfer-log" -> TransferLogScreen(
                                         entries = vm.transferLog.value,
@@ -2400,6 +2456,7 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                         onOpenChat = { id ->
                                             chatId = id
                                             chatSearchQuery = null
+                                            chatFocusMessageId = null
                                             navRoute = "chat"
                                         }
                                     )
@@ -2420,15 +2477,10 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                         vm = vm,
                                         onBack = { navRoute = "advanced" }
                                     )
-                                    "accessibility" -> if (useNewUi) AccessibilityScreen(
+                                    "accessibility" -> AccessibilityScreen(
                                         vm = vm,
                                         onBack = { navRoute = "advanced" },
                                         scrollState = accessibilityScroll
-                                    ) else com.anindra.messages.ui.legacy.AccessibilityScreen(
-                                        vm = vm,
-                                        onBack = { navRoute = "advanced" },
-                                        searchRow = settingsJumpTarget,
-                                        onSearchRowHandled = { settingsJumpTarget = null },
                                     )
                                     "trash" -> TrashScreen(
                                         vm = vm,
@@ -2439,7 +2491,7 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                     "spam" -> SpamBlockedScreen(
                                         vm = vm,
                                         onBack = { navRoute = "settings" },
-                                        onOpenConversation = { navRoute = "chat"; chatId = it; chatSearchQuery = null },
+                                        onOpenConversation = { navRoute = "chat"; chatId = it; chatSearchQuery = null; chatFocusMessageId = null },
                                         conversationListState = spamConversationList,
                                         messageListState = spamMessageList
                                     )
@@ -2448,6 +2500,9 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                         conversationId = detailsId,
                                         onBack = { navRoute = "chat" },
                                         onAddPeople = { addPeopleReturn = "details"; navRoute = "add-people" },
+                                        onOpenStarredMessage = { msgId ->
+                                            openChatRoute(detailsId, null, msgId, false, false)
+                                        },
                                         scrollState = contactDetailsScroll
                                     )
                                     "add-people" -> AddPeopleScreen(
@@ -2462,6 +2517,7 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                             // goes to the list, never the old 1:1.
                                             vm.finishAddPeople(detailsId, picked) { id ->
                                                 if (id > 0) {
+                                                    chatFocusMessageId = null
                                                     chatId = id
                                                     navRoute = "chat"
                                                 }
@@ -2472,12 +2528,16 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                         vm = vm,
                                         conversationId = chatId,
                                         searchQuery = chatSearchQuery,
+                                        focusMessageId = chatFocusMessageId,
+                                        focusToken = chatFocusToken,
+                                        onFocusMessageConsumed = { chatFocusMessageId = null },
                                         initialDraft = pendingShareBody,
                                         initialMedia = pendingShareMedia,
                                         initialStagedMedia = stagedMediaProbe,
                                         backHandled = bubbleBackHandled,
                                         onOpenConversationList = bubbleArrowOpensList,
                                         onBack = {
+                                            chatFocusMessageId = null
                                             pendingShareBody = ""
                                             pendingShareMedia = emptyList()
                                             stagedMediaProbe = emptyList()
@@ -2502,11 +2562,13 @@ onOpenAccessibility = { navRoute = "accessibility" },
                                         onOpenDetails = {
                                             detailsId = chatId
                                             chatSearchQuery = null
+                                            chatFocusMessageId = null
                                             navRoute = "details"
                                         },
                                         onAddPeople = {
-                                            detailsId = chatId
                                             addPeopleReturn = "chat"
+                                            detailsId = chatId
+                                            chatFocusMessageId = null
                                             navRoute = "add-people"
                                         },
                                         onInitialDraftConsumed = { pendingShareBody = "" },

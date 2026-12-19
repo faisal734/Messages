@@ -248,7 +248,6 @@ fun ScheduledBubble(
             buildString {
                 append(timeText)
                 if (countdown.isNotEmpty()) append(" • in ").append(countdown)
-                append(simLabel)
             },
             style = MaterialTheme.typography.labelSmall,
             color = cs.onSurfaceVariant,

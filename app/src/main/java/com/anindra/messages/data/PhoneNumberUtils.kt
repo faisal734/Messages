@@ -124,9 +124,12 @@ object PhoneNumberUtils {
      *  ranges (555-01xx, emulator numbers) and carrier-specific ranges still
      *  canonicalize; strict validity is not useful for thread identity.
      *  Results are cached; parsing happens once per unique input+region. */
+    private fun stripNonDialable(input: String): String =
+        input.filter { it in '0'..'9' || it == '+' }
+
     fun toE164(input: String, region: String): String? {
         if (!isLikelyPhoneNumber(input)) return null
-        val cleaned = input.replace(Regex("[^0-9+]"), "")
+        val cleaned = stripNonDialable(input)
         val reg = region.uppercase()
         val key = "$cleaned|$reg"
         e164Cache[key]?.let { return if (it == MISS) null else it }
@@ -202,7 +205,7 @@ object PhoneNumberUtils {
      *  whether the assumed region actually consumed the input's trunk prefix. */
     fun nationalSignificantDigits(input: String, region: String): String? {
         if (!isLikelyPhoneNumber(input)) return null
-        val cleaned = input.replace(Regex("[^0-9+]"), "")
+        val cleaned = stripNonDialable(input)
         val reg = region.uppercase()
         val key = "$cleaned|$reg"
         significantCache[key]?.let { return if (it == MISS) null else it }
@@ -221,7 +224,7 @@ object PhoneNumberUtils {
      *  (Switzerland accepts a Swedish national form as possible) is not enough. */
     fun isValidInRegion(input: String, region: String): Boolean {
         if (!isLikelyPhoneNumber(input)) return false
-        val cleaned = input.replace(Regex("[^0-9+]"), "")
+        val cleaned = stripNonDialable(input)
         val reg = region.uppercase()
         val key = "$cleaned|$reg"
         validityCache[key]?.let { return it == "1" }

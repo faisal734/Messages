@@ -34,11 +34,16 @@ import com.anindra.messages.data.InboxCategory
 import com.anindra.messages.data.RuleKind
 import com.anindra.messages.ui.AddCategoryRuleForm
 import com.anindra.messages.ui.RuleSection
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.Favorite
 import com.anindra.messages.ui.InboxCategoryChip
 import com.anindra.messages.ui.InboxCategoryChips
+import com.anindra.messages.ui.InboxCategoryEmptyState
 import com.anindra.messages.ui.SearchScopeChips
 import com.anindra.messages.ui.SheetActionRow
 import com.anindra.messages.ui.StarredHitRow
+import com.anindra.messages.ui.StarredMessageCard
+import com.anindra.messages.ui.StarredMessageListContent
 import com.anindra.messages.ui.StartChatFab
 import com.anindra.messages.ui.SwipeActionDialog
 import com.anindra.messages.ui.SwipeActionPreview
@@ -282,10 +287,30 @@ private fun RuleSectionPreview() {
 @Composable
 private fun InboxCategoryChipsPreview() {
     Stage {
-        InboxCategoryChips(selected = null, onSelect = {})
+        InboxCategoryChips(
+            selected = null,
+            onSelect = {},
+            unreadCounts = mapOf(null to 5, InboxCategory.FAVORITES to 2, InboxCategory.OTP to 1)
+        )
+        InboxCategoryChips(selected = InboxCategory.FAVORITES, onSelect = {})
         InboxCategoryChips(selected = InboxCategory.TRANSACTIONS, onSelect = {})
-        InboxCategoryChips(selected = InboxCategory.OTP, onSelect = {})
-        InboxCategoryChip(label = "Personal", selected = true, onClick = {})
+        InboxCategoryChip(
+            label = "Favorites",
+            selected = true,
+            onClick = {},
+            icon = Icons.Rounded.Favorite,
+            unreadCount = 2
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Inbox category empty states", showBackground = true, widthDp = 380)
+@Composable
+private fun InboxCategoryEmptyStatePreview() {
+    Stage {
+        InboxCategoryEmptyState(category = InboxCategory.FAVORITES, modifier = Modifier.padding(vertical = 24.dp))
+        InboxCategoryEmptyState(category = InboxCategory.OTP, modifier = Modifier.padding(vertical = 24.dp))
     }
 }
 
@@ -321,6 +346,64 @@ private fun StarredHitRowPreview() {
             ),
             now = 1_790_000_600_000,
             onClick = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Starred messages list and card", showBackground = true, widthDp = 380)
+@Composable
+private fun StarredMessagesListPreview() {
+    val sample = listOf(
+        StarredMessage(
+            messageId = 10,
+            conversationId = 1,
+            body = "Gate closes at 7:30 PM, don't forget your passport.",
+            timestamp = 1_790_000_000_000,
+            isMe = false,
+            chatName = "Omar",
+            address = "+966500000001",
+            locked = false
+        ),
+        StarredMessage(
+            messageId = 11,
+            conversationId = 2,
+            body = "Hidden body",
+            timestamp = 1_790_000_300_000,
+            isMe = false,
+            chatName = "Private",
+            address = "+966500000002",
+            locked = false,
+            conversationLocked = true
+        )
+    )
+    Stage {
+        StarredMessageCard(
+            hit = sample.first(),
+            now = 1_790_000_600_000,
+            hideLinks = false,
+            showSender = true,
+            onClick = {},
+            onUnstar = {}
+        )
+        StarredMessageListContent(
+            items = sample,
+            now = 1_790_000_600_000,
+            hideLinks = false,
+            showSender = false,
+            hasQuery = false,
+            onOpen = {},
+            onUnstar = {},
+            modifier = Modifier.height(220.dp)
+        )
+        StarredMessageListContent(
+            items = emptyList(),
+            now = 1_790_000_600_000,
+            hideLinks = false,
+            showSender = true,
+            hasQuery = false,
+            onOpen = {},
+            onUnstar = {}
         )
     }
 }

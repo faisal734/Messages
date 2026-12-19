@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">Słowo lub nadawca</string>
     <string name="settings_inbox_categories_title">Pokaż kategorie</string>
     <string name="settings_inbox_categories_subtitle">Karty kategorii na ekranie głównym</string>
+    <string name="inbox_category_favorites">Ulubione</string>
+    <string name="inbox_category_empty">Brak wiadomości w tej kategorii</string>
+    <string name="favorites_empty">Brak ulubionych rozmów</string>
+    <string name="favorites_empty_hint">Przytrzymaj rozmowę, aby dodać ją do Ulubionych</string>
+    <string name="sheet_favorite">Dodaj do ulubionych</string>
+    <string name="sheet_unfavorite">Usuń z ulubionych</string>
+    <string name="convo_favorited">Dodano do ulubionych</string>
+    <string name="convo_unfavorited">Usunięto z ulubionych</string>
+    <string name="access_favorite">Ulubione</string>
+    <string name="starred_messages_title">Wiadomości oznaczone gwiazdką</string>
+    <string name="starred_messages_count">Oznaczone: %1$d</string>
+    <string name="starred_messages_count_none">Brak</string>
+    <string name="starred_search_hint">Szukaj oznaczonych wiadomości</string>
+    <string name="starred_sender_you">Ty</string>
 </resources>

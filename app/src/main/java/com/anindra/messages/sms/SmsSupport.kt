@@ -542,6 +542,10 @@ object NotificationHelper {
         val reqCode = notifId and 0x7FFFFFFF
 
         val privacyMode = app.repository.settings.privacyModeEnabled
+        val isMuted = convoId != null && app.repository.isConversationMutedBlocking(convoId)
+        if (isMuted) return
+        val isLockedChat = convoId != null && app.repository.isConversationLockedBlocking(convoId)
+        val hideDetails = privacyMode || isLockedChat
 
         val tapIntent = Intent(context, MainActivity::class.java)
         tapIntent.putExtra("open_conversation_address", from)
@@ -574,20 +578,12 @@ object NotificationHelper {
         // The action labels are resolved from the app's own resources so they
         // follow the language picked in the app, not the system one (#452).
         val replyLabel = context.getString(R.string.notif_action_reply)
-        // One-tap choices on the inline reply (#483): the same heuristic the
-        // composer uses, reading the message this card is about.
-        val replyChoices =
-            if (!app.repository.settings.suggestedRepliesEnabled) emptyArray()
-            else com.anindra.messages.data.SuggestedReplies.forMessage(body)
-                .map { context.getString(it.label) }
-                .toTypedArray()
         val remoteInput = RemoteInput.Builder("quick_reply")
             .setLabel(replyLabel)
-            .setChoices(replyChoices)
             .build()
 
-        // Alphanumeric sender IDs cannot receive replies, so no reply action.
-        val replyAction = if (replyable) {
+        // Alphanumeric sender IDs cannot receive replies, and locked chats hide inline reply.
+        val replyAction = if (replyable && !isLockedChat) {
             NotificationCompat.Action.Builder(
                 R.drawable.ic_reply, replyLabel, replyIntent
             ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
@@ -625,15 +621,11 @@ object NotificationHelper {
         ).build()
 
         val senderName = app.repository.contactNameFor(from) ?: from
-        // The person's own picture in the panel and in the bubble (#354
-        // follow-up); privacy mode keeps the identity out of the shade's
-        // large-icon slot as well.
-        val avatar = if (privacyMode) null else ConversationAvatar.forAddress(context, from)
-        val title = if (privacyMode) context.getString(R.string.notif_title_private) else senderName
+        val avatar = if (hideDetails) null else ConversationAvatar.forAddress(context, from)
+        val title = if (hideDetails) context.getString(R.string.notif_title_private) else senderName
         val text = when {
+            isLockedChat -> context.getString(R.string.chat_locked_preview)
             privacyMode -> context.getString(R.string.notif_body_private)
-            // A picture- or voice-only MMS has no text; an empty text is what
-            // made the whole notification blank.
             body.isBlank() && imageUri != null -> context.getString(R.string.notif_photo)
             body.isBlank() && audio -> context.getString(R.string.notif_voice)
             app.repository.settings.hideLinks -> hideUrls(body)
@@ -644,9 +636,8 @@ object NotificationHelper {
         // cannot be published (shortcut updates are rate limited) the same
         // notification still posts, just without a bubble.
         val bubbleConversationId = convoId?.takeIf {
-            // The platform's own bubbles page is the app-wide switch; this is
-            // the per-conversation one, set from the chat's details screen.
-            app.repository.settings.bubblesFor(it) &&
+            !isLockedChat &&
+                app.repository.settings.bubblesFor(it) &&
                 NotificationBubble.shouldAttach(it, replyable)
         }
         val bubbleReady = bubbleConversationId != null &&

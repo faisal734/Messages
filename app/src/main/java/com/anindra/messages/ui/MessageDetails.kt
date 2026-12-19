@@ -32,6 +32,28 @@ object MessageDetails {
     fun deliveredAt(message: Message): Long? =
         message.deliveredAt.takeIf { status(message.status) == Status.DELIVERED && it > 0 }
 
+    /** Best-known send time in epoch millis: provider DATE_SENT when available,
+     *  or the row's own timestamp for outgoing messages. Null when unknown on incoming. */
+    fun sentTimestamp(message: Message): Long? = when {
+        message.sentAt > 0L -> message.sentAt
+        message.isMe && message.timestamp > 0L -> message.timestamp
+        else -> null
+    }
+
+    /**
+     * Maps Android Telephony.Sms `type` and `status` constants to app message status strings.
+     * Constants used inline so this helper stays pure JVM and unit-testable without Robolectric:
+     * - MESSAGE_TYPE_INBOX = 1, MESSAGE_TYPE_FAILED = 5
+     * - STATUS_COMPLETE = 0, STATUS_PENDING = 32, STATUS_FAILED = 64
+     */
+    fun statusFromProvider(type: Int, providerStatus: Int): String = when {
+        type == 1 -> "received"
+        type == 5 || providerStatus == 64 -> "failed"
+        providerStatus == 0 -> "delivered"
+        providerStatus == 32 -> "sending"
+        else -> "sent"
+    }
+
     fun kindLabel(kind: Kind): String = when (kind) {
         Kind.MMS -> "MMS"
         Kind.LOCAL -> "Local"

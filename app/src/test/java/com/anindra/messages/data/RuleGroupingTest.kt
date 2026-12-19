@@ -19,11 +19,11 @@ class RuleGroupingTest {
     @Test
     fun everyTabGetsASectionEvenWithNoRules() {
         val grouped = InboxCategoryRules.group(emptyList())
-        assertEquals(InboxCategory.entries.toSet(), grouped.keys)
+        assertEquals(InboxCategory.RULE_CATEGORIES.toSet(), grouped.keys)
         assertTrue(grouped.values.all { it.isEmpty() })
         assertEquals(
-            "sections should follow the chip order",
-            InboxCategory.entries,
+            "sections should follow the rule category order",
+            InboxCategory.RULE_CATEGORIES,
             grouped.keys.toList()
         )
     }
@@ -37,7 +37,8 @@ class RuleGroupingTest {
         assertEquals(listOf(spam), grouped[InboxCategory.SPAM])
         assertEquals(listOf(bills), grouped[InboxCategory.TRANSACTIONS])
         assertTrue(grouped[InboxCategory.OTP]!!.isEmpty())
-        assertTrue(grouped[InboxCategory.PERSONAL]!!.isEmpty())
+        assertEquals(null, grouped[InboxCategory.PERSONAL])
+        assertEquals(null, grouped[InboxCategory.FAVORITES])
     }
 
     @Test

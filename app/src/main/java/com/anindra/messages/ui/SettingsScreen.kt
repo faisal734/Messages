@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,16 +28,32 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -76,12 +93,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.AppViewModel
 import com.anindra.messages.data.SettingsStore
@@ -96,9 +118,6 @@ import com.anindra.messages.ui.theme.LocalLargeTouchTargets
 
 private enum class PinDialogMode { SET, ENTER }
 
-/** Which backup format the picked file belongs to. */
-private enum class ImportSource { OWN_BACKUP, SMS_IE, QUIK }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -109,6 +128,7 @@ fun SettingsScreen(
     onOpenSpamBlocked: () -> Unit = {},
     onOpenInbox: () -> Unit = {},
     onOpenScheduled: () -> Unit = {},
+    onOpenStarred: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState()
 ) {
@@ -123,6 +143,11 @@ fun SettingsScreen(
     val scheduledAll by vm.scheduledMessages().collectAsState(initial = emptyList())
     val scheduledCount = if (scheduledAll.isEmpty()) null
     else context.getString(R.string.settings_scheduled_count, scheduledAll.size)
+    val starredAll by remember(vm, revision) {
+        vm.starredMessages("", vm.settings.hideLinks)
+    }.collectAsState(initial = emptyList())
+    val starredSubtitle = if (starredAll.isEmpty()) null
+    else context.getString(R.string.starred_messages_count, starredAll.size)
 
     var themeDialog by remember { mutableStateOf(false) }
     var markReadDialog by remember { mutableStateOf(false) }
@@ -148,8 +173,6 @@ fun SettingsScreen(
         mutableStateOf(com.anindra.messages.data.BackupFormat.LEGACY)
     }
     var importModeDialog by remember { mutableStateOf(false) }
-    var importSourceDialog by remember { mutableStateOf(false) }
-    var pendingImportSource by remember { mutableStateOf(ImportSource.OWN_BACKUP) }
     var pinInput by remember { mutableStateOf("") }
     var pinConfirm by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
@@ -191,31 +214,8 @@ fun SettingsScreen(
             vm.peekBackupFormat(it) { format ->
                 pendingImportUri = it
                 pendingImportFormat = format
-                pendingImportSource = ImportSource.OWN_BACKUP
                 importModeDialog = true
             }
-        }
-    }
-
-    val smsIeLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            pendingImportUri = it
-            pendingImportSource = ImportSource.SMS_IE
-            importModeDialog = true
-        }
-    }
-
-    // QUIK's backup is its own entry and its own picker: the file is plain JSON
-    // and nothing about the sms-ie flow applies to it.
-    val quikLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            pendingImportUri = it
-            pendingImportSource = ImportSource.QUIK
-            importModeDialog = true
         }
     }
 
@@ -330,16 +330,34 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))
 
+            SettingsSectionHeader(stringResource(R.string.settings_section_appearance))
             SearchableSettingsCard(0) {
                 SettingsRow(
                     position = RowPosition.FIRST,
-                    title = stringResource(R.string.settings_notif_title),
-                    onClick = { openSystemNotificationSettings(context) }
+                    title = stringResource(R.string.settings_theme_title),
+                    subtitle = themeLabel(themeMode, context),
+                    onClick = { themeDialog = true },
+                    leadingIcon = Icons.Rounded.Palette,
+                    showChevron = true
                 )
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_mark_read_title),
-                    onClick = { markReadDialog = true }
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.settings_inbox_title),
+                    onClick = onOpenInbox,
+                    leadingIcon = Icons.Rounded.Forum,
+                    showChevron = true
+                )
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_notif_title))
+            SearchableSettingsCard(1) {
+                SettingsRow(
+                    position = RowPosition.FIRST,
+                    title = stringResource(R.string.settings_notif_title),
+                    onClick = { openSystemNotificationSettings(context) },
+                    leadingIcon = Icons.Rounded.Notifications,
+                    showChevron = true
                 )
                 // Android owns this one: its per-app Bubbles page already carries
                 // the same All / Selected / Nothing choice, and mirroring it here
@@ -347,14 +365,22 @@ fun SettingsScreen(
                 SettingsRow(
                     position = RowPosition.MIDDLE,
                     title = stringResource(R.string.settings_bubbles_title),
-                    onClick = { openSystemBubbleSettings(context) }
+                    onClick = { openSystemBubbleSettings(context) },
+                    leadingIcon = Icons.Rounded.ChatBubbleOutline,
+                    showChevron = true
                 )
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_theme_title),
-                    subtitle = themeLabel(themeMode, context),
-                    onClick = { themeDialog = true }
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.settings_mark_read_title),
+                    onClick = { markReadDialog = true },
+                    leadingIcon = Icons.Rounded.DoneAll,
+                    showChevron = true
                 )
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_messages_sim))
+            SearchableSettingsCard(2) {
                 val selectedSub = sims.firstOrNull { it.subscriptionId == vm.settings.simSubscriptionId }
                 val currentSimLabel = if (selectedSub == null) {
                     context.getString(R.string.sim_default)
@@ -362,7 +388,7 @@ fun SettingsScreen(
                     simSettingsLabel(context, selectedSub)
                 }
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
+                    position = RowPosition.FIRST,
                     title = stringResource(R.string.settings_pin_sim_card),
                     subtitle = currentSimLabel,
                     onClick = {
@@ -374,29 +400,42 @@ fun SettingsScreen(
                         } else {
                             simPermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE)
                         }
-                    }
+                    },
+                    leadingIcon = Icons.Rounded.SimCard,
+                    showChevron = true
                 )
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_inbox_title),
-                    onClick = onOpenInbox
+                    position = if (scheduledAll.isNotEmpty()) RowPosition.MIDDLE else RowPosition.LAST,
+                    title = stringResource(R.string.starred_messages_title),
+                    subtitle = starredSubtitle,
+                    onClick = onOpenStarred,
+                    leadingIcon = Icons.Rounded.Star,
+                    showChevron = true
                 )
                 if (scheduledAll.isNotEmpty()) {
                     SettingsRow(
-                        position = RowPosition.MIDDLE,
+                        position = RowPosition.LAST,
                         title = stringResource(R.string.settings_scheduled_title),
                         subtitle = scheduledCount,
-                        onClick = onOpenScheduled
+                        onClick = onOpenScheduled,
+                        leadingIcon = Icons.Rounded.Schedule,
+                        showChevron = true
                     )
                 }
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_privacy))
+            SearchableSettingsCard(3) {
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
+                    position = RowPosition.FIRST,
                     title = stringResource(R.string.settings_privacy_title),
                     checked = privacyMode,
                     onChecked = {
                         privacyMode = it
                         (context as? Activity)?.let { act -> vm.setPrivacyMode(act, it) }
-                    }
+                    },
+                    leadingIcon = Icons.Rounded.VisibilityOff
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
@@ -418,20 +457,30 @@ fun SettingsScreen(
                                 AppLockVerdict.Rejected -> Unit
                             }
                         }
-                    }
-                )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_trash_title),
-                    onClick = onOpenTrash
+                    },
+                    leadingIcon = Icons.Rounded.Lock
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
                     title = stringResource(R.string.conversations_spam_blocked),
-                    onClick = onOpenSpamBlocked
+                    onClick = onOpenSpamBlocked,
+                    leadingIcon = Icons.Rounded.Block,
+                    showChevron = true
                 )
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.settings_trash_title),
+                    onClick = onOpenTrash,
+                    leadingIcon = Icons.Rounded.DeleteOutline,
+                    showChevron = true
+                )
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_backup))
+            SearchableSettingsCard(4) {
+                SettingsRow(
+                    position = RowPosition.FIRST,
                     title = stringResource(R.string.settings_backup_title),
                     enabled = !privacyMode,
                     onClick = {
@@ -439,19 +488,34 @@ fun SettingsScreen(
                         pinInput = ""
                         pinConfirm = ""
                         pinError = null
-                    }
+                    },
+                    leadingIcon = Icons.Rounded.Backup,
+                    showChevron = true
                 )
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
+                    position = RowPosition.LAST,
                     title = stringResource(R.string.settings_import_title),
                     subtitle = stringResource(R.string.settings_import_subtitle),
-                    onClick = { importSourceDialog = true }
+                    onClick = {
+                        importLauncher.launch(
+                            arrayOf("application/octet-stream", "application/x-sqlite3")
+                        )
+                    },
+                    leadingIcon = Icons.Rounded.Restore,
+                    showChevron = true
                 )
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_more))
+            SearchableSettingsCard(5) {
                 SettingsRow(
-                    position = RowPosition.MIDDLE,
+                    position = RowPosition.FIRST,
                     title = stringResource(R.string.settings_advanced_title),
                     subtitle = stringResource(R.string.settings_advanced_subtitle),
-                    onClick = onOpenAdvanced
+                    onClick = onOpenAdvanced,
+                    leadingIcon = Icons.Rounded.Tune,
+                    showChevron = true
                 )
                 // The version lives on the About screen now; this row replaced
                 // the footer that used to spell it out here.
@@ -463,7 +527,9 @@ fun SettingsScreen(
                         appInfo.versionName,
                         appInfo.versionCode
                     ),
-                    onClick = onOpenAbout
+                    onClick = onOpenAbout,
+                    leadingIcon = Icons.Rounded.Info,
+                    showChevron = true
                 )
             }
 
@@ -592,64 +658,6 @@ fun SettingsScreen(
         )
     }
 
-    if (importSourceDialog) {
-        var source by remember { mutableStateOf(ImportSource.OWN_BACKUP) }
-        fun launchPicker() {
-            importSourceDialog = false
-            if (source == ImportSource.OWN_BACKUP) {
-                importLauncher.launch(
-                    arrayOf("application/octet-stream", "application/x-sqlite3")
-                )
-            } else if (source == ImportSource.QUIK) {
-                quikLauncher.launch(arrayOf("application/json", "*/*"))
-            } else {
-                smsIeLauncher.launch(
-                    arrayOf(
-                        "application/zip",
-                        "application/json",
-                        "application/octet-stream",
-                        "*/*"
-                    )
-                )
-            }
-        }
-        AlertDialog(
-            onDismissRequest = { importSourceDialog = false },
-            title = { Text(stringResource(R.string.settings_import_source_title)) },
-            text = {
-                ImportRadioGroup(
-                    options = listOf(
-                        stringResource(R.string.settings_import_source_own_title) to "",
-                        stringResource(R.string.settings_import_source_sms_ie_title) to "",
-                        stringResource(R.string.settings_import_quik_title) to ""
-                    ),
-                    selectedIndex = when (source) {
-                        ImportSource.OWN_BACKUP -> 0
-                        ImportSource.SMS_IE -> 1
-                        ImportSource.QUIK -> 2
-                    },
-                    onSelect = {
-                        source = when (it) {
-                            0 -> ImportSource.OWN_BACKUP
-                            1 -> ImportSource.SMS_IE
-                            else -> ImportSource.QUIK
-                        }
-                    }
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { launchPicker() }) {
-                    Text(stringResource(R.string.common_continue))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { importSourceDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
-        )
-    }
-
     if (importModeDialog) {
         val uri = pendingImportUri
         var mode by remember {
@@ -657,16 +665,6 @@ fun SettingsScreen(
         }
         fun applyImport() {
             val target = uri ?: return
-            if (pendingImportSource == ImportSource.QUIK) {
-                vm.importQuik(target, mode, showImportResult)
-                return
-            }
-            if (pendingImportSource == ImportSource.SMS_IE) {
-                // The real ImportResult carries the reason; the old Int callback
-                // discarded it and showed one generic failure for every cause.
-                vm.importSmsIe(target, mode, showImportResult)
-                return
-            }
             when {
                 pendingImportFormat == com.anindra.messages.data.BackupFormat.PIN -> {
                     pinInput = ""
@@ -1113,6 +1111,28 @@ internal fun ImportRadioGroup(
     }
 }
 
+@Composable
+fun SettingsSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = SettingsLayout.ROW_CONTENT_PADDING,
+                end = SettingsLayout.ROW_CONTENT_PADDING,
+                top = 4.dp,
+                bottom = 8.dp
+            )
+    )
+}
+
 /**
  * One settings row, drawn as its own card. [position] decides which corners
  * soften, so the first and last rows of a group are strongly rounded and the
@@ -1129,11 +1149,15 @@ fun SettingsRow(
     enabled: Boolean = true,
     position: RowPosition = RowPosition.SINGLE,
     trailing: (@Composable () -> Unit)? = null,
-    preview: (@Composable () -> Unit)? = null
+    preview: (@Composable () -> Unit)? = null,
+    leadingIcon: ImageVector? = null,
+    showChevron: Boolean = false
 ) {
     val contentAlpha = if (enabled) 1f else 0.38f
     val corners = rowCorners(position)
     val flashed = LocalSearchedSetting.current == title
+    val cardIndex = LocalSearchCardIndex.current
+    val rowOffsets = LocalSearchRowOffsets.current
     val containerColor by animateColorAsState(
         if (flashed) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.background,
@@ -1159,7 +1183,17 @@ fun SettingsRow(
             bottomStart = corners.bottomStart
         ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (cardIndex >= 0) {
+                    Modifier.onGloballyPositioned { coords ->
+                        rowOffsets[title] = cardIndex to coords.positionInParent().y.toInt()
+                    }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Column(
             modifier = Modifier
@@ -1187,6 +1221,24 @@ fun SettingsRow(
                         vertical = 12.dp
                     )
             ) {
+                if (leadingIcon != null) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .alpha(contentAlpha)
+                    ) {
+                        Icon(
+                            imageVector = leadingIcon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                }
                 Column(Modifier.weight(1f).alpha(contentAlpha)) {
                     Text(
                         text = title,
@@ -1214,7 +1266,16 @@ fun SettingsRow(
                         modifier = Modifier.size(width = 52.dp, height = 32.dp)
                     )
                 } else if (trailing != null) {
+                    Spacer(Modifier.width(8.dp))
                     trailing()
+                } else if (showChevron && onClick != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f * contentAlpha),
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
             if (preview != null) {

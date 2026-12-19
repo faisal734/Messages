@@ -263,6 +263,42 @@ val ColorScheme.chatBar: Color
     get() = if (background.luminance() < 0.5f) surfaceContainerLow else background
 val ColorScheme.inputPill: Color get() = surfaceContainerHigh           // text field pill
 
+// WhatsApp-inspired chat surface and bubble tokens (adapts across Light, Dark, AMOLED).
+val ColorScheme.waWallpaper: Color
+    get() = when {
+        background == Color(0xFF000000) -> Color(0xFF000000)
+        background.luminance() < 0.5f -> Color(0xFF0B141A)
+        else -> Color(0xFFEFEAE2)
+    }
+val ColorScheme.waPattern: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFFFFFFFF).copy(alpha = 0.035f)
+    else Color(0xFF5D534A).copy(alpha = 0.055f)
+val ColorScheme.waOutgoingBubble: Color
+    get() = when {
+        background == Color(0xFF000000) -> Color(0xFF00473A)
+        background.luminance() < 0.5f -> Color(0xFF005C4B)
+        else -> Color(0xFFD9FDD3)
+    }
+val ColorScheme.waOnOutgoingBubble: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFFE9EDEF) else Color(0xFF111B21)
+val ColorScheme.waIncomingBubble: Color
+    get() = when {
+        background == Color(0xFF000000) -> Color(0xFF182229)
+        background.luminance() < 0.5f -> Color(0xFF202C33)
+        else -> Color(0xFFFFFFFF)
+    }
+val ColorScheme.waOnIncomingBubble: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFFE9EDEF) else Color(0xFF111B21)
+val ColorScheme.waDatePill: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFF182229).copy(alpha = 0.92f)
+    else Color(0xFFFFFFFF).copy(alpha = 0.92f)
+val ColorScheme.waOnDatePill: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFF9FB0B8) else Color(0xFF54656F)
+val ColorScheme.waCheckDelivered: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFF53BDEB) else Color(0xFF0288D1)
+val ColorScheme.waCheckMuted: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFF8696A0) else Color(0xFF667781)
+
 /** WCAG relative-contrast ratio between two opaque colours. */
 internal fun contrastRatio(a: Color, b: Color): Float {
     val la = a.luminance()

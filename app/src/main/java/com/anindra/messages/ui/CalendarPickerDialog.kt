@@ -85,39 +85,18 @@ fun CalendarPickerDialog(
 internal fun calendarOptions(
     locale: Locale = Locale.getDefault(),
     label: (CalendarSystem) -> String
-): List<CalendarSystem> {
-    val collator = Collator.getInstance(locale)
-    return listOf(CalendarSystem.AUTO) +
-        (CalendarSystem.entries - CalendarSystem.AUTO)
-            .sortedWith { a, b -> collator.compare(label(a), label(b)) }
-}
+): List<CalendarSystem> = listOf(CalendarSystem.GREGORIAN, CalendarSystem.HIJRI_UMALQURA)
 
 internal fun calendarLabelRes(system: CalendarSystem, context: android.content.Context): String =
     context.getString(
         when (system) {
-            CalendarSystem.AUTO -> R.string.calendar_auto
             CalendarSystem.GREGORIAN -> R.string.calendar_gregorian
-            CalendarSystem.PERSIAN -> R.string.calendar_persian
             CalendarSystem.HIJRI_UMALQURA -> R.string.calendar_hijri
-            CalendarSystem.HEBREW -> R.string.calendar_hebrew
-            CalendarSystem.BUDDHIST -> R.string.calendar_buddhist
-            CalendarSystem.JAPANESE -> R.string.calendar_japanese
-            CalendarSystem.INDIAN -> R.string.calendar_indian
-            CalendarSystem.COPTIC -> R.string.calendar_coptic
         }
     )
 
-/** The subtitle shows what will render, so "Automatic" names the calendar it
- *  picked: "Automatic · Persian (Jalali)" rather than a bare "Automatic". */
 internal fun calendarLabel(
     choice: CalendarSystem,
     resolved: CalendarSystem,
     context: android.content.Context
-): String {
-    val resolvedLabel = calendarLabelRes(resolved, context)
-    return if (choice == CalendarSystem.AUTO) {
-        "${context.getString(R.string.calendar_auto)} \u00B7 $resolvedLabel"
-    } else {
-        resolvedLabel
-    }
-}
+): String = calendarLabelRes(resolved, context)

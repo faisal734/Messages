@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">키워드 또는 발신자</string>
     <string name="settings_inbox_categories_title">카테고리 표시</string>
     <string name="settings_inbox_categories_subtitle">기본 화면의 카테고리 탭</string>
+    <string name="inbox_category_favorites">즐겨찾기</string>
+    <string name="inbox_category_empty">이 카테고리에 메시지가 없습니다</string>
+    <string name="favorites_empty">즐겨찾는 대화가 없습니다</string>
+    <string name="favorites_empty_hint">대화를 길게 눌러 즐겨찾기에 추가하세요</string>
+    <string name="sheet_favorite">즐겨찾기에 추가</string>
+    <string name="sheet_unfavorite">즐겨찾기에서 제거</string>
+    <string name="convo_favorited">즐겨찾기에 추가됨</string>
+    <string name="convo_unfavorited">즐겨찾기에서 제거됨</string>
+    <string name="access_favorite">즐겨찾기</string>
+    <string name="starred_messages_title">별표 표시한 메시지</string>
+    <string name="starred_messages_count">%1$d개</string>
+    <string name="starred_messages_count_none">없음</string>
+    <string name="starred_search_hint">별표 표시한 메시지 검색</string>
+    <string name="starred_sender_you">나</string>
 </resources>

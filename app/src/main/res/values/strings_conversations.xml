@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">Word or sender</string>
     <string name="settings_inbox_categories_title">Show categories</string>
     <string name="settings_inbox_categories_subtitle">Category tabs on the main screen</string>
+    <string name="inbox_category_favorites">Favorites</string>
+    <string name="inbox_category_empty">No messages in this category</string>
+    <string name="favorites_empty">No favorite chats yet</string>
+    <string name="favorites_empty_hint">Press and hold a chat to add it to Favorites</string>
+    <string name="sheet_favorite">Add to favorites</string>
+    <string name="sheet_unfavorite">Remove from favorites</string>
+    <string name="convo_favorited">Added to favorites</string>
+    <string name="convo_unfavorited">Removed from favorites</string>
+    <string name="access_favorite">Favorite</string>
+    <string name="starred_messages_title">Starred messages</string>
+    <string name="starred_messages_count">%1$d starred</string>
+    <string name="starred_messages_count_none">None yet</string>
+    <string name="starred_search_hint">Search starred messages</string>
+    <string name="starred_sender_you">You</string>
 </resources>

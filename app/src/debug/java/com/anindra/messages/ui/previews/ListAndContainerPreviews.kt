@@ -31,8 +31,6 @@ import com.anindra.messages.ui.SwipeActionPreview
 import com.anindra.messages.ui.SwipeActionsScreen
 import com.anindra.messages.ui.SwipeConversationItem
 import com.anindra.messages.ui.SwipeDirection
-import com.anindra.messages.ui.legacy.SettingsCard
-import com.anindra.messages.ui.legacy.SettingsGroup as LegacySettingsGroup
 
 @PreviewLightDark
 @Preview(name = "Settings group (new UI)", showBackground = true, widthDp = 380)
@@ -49,51 +47,6 @@ private fun SettingsGroupPreview() {
             SettingsRow(title = "Linked devices", position = RowPosition.FIRST, onClick = {})
             SettingsRow(title = "Storage", position = RowPosition.MIDDLE, onClick = {})
             SettingsRow(title = "Help", position = RowPosition.LAST, onClick = {})
-        }
-    }
-}
-
-@PreviewLightDark
-@Preview(name = "Settings group (legacy UI)", showBackground = true, widthDp = 380)
-@Composable
-private fun LegacySettingsGroupPreview() {
-    Stage {
-        LegacySettingsGroup {
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "Notifications",
-                subtitle = "Sound and alerts",
-                onClick = {}
-            )
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "Notification sound",
-                subtitle = "Default (system)",
-                onClick = {}
-            )
-        }
-    }
-}
-
-@PreviewLightDark
-@Preview(name = "Legacy search card wrapper", showBackground = true, widthDp = 380)
-@Composable
-private fun SettingsCardPreview() {
-    // SettingsCard is what records a card's offset for the search jump, so it
-    // is previewed with the same indices the search index assigns.
-    Stage {
-        SettingsCard(card = 0) {
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "Redesigned interface",
-                subtitle = "Use the new settings and list layout",
-                checked = false,
-                onChecked = {}
-            )
-        }
-        SettingsCard(card = 7) {
-            com.anindra.messages.ui.legacy.SettingsRow(
-                title = "MMS support check",
-                subtitle = "What your carrier reports",
-                onClick = {}
-            )
         }
     }
 }

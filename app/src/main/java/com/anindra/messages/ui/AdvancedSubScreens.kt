@@ -70,7 +70,6 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     var actionMarkRead by remember(revision) { mutableStateOf(vm.settings.notifActionMarkRead) }
     var actionDelete by remember(revision) { mutableStateOf(vm.settings.notifActionDelete) }
     var bubbleBackCloses by remember(revision) { mutableStateOf(vm.settings.bubbleBackCloses) }
-    var suggestedReplies by remember(revision) { mutableStateOf(vm.settings.suggestedRepliesEnabled) }
 
     SettingsScaffold(
         title = stringResource(R.string.settings_notif_title),
@@ -122,13 +121,6 @@ fun NotificationSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                 onChecked = { actionDelete = it; vm.settings.notifActionDelete = it }
             )
             SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_suggested_replies_title),
-                subtitle = stringResource(R.string.settings_suggested_replies_subtitle),
-                checked = suggestedReplies,
-                onChecked = { suggestedReplies = it; vm.settings.suggestedRepliesEnabled = it }
-            )
-            SettingsRow(
                 position = RowPosition.LAST,
                 title = stringResource(R.string.settings_bubble_back_closes_title),
                 subtitle = stringResource(R.string.settings_bubble_back_closes_subtitle),
@@ -156,6 +148,7 @@ fun AutoDeleteSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     var trashDays by remember(revision) { mutableIntStateOf(vm.settings.retentionTrashDays) }
     var spamDays by remember(revision) { mutableIntStateOf(vm.settings.retentionSpamDays) }
     var permanentDelete by remember(revision) { mutableStateOf(vm.settings.permanentDeleteEnabled) }
+    var autoDeleteOtp by remember(revision) { mutableStateOf(vm.settings.autoDeleteOtpEnabled) }
     var daysDialog by remember { mutableStateOf(false) }
     var daysTarget by remember { mutableStateOf(DAYS_TRASH) }
 
@@ -174,13 +167,36 @@ fun AutoDeleteSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
             // delete goes, not whether anything is deleted on a schedule, so it
             // stays available either way.
             SettingsRow(
-                position = if (retentionOn) RowPosition.MIDDLE else RowPosition.LAST,
+                position = RowPosition.MIDDLE,
                 title = stringResource(R.string.settings_advanced_permanent_delete),
                 checked = permanentDelete,
                 onChecked = {
                     permanentDelete = it
                     vm.settings.permanentDeleteEnabled = it
                     if (!it) vm.settings.permanentDeleteWarn = true
+                }
+            )
+            SettingsRow(
+                position = RowPosition.MIDDLE,
+                title = stringResource(R.string.settings_auto_delete_otp_title),
+                subtitle = stringResource(R.string.settings_auto_delete_otp_subtitle),
+                checked = autoDeleteOtp,
+                onChecked = {
+                    autoDeleteOtp = it
+                    vm.settings.autoDeleteOtpEnabled = it
+                }
+            )
+            SettingsRow(
+                position = if (retentionOn) RowPosition.MIDDLE else RowPosition.LAST,
+                title = stringResource(R.string.settings_clean_otp_now),
+                onClick = {
+                    vm.purgeOldOtpMessages { count ->
+                        android.widget.Toast.makeText(
+                            context,
+                            context.getString(R.string.settings_clean_otp_done, count),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             )
             // Which buckets auto-delete covers is meaningless while it is off, so

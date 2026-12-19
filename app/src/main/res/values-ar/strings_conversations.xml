@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">كلمة أو المُرسِل</string>
     <string name="settings_inbox_categories_title">إظهار الفئات</string>
     <string name="settings_inbox_categories_subtitle">علامات الفئات على الشاشة الرئيسية</string>
+    <string name="inbox_category_favorites">المفضلات</string>
+    <string name="inbox_category_empty">لا توجد رسائل في هذه الفئة</string>
+    <string name="favorites_empty">لا توجد محادثات مفضلة بعد</string>
+    <string name="favorites_empty_hint">اضغط مطولاً على أي محادثة لإضافتها إلى المفضلات</string>
+    <string name="sheet_favorite">إضافة إلى المفضلات</string>
+    <string name="sheet_unfavorite">إزالة من المفضلات</string>
+    <string name="convo_favorited">تمت الإضافة إلى المفضلات</string>
+    <string name="convo_unfavorited">تمت الإزالة من المفضلات</string>
+    <string name="access_favorite">مفضلة</string>
+    <string name="starred_messages_title">الرسائل المميزة</string>
+    <string name="starred_messages_count">%1$d مميزة</string>
+    <string name="starred_messages_count_none">لا توجد بعد</string>
+    <string name="starred_search_hint">البحث في الرسائل المميزة</string>
+    <string name="starred_sender_you">أنت</string>
 </resources>

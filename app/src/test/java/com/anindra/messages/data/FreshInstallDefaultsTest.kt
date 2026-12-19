@@ -70,8 +70,9 @@ class FreshInstallDefaultsTest {
     @Test
     fun theDesignedUiIsTheDefault() {
         assertTrue(
-            "a user who never touched the switch must land on the redesigned screens",
-            store.contains("prefs.getBoolean(KEY_USE_NEW_UI, true)")
+            "the redesigned UI is always enabled now that legacy UI is removed",
+            store.contains("var useNewUi: Boolean\n        get() = true") ||
+                store.contains("prefs.getBoolean(KEY_USE_NEW_UI, true)")
         )
     }
 

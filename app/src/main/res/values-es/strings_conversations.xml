@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">Palabra o remitente</string>
     <string name="settings_inbox_categories_title">Mostrar categorías</string>
     <string name="settings_inbox_categories_subtitle">Pestañas de categorías en la pantalla principal</string>
+    <string name="inbox_category_favorites">Favoritos</string>
+    <string name="inbox_category_empty">No hay mensajes en esta categoría</string>
+    <string name="favorites_empty">Aún no hay chats favoritos</string>
+    <string name="favorites_empty_hint">Mantén pulsado un chat para añadirlo a Favoritos</string>
+    <string name="sheet_favorite">Añadir a favoritos</string>
+    <string name="sheet_unfavorite">Quitar de favoritos</string>
+    <string name="convo_favorited">Añadido a favoritos</string>
+    <string name="convo_unfavorited">Quitado de favoritos</string>
+    <string name="access_favorite">Favorito</string>
+    <string name="starred_messages_title">Mensajes destacados</string>
+    <string name="starred_messages_count">%1$d destacados</string>
+    <string name="starred_messages_count_none">Ninguno aún</string>
+    <string name="starred_search_hint">Buscar mensajes destacados</string>
+    <string name="starred_sender_you">Tú</string>
 </resources>

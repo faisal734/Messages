@@ -21,8 +21,7 @@ class MarkAllReadConfirmTest {
     }
 
     private val screens = linkedMapOf(
-        "new UI" to File(main, "java/com/anindra/messages/ui/SettingsScreen.kt"),
-        "legacy UI" to File(main, "java/com/anindra/messages/ui/legacy/LegacySettingsScreen.kt")
+        "settings UI" to File(main, "java/com/anindra/messages/ui/SettingsScreen.kt")
     )
 
     /** Source text of the `SettingsRow(` call that carries the "Mark all as read" title. */

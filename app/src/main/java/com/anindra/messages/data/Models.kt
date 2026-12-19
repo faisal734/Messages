@@ -35,7 +35,15 @@ data class Conversation(
      * `conversation_recipients` was written in. Empty for a 1:1: its avatar is
      * the contact's own photo, not a composite.
      */
-    val members: List<String> = emptyList()
+    val members: List<String> = emptyList(),
+    /** Epoch millis until notifications are muted; Long.MAX_VALUE means muted forever. */
+    val mutedUntil: Long = 0L,
+    /** Whether opening this thread requires device lock/biometric authentication. */
+    val isLocked: Boolean = false,
+    /** Per-conversation default SIM subscription ID, or -1 to follow global setting. */
+    val preferredSubId: Int = -1,
+    /** Whether the user marked this conversation as a favorite. */
+    val isFavorite: Boolean = false
 )
 
 data class Message(
@@ -52,6 +60,8 @@ data class Message(
     val subId: Int = -1,
     val transport: String = "sms",
     val deliveredAt: Long = 0,
+    /** Provider DATE_SENT in epoch millis when known (0 if unavailable). */
+    val sentAt: Long = 0,
     /** Who sent it. Blank means the conversation's own address. */
     val address: String = "",
     /** Bookmarked by the user (#394). Local only; the provider has no column. */
@@ -75,7 +85,8 @@ data class StarredMessage(
     val isMe: Boolean,
     val chatName: String,
     val address: String,
-    val locked: Boolean
+    val locked: Boolean,
+    val conversationLocked: Boolean = false
 )
 
 data class BlockedNumber(

@@ -6,6 +6,7 @@ package com.anindra.messages.data
  *  alert and a friend's text are not the same kind of thing, and the one you
  *  only need to check should not sit between the ones you need to read. */
 enum class InboxCategory(val key: String) {
+    FAVORITES("favorites"),
     PERSONAL("personal"),
     TRANSACTIONS("transactions"),
     OTP("otp"),
@@ -14,6 +15,14 @@ enum class InboxCategory(val key: String) {
     SPAM("spam");
 
     companion object {
+        /** Visible inbox tabs shown after "All". PERSONAL stays in the enum so
+         *  existing/classified personal threads keep a non-blank key under "All". */
+        val INBOX_TABS: List<InboxCategory> = listOf(FAVORITES, TRANSACTIONS, OTP, SPAM)
+
+        /** Destinations a user filing rule can target (Favorites is toggled per
+         *  chat, and Personal is no longer a separate tab). */
+        val RULE_CATEGORIES: List<InboxCategory> = listOf(TRANSACTIONS, OTP, SPAM)
+
         /** The category stored under [key], or null for a blank/unknown value —
          *  an unclassified thread shows under "All" and nowhere else. */
         fun fromKey(key: String): InboxCategory? =
@@ -102,7 +111,7 @@ object InboxCategoryRules {
      * returns all of them, and never re-orders the user's own rules.
      */
     fun group(rules: List<CategoryRule>): Map<InboxCategory, List<CategoryRule>> =
-        InboxCategory.entries.associateWith { category ->
+        InboxCategory.RULE_CATEGORIES.associateWith { category ->
             rules.filter { it.category == category }
         }
 

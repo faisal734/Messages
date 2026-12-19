@@ -184,14 +184,17 @@ object SettingsSearch {
             R.string.swipe_right_title,
             R.string.settings_unread_top_title,
             R.string.settings_delivery_reports_title,
+            R.string.settings_delayed_title,
+            R.string.settings_delay_secs_title,
             R.string.settings_drafts_title,
             R.string.settings_sim_indicator,
             R.string.settings_pinch_zoom_title,
             R.string.settings_forwarding_title,
             R.string.settings_advanced_emoji_button,
             R.string.settings_blocking_title,
-            R.string.settings_delayed_title,
-            R.string.settings_delay_secs_title)
+            R.string.settings_bubble_meta_title,
+            R.string.settings_wallpaper_style_title,
+            R.string.manual_sync_title)
         screen(Route.INBOX_RULES, R.string.settings_inbox_rules_title,
             R.string.settings_inbox_categories_title)
         screen(Route.ADVANCED, R.string.settings_advanced_title,
@@ -202,9 +205,7 @@ object SettingsSearch {
             R.string.settings_accessibility_title,
             R.string.accessibility_options_title,
             R.string.settings_retention_title,
-            R.string.mms_check_title,
             R.string.settings_scheduled_title,
-            R.string.settings_new_ui_title,
             R.string.transfer_log_title,
             R.string.diagnostics_title)
         screen(Route.NOTIFICATIONS, R.string.settings_notif_title,
@@ -214,9 +215,9 @@ object SettingsSearch {
             R.string.settings_notif_action_mark_read_title,
             R.string.settings_notif_action_delete_title,
             R.string.settings_bubble_back_closes_title,
-            R.string.settings_suggested_replies_title,
             R.string.settings_notif_manage_channels)
         screen(Route.AUTO_DELETE, R.string.settings_retention_title,
+            R.string.settings_auto_delete_otp_title,
             R.string.settings_retention_trash,
             R.string.settings_retention_keep_trash,
             R.string.settings_retention_keyword,

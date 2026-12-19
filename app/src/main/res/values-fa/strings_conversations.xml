@@ -81,4 +81,18 @@
     <string name="inbox_rules_pattern_hint">واژه یا فرستنده</string>
     <string name="settings_inbox_categories_title">نمایش دسته‌ها</string>
     <string name="settings_inbox_categories_subtitle">زبانه‌های دسته در صفحه اصلی</string>
+    <string name="inbox_category_favorites">برگزیده‌ها</string>
+    <string name="inbox_category_empty">پیامی در این دسته وجود ندارد</string>
+    <string name="favorites_empty">هنوز گفت‌وگوی برگزیده‌ای نیست</string>
+    <string name="favorites_empty_hint">برای افزودن به برگزیده‌ها، روی گفت‌وگو نگه دارید</string>
+    <string name="sheet_favorite">افزودن به برگزیده‌ها</string>
+    <string name="sheet_unfavorite">حذف از برگزیده‌ها</string>
+    <string name="convo_favorited">به برگزیده‌ها اضافه شد</string>
+    <string name="convo_unfavorited">از برگزیده‌ها حذف شد</string>
+    <string name="access_favorite">برگزیده</string>
+    <string name="starred_messages_title">پیام‌های ستاره‌دار</string>
+    <string name="starred_messages_count">%1$d ستاره‌دار</string>
+    <string name="starred_messages_count_none">هنوز هیچ‌کدام</string>
+    <string name="starred_search_hint">جست‌وجو در پیام‌های ستاره‌دار</string>
+    <string name="starred_sender_you">شما</string>
 </resources>

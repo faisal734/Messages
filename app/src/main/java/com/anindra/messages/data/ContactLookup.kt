@@ -168,7 +168,11 @@ object ContactLookup {
 
     /** Drops the cached contact index so the next scan re-reads Contacts. */
     fun invalidateIndex() {
-        synchronized(indexLock) { indexEntries = null }
+        synchronized(indexLock) {
+            indexEntries = null
+            indexByTail = null
+            indexByShort = null
+        }
     }
 
     private data class IndexEntry(
@@ -180,13 +184,27 @@ object ContactLookup {
         val photoId: Long?
     )
 
+    internal sealed class NameLookup {
+        data class Hit(val name: String?) : NameLookup()
+        object NeedsProvider : NameLookup()
+    }
+
     @Volatile private var indexEntries: List<IndexEntry>? = null
+    @Volatile private var indexByTail: Map<String, List<IndexEntry>>? = null
+    @Volatile private var indexByShort: Map<String, List<IndexEntry>>? = null
     private val indexLock = Any()
 
     private fun index(context: Context): List<IndexEntry> {
         synchronized(indexLock) {
             indexEntries?.let { return it }
+            if (context.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                return emptyList()
+            }
             val out = mutableListOf<IndexEntry>()
+            val tails = HashMap<String, MutableList<IndexEntry>>()
+            val shorts = HashMap<String, MutableList<IndexEntry>>()
             var failed = false
             try {
                 context.contentResolver.query(
@@ -206,9 +224,9 @@ object ContactLookup {
                     val photoIdIdx = c.getColumnIndex(ContactsContract.Contacts.PHOTO_ID)
                     while (c.moveToNext()) {
                         val n = if (numIdx >= 0) c.getString(numIdx) else null
-                        val digits = n?.filter { it.isDigit() } ?: ""
-                        if (digits.length < MIN_MATCH_DIGITS) continue
-                        out += IndexEntry(
+                        val digits = n?.let(SyncBatchPlanner::digitsOnly) ?: ""
+                        if (digits.length < 3) continue
+                        val entry = IndexEntry(
                             n ?: "",
                             digits,
                             if (nameIdx >= 0) c.getString(nameIdx) else null,
@@ -216,6 +234,13 @@ object ContactLookup {
                             if (photoIdx >= 0) c.getString(photoIdx) else null,
                             if (photoIdIdx >= 0 && !c.isNull(photoIdIdx)) c.getLong(photoIdIdx) else null
                         )
+                        if (digits.length >= MIN_MATCH_DIGITS) {
+                            out += entry
+                            val tail = digits.substring(digits.length - MIN_MATCH_DIGITS)
+                            tails.getOrPut(tail) { ArrayList(2) }.add(entry)
+                        } else {
+                            shorts.getOrPut(digits) { ArrayList(2) }.add(entry)
+                        }
                     }
                 }
             } catch (_: Exception) {
@@ -225,8 +250,45 @@ object ContactLookup {
             // briefly refused) must not be remembered: the empty list it left
             // made every avatar resolve to "no photo" for the rest of the
             // process, even after the grant.
+            if (!failed) indexByTail = tails
+            if (!failed) indexByShort = shorts
             if (!failed) indexEntries = out
             return out
+        }
+    }
+
+    private fun tailEntries(context: Context, tail: String): List<IndexEntry>? {
+        indexByTail?.let { return it[tail].orEmpty() }
+        index(context)
+        return indexByTail?.let { it[tail].orEmpty() }
+    }
+
+    internal fun resolveNameFromIndex(context: Context, number: String): NameLookup {
+        if (number.isBlank() || number.any { it.isLetter() }) return NameLookup.Hit(null)
+        val wanted = SyncBatchPlanner.digitsOnly(number)
+        if (wanted.length < 3) return NameLookup.Hit(null)
+        if (wanted.length >= MIN_MATCH_DIGITS) {
+            val tail = wanted.substring(wanted.length - MIN_MATCH_DIGITS)
+            val known = tailEntries(context, tail) ?: return NameLookup.NeedsProvider
+            if (known.isEmpty()) return NameLookup.Hit(null)
+            val matches = known.filter { AddressIdentity.samePerson(it.number, number) }
+                .distinctBy { it.id }
+            return if (matches.size == 1 && matches.first().id.isNotBlank()) {
+                NameLookup.Hit(matches.first().name)
+            } else {
+                NameLookup.NeedsProvider
+            }
+        }
+        val shorts = indexByShort ?: run {
+            index(context)
+            indexByShort ?: return NameLookup.NeedsProvider
+        }
+        val known = shorts[wanted].orEmpty().distinctBy { it.id }
+        if (known.isEmpty()) return NameLookup.Hit(null)
+        return if (known.size == 1 && known.first().id.isNotBlank()) {
+            NameLookup.Hit(known.first().name)
+        } else {
+            NameLookup.NeedsProvider
         }
     }
 
@@ -253,9 +315,10 @@ object ContactLookup {
      * every row of a long list.
      */
     fun photoFor(context: Context, number: String): Pair<String?, Long?>? {
-        val wantedTail = number.filter { it.isDigit() }.takeLast(MIN_MATCH_DIGITS)
-        if (wantedTail.length < MIN_MATCH_DIGITS) return null
-        val known = index(context).filter { it.digits.takeLast(MIN_MATCH_DIGITS) == wantedTail }
+        val wanted = SyncBatchPlanner.digitsOnly(number)
+        if (wanted.length < MIN_MATCH_DIGITS) return null
+        val wantedTail = wanted.substring(wanted.length - MIN_MATCH_DIGITS)
+        val known = tailEntries(context, wantedTail).orEmpty()
         val same = known.filter { AddressIdentity.samePerson(it.number, number) }
         same.firstOrNull { it.photoUri != null }?.let { return it.photoUri to it.photoId }
         if (same.isNotEmpty()) return null
@@ -313,11 +376,10 @@ object ContactLookup {
         rows.firstOrNull { it.first != null }
 
     private fun match(context: Context, number: String): IndexEntry? {
-        val wanted = number.filter { it.isDigit() }
+        val wanted = SyncBatchPlanner.digitsOnly(number)
         if (wanted.length < MIN_MATCH_DIGITS) return null
-        val wantedTail = wanted.takeLast(MIN_MATCH_DIGITS)
-        val matches = index(context).filter {
-            it.digits.takeLast(MIN_MATCH_DIGITS) == wantedTail &&
+        val wantedTail = wanted.substring(wanted.length - MIN_MATCH_DIGITS)
+        val matches = tailEntries(context, wantedTail).orEmpty().filter {
                 // libphonenumber decides, using the number's own country plan:
                 // trunk prefixes (0, 8, 06, …) and country codes are handled by
                 // metadata, and a same-tail number from another country is

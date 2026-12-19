@@ -20,7 +20,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.AutoDelete
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,20 +110,21 @@ onOpenAccessibility: () -> Unit = {},
     var diagReport by remember { mutableStateOf<String?>(null) }
     val scheduledForSearch by vm.scheduledMessages().collectAsState(initial = emptyList())
 
-    val searchResults = remember(query, revision, scheduledForSearch.size, vm.a11y.enabled,
-        vm.settings.delayedSendingEnabled) {
+    val searchResults = remember(
+        query, revision, scheduledForSearch.size, vm.a11y.enabled, vm.settings.delayedSendingEnabled
+    ) {
         if (query.isBlank()) emptyList() else {
             SettingsSearch.NEW_OPTIONS.filter { option ->
                 val visible = when {
                     option.route == SettingsSearch.Route.SETTINGS &&
                         option.rowRes == R.string.settings_scheduled_title ->
                         scheduledForSearch.isNotEmpty()
-                    option.route == SettingsSearch.Route.ADVANCED &&
-                        option.rowRes == R.string.accessibility_options_title ->
-                        vm.a11y.enabled
                     option.route == SettingsSearch.Route.INBOX &&
                         option.rowRes == R.string.settings_delay_secs_title ->
                         vm.settings.delayedSendingEnabled
+                    option.route == SettingsSearch.Route.ADVANCED &&
+                        option.rowRes == R.string.accessibility_options_title ->
+                        vm.a11y.enabled
                     else -> true
                 }
                 visible && SettingsSearch.matches(
@@ -192,31 +203,29 @@ onOpenAccessibility: () -> Unit = {},
                         modifier = Modifier.padding(16.dp)
                     )
                 } else {
-                    searchResults.forEach { option ->
-                        val label = context.getString(option.rowRes)
-                        val screen = context.getString(option.screenRes)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
+                    SettingsGroup {
+                        searchResults.forEachIndexed { index, option ->
+                            val label = context.getString(option.rowRes)
+                            val screen = context.getString(option.screenRes)
+                            SettingsRow(
+                                position = when {
+                                    searchResults.size == 1 -> RowPosition.SINGLE
+                                    index == 0 -> RowPosition.FIRST
+                                    index == searchResults.lastIndex -> RowPosition.LAST
+                                    else -> RowPosition.MIDDLE
+                                },
+                                title = label,
+                                subtitle = screen,
+                                onClick = {
                                     onSearchNavigate(option.route, option.rowRes)
                                     searching = false
                                     query = ""
-                                }
-                                .heightIn(min = 64.dp)
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Column {
-                                Text(label, style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    screen,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                                },
+                                showChevron = true
+                            )
                         }
                     }
+                    Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))
                 }
             }
         } else {
@@ -230,85 +239,102 @@ onOpenAccessibility: () -> Unit = {},
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))
 
+            SettingsSectionHeader(stringResource(R.string.settings_section_automation))
             SearchableSettingsCard(0) {
                 SettingsRow(
-                position = RowPosition.FIRST,
-                title = stringResource(R.string.settings_link_behaviour_title),
-                subtitle = stringResource(R.string.settings_link_behaviour_subtitle),
-                onClick = onOpenLinks
+                    position = RowPosition.FIRST,
+                    title = stringResource(R.string.settings_retention_title),
+                    subtitle = stringResource(R.string.settings_retention_subtitle),
+                    onClick = onOpenAutoDelete,
+                    leadingIcon = Icons.Rounded.AutoDelete,
+                    showChevron = true
                 )
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.keywords_title),
-                subtitle = blockedKeywordsSubtitle(vm.settings.blockedKeywords),
-                onClick = { keywordsDialog = true }
-                )
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_notif_title),
-                subtitle = stringResource(R.string.settings_notif_subtitle),
-                onClick = onOpenNotifications
-                )
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_font_title),
-                subtitle = fontLabel(vm.fontFamily),
-                onClick = { fontDialog = true }
-                )
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_accessibility_title),
-                checked = vm.a11y.enabled,
-                onChecked = { vm.a11yEnabled = it }
-                )
-                if (vm.a11y.enabled) {
                 SettingsRow(
                     position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.accessibility_options_title),
-                    onClick = onOpenAccessibility
-                )
-                }
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_retention_title),
-                subtitle = stringResource(R.string.settings_retention_subtitle),
-                onClick = onOpenAutoDelete
+                    title = stringResource(R.string.settings_scheduled_title),
+                    subtitle = stringResource(R.string.settings_scheduled_subtitle),
+                    checked = vm.settings.scheduledMessagesEnabled,
+                    onChecked = { vm.settings.scheduledMessagesEnabled = it },
+                    leadingIcon = Icons.Rounded.Schedule
                 )
                 SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.mms_check_title),
-                onClick = onOpenMmsCheck
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.keywords_title),
+                    subtitle = blockedKeywordsSubtitle(vm.settings.blockedKeywords),
+                    onClick = { keywordsDialog = true },
+                    leadingIcon = Icons.Rounded.FilterAlt,
+                    showChevron = true
                 )
                 SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_scheduled_title),
-                subtitle = stringResource(R.string.settings_scheduled_subtitle),
-                checked = vm.settings.scheduledMessagesEnabled,
-                onChecked = { vm.settings.scheduledMessagesEnabled = it }
-                )
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.settings_new_ui_title),
-                subtitle = stringResource(R.string.settings_new_ui_subtitle),
-                checked = vm.settings.useNewUi,
-                onChecked = { vm.settings.useNewUi = it }
-                )
-                SettingsRow(
-                position = RowPosition.MIDDLE,
-                title = stringResource(R.string.transfer_log_title),
-                subtitle = transferLogSubtitle(vm),
-                onClick = {
-                    vm.refreshTransferLog()
-                    onOpenTransferLog()
-                }
-                )
-                SettingsRow(
-                position = RowPosition.LAST,
-                title = stringResource(R.string.diagnostics_title),
-                onClick = { vm.diagnosticsReport { diagReport = it } }
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.settings_link_behaviour_title),
+                    subtitle = stringResource(R.string.settings_link_behaviour_subtitle),
+                    onClick = onOpenLinks,
+                    leadingIcon = Icons.Rounded.Link,
+                    showChevron = true
                 )
             }
+
             Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_reading))
+            SearchableSettingsCard(1) {
+                SettingsRow(
+                    position = RowPosition.FIRST,
+                    title = stringResource(R.string.settings_notif_title),
+                    subtitle = stringResource(R.string.settings_notif_subtitle),
+                    onClick = onOpenNotifications,
+                    leadingIcon = Icons.Rounded.Notifications,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_font_title),
+                    subtitle = fontLabel(vm.fontFamily),
+                    onClick = { fontDialog = true },
+                    leadingIcon = Icons.Rounded.TextFields,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = if (vm.a11y.enabled) RowPosition.MIDDLE else RowPosition.LAST,
+                    title = stringResource(R.string.settings_accessibility_title),
+                    checked = vm.a11y.enabled,
+                    onChecked = { vm.a11yEnabled = it },
+                    leadingIcon = Icons.Rounded.AccessibilityNew
+                )
+                if (vm.a11y.enabled) {
+                    SettingsRow(
+                        position = RowPosition.LAST,
+                        title = stringResource(R.string.accessibility_options_title),
+                        onClick = onOpenAccessibility,
+                        leadingIcon = Icons.Rounded.Tune,
+                        showChevron = true
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.settings_section_system))
+            SearchableSettingsCard(2) {
+                SettingsRow(
+                    position = RowPosition.FIRST,
+                    title = stringResource(R.string.transfer_log_title),
+                    subtitle = transferLogSubtitle(vm),
+                    onClick = {
+                        vm.refreshTransferLog()
+                        onOpenTransferLog()
+                    },
+                    leadingIcon = Icons.Rounded.History,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = RowPosition.LAST,
+                    title = stringResource(R.string.diagnostics_title),
+                    onClick = { vm.diagnosticsReport { diagReport = it } },
+                    leadingIcon = Icons.Rounded.Build,
+                    showChevron = true
+                )
+            }
+            Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))
         }
             }
         }

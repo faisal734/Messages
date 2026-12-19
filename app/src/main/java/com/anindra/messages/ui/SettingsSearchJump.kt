@@ -20,8 +20,10 @@ data class SettingsJump(val rowRes: Int, val onHandled: () -> Unit)
 val LocalSettingsJump = compositionLocalOf<SettingsJump?> { null }
 val LocalSearchedSetting = compositionLocalOf<String?> { null }
 val LocalSearchCardOffsets = compositionLocalOf<MutableMap<Int, Int>> { mutableMapOf() }
+val LocalSearchCardIndex = compositionLocalOf { -1 }
+val LocalSearchRowOffsets = compositionLocalOf<MutableMap<String, Pair<Int, Int>>> { mutableMapOf() }
 
-/** The first card on a settings screen, which is where searchable rows live. */
+/** A card holding a group of searchable settings rows. */
 @Composable
 fun SearchableSettingsCard(card: Int, content: @Composable () -> Unit) {
     val offsets = LocalSearchCardOffsets.current
@@ -29,7 +31,11 @@ fun SearchableSettingsCard(card: Int, content: @Composable () -> Unit) {
         modifier = Modifier.onGloballyPositioned {
             offsets[card] = it.positionInParent().y.toInt()
         },
-        content = content
+        content = {
+            CompositionLocalProvider(LocalSearchCardIndex provides card) {
+                content()
+            }
+        }
     )
 }
 
@@ -44,7 +50,11 @@ fun SearchableGroupedRowList(
         modifier.onGloballyPositioned {
             offsets[card] = it.positionInParent().y.toInt()
         },
-        content = content
+        content = {
+            CompositionLocalProvider(LocalSearchCardIndex provides card) {
+                content()
+            }
+        }
     )
 }
 
@@ -52,6 +62,7 @@ fun SearchableGroupedRowList(
 private fun SettingsSearchJumpEffect(
     scrollState: ScrollState,
     cardOffsets: MutableMap<Int, Int>,
+    rowOffsets: MutableMap<String, Pair<Int, Int>>,
     setHighlight: (String?) -> Unit,
     onHandled: () -> Unit
 ) {
@@ -60,9 +71,15 @@ private fun SettingsSearchJumpEffect(
     LaunchedEffect(title) {
         val target = jump ?: return@LaunchedEffect
         for (attempt in 0 until 15) {
-            val y = cardOffsets[0]
-            if (y != null && scrollState.maxValue > 0) {
-                scrollState.animateScrollTo(y.coerceAtLeast(0))
+            val rowEntry = title?.let { rowOffsets[it] }
+            val rowY = rowEntry?.let { (cardIdx, relY) ->
+                cardOffsets[cardIdx]?.let { it + relY }
+            }
+            val y = rowY?.let { (it - 64).coerceAtLeast(0) } ?: cardOffsets[0]
+            if (y != null && (rowY != null || attempt >= 5)) {
+                if (scrollState.maxValue > 0) {
+                    scrollState.animateScrollTo(y.coerceIn(0, scrollState.maxValue))
+                }
                 break
             }
             delay(50)
@@ -82,16 +99,19 @@ fun ProvideSettingsSearchJump(
     content: @Composable () -> Unit
 ) {
     val offsets = remember { mutableMapOf<Int, Int>() }
+    val rowOffsets = remember { mutableMapOf<String, Pair<Int, Int>>() }
     val highlight = remember { mutableStateOf<String?>(null) }
     val jump = LocalSettingsJump.current
     SettingsSearchJumpEffect(
         scrollState = scrollState,
         cardOffsets = offsets,
+        rowOffsets = rowOffsets,
         setHighlight = { highlight.value = it },
         onHandled = { jump?.onHandled?.invoke() }
     )
     CompositionLocalProvider(
         LocalSearchCardOffsets provides offsets,
+        LocalSearchRowOffsets provides rowOffsets,
         LocalSearchedSetting provides highlight.value,
         content = content
     )
