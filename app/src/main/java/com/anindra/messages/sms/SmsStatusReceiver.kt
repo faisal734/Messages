@@ -41,7 +41,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
                     )
                     resultCodeSnapshot != Activity.RESULT_OK -> fail(repo, context, messageId)
                     action == ACTION_SMS_DELIVERED ->
-                        repo.markMessageStatusSuspend(messageId, "delivered")
+                        delivered(repo, context, messageId)
                     else -> sent(repo, messageId)
                 }
             } finally {
@@ -106,6 +106,13 @@ class SmsStatusReceiver : BroadcastReceiver() {
             val convo = repo.conversationByIdSuspend(msg.conversationId) ?: return
             repo.writeSentToSystem(convo.address, msg.body, msg.subId)
         }
+    }
+
+    private suspend fun delivered(repo: Repository, context: Context, messageId: Long) {
+        repo.markMessageStatusSuspend(messageId, "delivered")
+        val msg = repo.messageByIdSuspend(messageId) ?: return
+        val convo = repo.conversationByIdSuspend(msg.conversationId) ?: return
+        NotificationHelper.showDelivered(context, convo.address, messageId)
     }
 
     private suspend fun fail(repo: Repository, context: Context, messageId: Long) {

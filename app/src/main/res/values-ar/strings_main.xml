@@ -71,6 +71,11 @@
     <string name="notif_send_fail_private">فشل إرسال الرسالة. انقر للمحاولة مرة أخرى.</string>
     <string name="notif_send_fail">فشل إرسال الرسالة إلى %s. انقر للمحاولة مرة أخرى.</string>
     <string name="notif_not_delivered">لم تُسلّم الرسالة</string>
+    <string name="notification_channel_delivery_report_title">تقارير التسليم</string>
+    <string name="notification_channel_delivery_report_desc">يظهر عند تسليم رسالة SMS المرسلة</string>
+    <string name="notif_delivered_title">تم تسليم الرسالة</string>
+    <string name="notif_delivered_body">تم التسليم إلى %s</string>
+    <string name="notif_delivered_private">تم تسليم رسالتك</string>
     <string name="two_pane_empty">اختر محادثة لفتحها هنا</string>
     <string name="suggestion_yes">نعم</string>
     <string name="suggestion_no">لا</string>

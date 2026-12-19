@@ -217,11 +217,14 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.anindra.messages.R
 import com.anindra.messages.hideUrls
+import com.anindra.messages.data.ChatStyle
+import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.Conversation
 import com.anindra.messages.data.Message
 import com.anindra.messages.data.MessageSearch
 import com.anindra.messages.data.ReplySuggestion
 import com.anindra.messages.data.MmsSupport
+import com.anindra.messages.data.SavedMessages
 import com.anindra.messages.data.SettingsStore
 import com.anindra.messages.data.SimCard
 import com.anindra.messages.data.SimCards
@@ -374,9 +377,17 @@ internal fun ChatBubble(
     showReactionBar: Boolean = false,
     searchQuery: String? = null,
     isSearchFocus: Boolean = false,
-    searchHighlightAlpha: Float = 0f
+    searchHighlightAlpha: Float = 0f,
+    chatStyle: ChatStyle = ChatStyle.DEFAULT
 ) {
     val cs = MaterialTheme.colorScheme
+    val outgoingBg = chatStyle.outgoingArgb?.let { Color(it) } ?: cs.outgoingBubble
+    val outgoingInk = chatStyle.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onPrimaryContainer
+    val incomingBg = chatStyle.incomingArgb?.let { Color(it) } ?: cs.incomingBubble
+    val incomingInk = chatStyle.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onSurface
+    val bubbleFill = if (isSelected) cs.selectedBubble else if (msg.isMe) outgoingBg else incomingBg
+    val bubbleInk = if (isSelected) cs.onSelectedBubble else if (msg.isMe) outgoingInk else incomingInk
+    val bubbleAccent = chatStyle.accentArgb?.let { Color(it) } ?: cs.primary
     val context = LocalContext.current
     var pendingUrl by remember { mutableStateOf<String?>(null) }
     val isLockedAndHidden = msg.locked && !isUnlocked
@@ -404,7 +415,7 @@ internal fun ChatBubble(
         highlightLinks && !isLockedAndHidden,
         hideLinks && !isLockedAndHidden,
         onLinkClick = { pendingUrl = it },
-        textColor = if (isSelected) cs.onSelectedBubble else if (msg.isMe) cs.onPrimaryContainer else cs.onSurface,
+        textColor = bubbleInk,
         searchQuery = if (isLockedAndHidden) null else searchQuery,
         searchHighlightAlpha = searchHighlightAlpha
     )
@@ -416,7 +427,7 @@ internal fun ChatBubble(
     // scripts; the paint itself is the platform's.
     val bodyStyle = MaterialTheme.typography.bodyLarge.merge(
         TextStyle(
-            color = if (isSelected) cs.onSelectedBubble else if (msg.isMe) cs.onPrimaryContainer else cs.onSurface,
+            color = bubbleInk,
             textDirection = TextDirection.Content
         )
     )
@@ -445,7 +456,7 @@ internal fun ChatBubble(
         }
     }
 
-    val corners = bubbleCorners(position, msg.isMe)
+    val corners = chatStyle.shape.corners(position, msg.isMe)
     LaunchedEffect(msg.id, position) {
         android.util.Log.d(
             "BubbleShape",
@@ -519,9 +530,9 @@ internal fun ChatBubble(
                         }
                         if (msg.body.isNotBlank()) {
                             Surface(
-                                color = if (isSelected) cs.selectedBubble else if (msg.isMe) cs.outgoingBubble else cs.incomingBubble,
-                                shape = RoundedCornerShape(16.dp),
-                                border = if (isSearchFocus) BorderStroke(2.dp, cs.primary.copy(alpha = searchHighlightAlpha)) else null,
+                                color = bubbleFill,
+                                shape = chatStyle.shape.corners(BubblePosition.SINGLE, msg.isMe).toShape(),
+                                border = if (isSearchFocus) BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha)) else null,
                                 modifier = Modifier.widthIn(max = 260.dp).padding(top = 2.dp)
                                     .combinedClickable(
                                         onClick = { onTap() },
@@ -560,9 +571,9 @@ internal fun ChatBubble(
                     )
                 } else {
                     Surface(
-                        color = if (isSelected) cs.selectedBubble else if (msg.isMe) cs.outgoingBubble else cs.incomingBubble,
+                        color = bubbleFill,
                         shape = corners.toShape(),
-                        border = if (isSearchFocus) BorderStroke(2.dp, cs.primary.copy(alpha = searchHighlightAlpha)) else null,
+                        border = if (isSearchFocus) BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha)) else null,
                         modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
                             onClick = { onTap() },
                             onLongClick = { onLongPress() }
@@ -655,6 +666,7 @@ internal fun ChatBubble(
                     when (MessageDetails.meta(msg.status, deliveryReports)) {
                         MessageDetails.Meta.DELIVERED -> stringResource(R.string.status_delivered)
                         MessageDetails.Meta.SENDING -> stringResource(R.string.message_status_sending)
+                        MessageDetails.Meta.SAVED -> stringResource(R.string.message_status_saved)
                         MessageDetails.Meta.KIND ->
                             com.anindra.messages.data.MmsSupport.outgoingKind(msg.mediaType, msg.transport)
                     }
@@ -1024,6 +1036,9 @@ fun ChatScreen(
     // keeps saying "SMS" for messages that really were delivered.
     val settingsRevision by vm.settings.revision.collectAsState()
     val deliveryReports = remember(settingsRevision) { vm.deliveryReportsEnabled() }
+    val chatStyle = remember(settingsRevision, conversationId) { vm.settings.chatStyleFor(conversationId) }
+    val isSavedMessages = remember(convo?.address) { SavedMessages.isSaved(convo?.address) }
+    var showStyleDialog by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var draftLoaded by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
@@ -1144,9 +1159,9 @@ fun ChatScreen(
     // could actually be sent: a dialable address that is not blocked. Otherwise
     // an alphanumeric sender ID (or a blocked number) got a reaction whose
     // fallback could never go out.
-    val canReact = remember(convo, numberIsBlocked) {
+    val canReact = remember(convo, numberIsBlocked, isSavedMessages) {
         val addr = convo?.address ?: ""
-        addr.isNotBlank() && isPhoneNumber(addr) && !numberIsBlocked
+        !isSavedMessages && addr.isNotBlank() && isPhoneNumber(addr) && !numberIsBlocked
     }
     var showPermanentDeleteDialog by remember { mutableStateOf(false) }
 
@@ -1849,8 +1864,10 @@ fun ChatScreen(
                 numberIsBlocked = numberIsBlocked,
                 blockingEnabled = vm.settings.blockingEnabled,
                 sendCountdown = sendCountdown,
+                isSavedMessages = isSavedMessages,
                 onBack = ::openConversationList,
                 onOpenDetails = onOpenDetails,
+                onOpenStyle = { showStyleDialog = true },
                 onMenuToggle = { menuOpen = true },
                 onMenuDismiss = { menuOpen = false },
                 onSimSelect = { simId, label ->
@@ -1997,11 +2014,14 @@ fun ChatScreen(
                     }
                 }
                 val chatAddress = convo?.address ?: ""
-                if (chatAddress.isBlank() || isPhoneNumber(chatAddress)) {
+                if (SavedMessages.canCompose(chatAddress)) {
                     InputBar(
                         draft = draft,
-                        placeholder = stringResource(R.string.text_placeholder),
-                        sims = sims,
+                        placeholder = stringResource(
+                            if (isSavedMessages) R.string.saved_messages_placeholder
+                            else R.string.text_placeholder
+                        ),
+                        sims = if (isSavedMessages) emptyList() else sims,
                         currentSimId = currentSimId,
                         onCycleSim = { cycleSim() },
                         onDraftChange = { draft = it },
@@ -2013,12 +2033,12 @@ fun ChatScreen(
                                 val text = draft.trim()
                                 if (text.isNotEmpty()) {
                                     val addr = convo?.address ?: ""
-                                    if (vm.isNumberBlocked(addr)) {
+                                    if (!isSavedMessages && vm.isNumberBlocked(addr)) {
                                         showBlockedDialog = true
                                         return@InputBar
                                     }
                                     if (addr.isBlank()) return@InputBar
-                                    if (vm.settings.delayedSendingEnabled) {
+                                    if (!isSavedMessages && vm.settings.delayedSendingEnabled) {
                                         pendingSendText = text
                                         sendCountdown = vm.settings.delaySeconds
                                         sendAttempt++
@@ -2031,7 +2051,7 @@ fun ChatScreen(
                                 }
                             }
                         },
-                        schedulingEnabled = vm.settings.scheduledMessagesEnabled,
+                        schedulingEnabled = !isSavedMessages && vm.settings.scheduledMessagesEnabled,
                         onSchedule = {
                             val text = draft.trim()
                             if (text.isNotEmpty()) {
@@ -2087,8 +2107,8 @@ fun ChatScreen(
                         // The microphone goes with the tray because a voice
                         // note is an MMS attachment.
                         showEmojiButton = vm.settings.emojiButtonEnabled,
-                        attachEnabled = vm.settings.mmsEnabled,
-                        voiceEnabled = hasMicrophone && vm.settings.mmsEnabled,
+                        attachEnabled = isSavedMessages || vm.settings.mmsEnabled,
+                        voiceEnabled = hasMicrophone && (isSavedMessages || vm.settings.mmsEnabled),
                         voiceMaxSeconds = voiceMaxSeconds,
                         onVoiceStart = { startVoiceNote() },
                         onVoiceFinish = {
@@ -2125,12 +2145,13 @@ fun ChatScreen(
                         // Chips only while the field is empty and the thread is
                         // waiting on us: a suggestion must never replace a
                         // draft that is already being typed.
-                        suggestions = if (draft.isBlank()) {
+                        suggestions = if (!isSavedMessages && draft.isBlank()) {
                             SuggestedReplies.forThread(messages, vm.settings.suggestedRepliesEnabled)
                         } else {
                             emptyList()
                         },
-                        onSuggestion = { draft = context.getString(it.label) }
+                        onSuggestion = { draft = context.getString(it.label) },
+                        accentColorOverride = chatStyle.accentArgb?.let { Color(it) }
                     )
                 } else {
                     AlphanumericNotice(address = chatAddress)
@@ -2357,7 +2378,8 @@ fun ChatScreen(
                             onReact = { emoji -> applyReaction(msg, emoji) },
                             showReactionBar = canReact &&
                                 bubbleIsTheWholeSelection(rowIds, selectedMessageIds),
-                            onRetry = { vm.retryMessage(msg.id) }
+                            onRetry = { vm.retryMessage(msg.id) },
+                            chatStyle = chatStyle
                         )
                     }
                 }
@@ -2636,6 +2658,20 @@ fun ChatScreen(
             onDismiss = { textCopyMessage = null }
         )
     }
+    if (showStyleDialog) {
+        ChatStyleDialog(
+            initialStyle = chatStyle,
+            onApply = { updated ->
+                vm.settings.setChatStyle(conversationId, updated)
+                showStyleDialog = false
+            },
+            onReset = {
+                vm.settings.clearChatStyle(conversationId)
+                showStyleDialog = false
+            },
+            onDismiss = { showStyleDialog = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -2844,8 +2880,10 @@ internal fun ChatTopBar(
     numberIsBlocked: Boolean,
     blockingEnabled: Boolean,
     sendCountdown: Int,
+    isSavedMessages: Boolean = false,
     onBack: () -> Unit,
     onOpenDetails: () -> Unit,
+    onOpenStyle: (() -> Unit)? = null,
     onMenuToggle: () -> Unit,
     onMenuDismiss: () -> Unit,
     onSimSelect: (subscriptionId: Int, label: String) -> Unit,
@@ -2883,11 +2921,15 @@ internal fun ChatTopBar(
                 Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            convo?.let {
-                                if (it.groupTitle.isNotBlank()) BidiText.groupTitle(it.groupTitle)
-                                else if (it.name != it.address) it.name
-                                else BidiText.ltr(it.display)
-                            } ?: "",
+                            if (isSavedMessages) {
+                                stringResource(R.string.saved_messages_title)
+                            } else {
+                                convo?.let {
+                                    if (it.groupTitle.isNotBlank()) BidiText.groupTitle(it.groupTitle)
+                                    else if (it.name != it.address) it.name
+                                    else BidiText.ltr(it.display)
+                                } ?: ""
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             // A group title lists every member, so it is almost
@@ -2912,11 +2954,13 @@ internal fun ChatTopBar(
             }
         },
         actions = {
-            IconButton(onClick = {
-                convo?.address?.let {
-                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it")))
-                }
-            }) { Icon(Icons.Rounded.Call, stringResource(R.string.icon_call)) }
+            if (!isSavedMessages) {
+                IconButton(onClick = {
+                    convo?.address?.let {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it")))
+                    }
+                }) { Icon(Icons.Rounded.Call, stringResource(R.string.icon_call)) }
+            }
 
             Box {
                 IconButton(onClick = onMenuToggle) {
@@ -2931,15 +2975,23 @@ internal fun ChatTopBar(
                         text = { Text(stringResource(R.string.chat_search)) },
                         onClick = { onMenuDismiss(); onSearch() }
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.chat_add_people)) },
-                        onClick = { onMenuDismiss(); onAddPeople() }
-                    )
+                    if (onOpenStyle != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_style_title)) },
+                            onClick = { onMenuDismiss(); onOpenStyle() }
+                        )
+                    }
+                    if (!isSavedMessages) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_add_people)) },
+                            onClick = { onMenuDismiss(); onAddPeople() }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_details)) },
                         onClick = { onMenuDismiss(); onOpenDetails() }
                     )
-                    if (SimSwitcher.shouldShowSwitch(sims.size)) {
+                    if (!isSavedMessages && SimSwitcher.shouldShowSwitch(sims.size)) {
                         sims.sortedBy { it.slotIndex }.forEach { sub ->
                             val simLabel = simOptionLabel(context, sub)
                             DropdownMenuItem(
@@ -2962,15 +3014,17 @@ internal fun ChatTopBar(
                             )
                         }
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.chat_archive)) },
-                        onClick = { onMenuDismiss(); onArchive() }
-                    )
+                    if (!isSavedMessages) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chat_archive)) },
+                            onClick = { onMenuDismiss(); onArchive() }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_delete)) },
                         onClick = { onMenuDismiss(); onDelete() }
                     )
-                    if (blockingEnabled) {
+                    if (!isSavedMessages && blockingEnabled) {
                         if (numberIsBlocked) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.chat_unblock_number)) },
@@ -3403,6 +3457,7 @@ internal fun MessageDetailsDialog(
         MessageDetails.Status.DELIVERED -> stringResource(R.string.message_status_delivered)
         MessageDetails.Status.RECEIVED -> stringResource(R.string.message_status_received)
         MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
+        MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
         MessageDetails.Status.SENT -> stringResource(R.string.message_status_sent)
     }
     AlertDialog(
@@ -3410,10 +3465,15 @@ internal fun MessageDetailsDialog(
         title = { Text(stringResource(R.string.message_details_title)) },
         text = {
             Column {
-                DetailRow(stringResource(R.string.message_detail_type), MessageDetails.kindLabel(kind))
+                DetailRow(
+                    stringResource(R.string.message_detail_type),
+                    if (kind == MessageDetails.Kind.LOCAL) stringResource(R.string.message_status_saved)
+                    else MessageDetails.kindLabel(kind)
+                )
                 DetailRow(
                     stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
-                    formatPhoneNumber(address)
+                    if (SavedMessages.isSaved(address)) stringResource(R.string.saved_messages_title)
+                    else formatPhoneNumber(address)
                 )
                 DetailRow(stringResource(R.string.message_detail_sent), formatDateTime(message.timestamp, DateStyle.DayWithYear, is24Hour, calendar))
                 gregorianCompanion(message.timestamp, calendar)?.let {
@@ -3661,6 +3721,7 @@ fun MessageRow(
                 when (meta) {
                     MessageDetails.Meta.DELIVERED -> stringResource(R.string.status_delivered)
                     MessageDetails.Meta.SENDING -> stringResource(R.string.message_status_sending)
+                    MessageDetails.Meta.SAVED -> stringResource(R.string.message_status_saved)
                     MessageDetails.Meta.KIND ->
                         com.anindra.messages.data.MmsSupport.outgoingKind(msg.mediaType, msg.transport)
                 }
@@ -4027,7 +4088,8 @@ internal fun InputBar(
     onRecordingChanged: (Boolean) -> Unit = {},
     /** One-tap replies shown above the field; empty hides the row (#483). */
     suggestions: List<ReplySuggestion> = emptyList(),
-    onSuggestion: (ReplySuggestion) -> Unit = {}
+    onSuggestion: (ReplySuggestion) -> Unit = {},
+    accentColorOverride: Color? = null
 ) {
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
@@ -4460,12 +4522,15 @@ internal fun InputBar(
         val circleMode = ComposerButton.modeFor(micMode)
         val glyph = ComposerButton.glyphFor(circleMode)
         val voiceLabel = stringResource(R.string.icon_voice)
-        val accent = MaterialTheme.colorScheme.primary
+        val accent = accentColorOverride ?: MaterialTheme.colorScheme.primary
+        val onAccent = accentColorOverride?.let {
+            Color(ChatStylePalette.contrastTextArgb(it.toArgb().toLong() and 0xFFFFFFFFL))
+        } ?: MaterialTheme.colorScheme.onPrimary
         val pillColor = MaterialTheme.colorScheme.inputPill
         val usesAccent = ComposerButton.usesAccentFill(circleMode, recording)
         val fillTarget = if (usesAccent) accent
         else MaterialTheme.colorScheme.recordActive
-        val inkTarget = if (usesAccent) MaterialTheme.colorScheme.onPrimary
+        val inkTarget = if (usesAccent) onAccent
         else MaterialTheme.colorScheme.onRecordActive
         val discColor by animateColorAsState(
             targetValue = fillTarget,

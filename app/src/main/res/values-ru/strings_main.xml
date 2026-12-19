@@ -71,6 +71,11 @@
     <string name="notif_send_fail_private">Не удалось отправить сообщение. Нажмите для повтора.</string>
     <string name="notif_send_fail">Не удалось отправить сообщение адресату %s. Нажмите для повтора.</string>
     <string name="notif_not_delivered">Сообщение не доставлено</string>
+    <string name="notification_channel_delivery_report_title">Отчёты о доставке</string>
+    <string name="notification_channel_delivery_report_desc">Показывается, когда отправленное SMS доставлено</string>
+    <string name="notif_delivered_title">Сообщение доставлено</string>
+    <string name="notif_delivered_body">Доставлено: %s</string>
+    <string name="notif_delivered_private">Ваше сообщение доставлено</string>
     <string name="two_pane_empty">Выберите разговор, чтобы открыть его здесь</string>
     <string name="suggestion_yes">Да</string>
     <string name="suggestion_no">Нет</string>

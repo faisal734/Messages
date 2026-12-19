@@ -157,4 +157,21 @@
     <string name="chat_album_photos">%1$d صور</string>
     <string name="chat_album_more">%1$d صور إضافية</string>
     <string name="chat_album_previous">الصور السابقة</string>
+    <string name="chat_style_title">تخصيص المحادثة</string>
+    <string name="chat_style_preview_incoming">مرحباً! كيف يبدو هذا الشكل؟</string>
+    <string name="chat_style_preview_outgoing">يبدو رائعاً!</string>
+    <string name="chat_style_shape">شكل الفقاعات</string>
+    <string name="chat_style_shape_rounded">كلاسيكي</string>
+    <string name="chat_style_shape_soft">ناعم</string>
+    <string name="chat_style_shape_sharp">حاد</string>
+    <string name="chat_style_shape_leaf">ورقة</string>
+    <string name="chat_style_outgoing_color">لون الرسائل الصادرة</string>
+    <string name="chat_style_incoming_color">لون الرسائل الواردة</string>
+    <string name="chat_style_accent_color">اللون المميز</string>
+    <string name="chat_style_default">افتراضي</string>
+    <string name="chat_style_reset">إعادة تعيين للافتراضي</string>
+    <string name="chat_style_apply">تطبيق</string>
+    <string name="saved_messages_title">الرسائل المحفوظة</string>
+    <string name="saved_messages_placeholder">اكتب ملاحظة محلية…</string>
+    <string name="message_status_saved">محفوظة محلياً</string>
 </resources>

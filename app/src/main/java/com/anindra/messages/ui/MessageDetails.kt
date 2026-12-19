@@ -1,20 +1,25 @@
 package com.anindra.messages.ui
 
 import com.anindra.messages.data.Message
+import com.anindra.messages.data.SavedMessages
 
 /** Pure derivation of the "Message details" rows, kept out of the composable so
  *  the classification is unit tested. Localization happens in the UI. */
 object MessageDetails {
-    enum class Kind { SMS, MMS }
+    enum class Kind { SMS, MMS, LOCAL }
     enum class Direction { TO, FROM }
-    enum class Status { SENDING, SENT, DELIVERED, RECEIVED, FAILED }
+    enum class Status { SENDING, SENT, DELIVERED, RECEIVED, FAILED, SAVED }
 
-    fun kind(transport: String): Kind =
-        if (transport.equals("mms", ignoreCase = true)) Kind.MMS else Kind.SMS
+    fun kind(transport: String): Kind = when {
+        transport.equals(SavedMessages.TRANSPORT_LOCAL, ignoreCase = true) -> Kind.LOCAL
+        transport.equals("mms", ignoreCase = true) -> Kind.MMS
+        else -> Kind.SMS
+    }
 
     fun direction(isMe: Boolean): Direction = if (isMe) Direction.TO else Direction.FROM
 
     fun status(status: String): Status = when (status) {
+        SavedMessages.STATUS_SAVED -> Status.SAVED
         "sending" -> Status.SENDING
         "delivered" -> Status.DELIVERED
         "received" -> Status.RECEIVED
@@ -27,10 +32,14 @@ object MessageDetails {
     fun deliveredAt(message: Message): Long? =
         message.deliveredAt.takeIf { status(message.status) == Status.DELIVERED && it > 0 }
 
-    fun kindLabel(kind: Kind): String = if (kind == Kind.MMS) "MMS" else "SMS"
+    fun kindLabel(kind: Kind): String = when (kind) {
+        Kind.MMS -> "MMS"
+        Kind.LOCAL -> "Local"
+        Kind.SMS -> "SMS"
+    }
 
     /** What a sent bubble's meta line says after the time. */
-    enum class Meta { SENDING, DELIVERED, KIND }
+    enum class Meta { SENDING, DELIVERED, SAVED, KIND }
 
     /**
      * The word after the time on one of your own messages.
@@ -43,6 +52,7 @@ object MessageDetails {
      * for a lost delivery report.
      */
     fun meta(rawStatus: String, deliveryReports: Boolean): Meta = when {
+        rawStatus == SavedMessages.STATUS_SAVED -> Meta.SAVED
         deliveryReports && status(rawStatus) == Status.DELIVERED -> Meta.DELIVERED
         rawStatus == "sending" -> Meta.SENDING
         else -> Meta.KIND

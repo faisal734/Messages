@@ -71,6 +71,11 @@
     <string name="notif_send_fail_private">Não foi possível enviar a mensagem. Toque para tentar novamente.</string>
     <string name="notif_send_fail">Não foi possível enviar a mensagem para %s. Toque para tentar novamente.</string>
     <string name="notif_not_delivered">Mensagem não entregue</string>
+    <string name="notification_channel_delivery_report_title">Relatórios de entrega</string>
+    <string name="notification_channel_delivery_report_desc">Exibido quando uma mensagem SMS enviada é entregue</string>
+    <string name="notif_delivered_title">Mensagem entregue</string>
+    <string name="notif_delivered_body">Entregue para %s</string>
+    <string name="notif_delivered_private">Sua mensagem foi entregue</string>
     <string name="two_pane_empty">Escolha uma conversa para abri-la aqui</string>
     <string name="suggestion_yes">Sim</string>
     <string name="suggestion_no">Não</string>

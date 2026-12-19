@@ -157,4 +157,21 @@
     <string name="chat_album_photos">%1$d枚の写真</string>
     <string name="chat_album_more">写真があと%1$d枚</string>
     <string name="chat_album_previous">前の写真</string>
+    <string name="chat_style_title">チャットをカスタマイズ</string>
+    <string name="chat_style_preview_incoming">どう？いい感じかな？</string>
+    <string name="chat_style_preview_outgoing">すごくいいよ！</string>
+    <string name="chat_style_shape">吹き出しの形</string>
+    <string name="chat_style_shape_rounded">クラシック</string>
+    <string name="chat_style_shape_soft">ソフト</string>
+    <string name="chat_style_shape_sharp">シャープ</string>
+    <string name="chat_style_shape_leaf">リーフ</string>
+    <string name="chat_style_outgoing_color">送信メッセージの色</string>
+    <string name="chat_style_incoming_color">受信メッセージの色</string>
+    <string name="chat_style_accent_color">アクセントカラー</string>
+    <string name="chat_style_default">デフォルト</string>
+    <string name="chat_style_reset">デフォルトに戻す</string>
+    <string name="chat_style_apply">適用</string>
+    <string name="saved_messages_title">保存済みメッセージ</string>
+    <string name="saved_messages_placeholder">ローカルメモを入力…</string>
+    <string name="message_status_saved">ローカルに保存済み</string>
 </resources>

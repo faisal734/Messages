@@ -67,6 +67,11 @@
     <string name="notif_send_fail_private">Nachricht konnte nicht gesendet werden. Tippen zum wiederholen.</string>
     <string name="notif_send_fail">Nachricht an %s konnte nicht gesendet werden. Tippen zum wiederholen.</string>
     <string name="notif_not_delivered">Nachricht nicht zugestellt</string>
+    <string name="notification_channel_delivery_report_title">Zustellberichte</string>
+    <string name="notification_channel_delivery_report_desc">Wird angezeigt, wenn eine gesendete SMS zugestellt wurde</string>
+    <string name="notif_delivered_title">Nachricht zugestellt</string>
+    <string name="notif_delivered_body">Zugestellt an %s</string>
+    <string name="notif_delivered_private">Deine Nachricht wurde zugestellt</string>
     <string name="two_pane_empty">Wähle eine Konversation um sie hier zu öffnen</string>
     <string name="suggestion_yes">Ja</string>
     <string name="suggestion_no">Nein</string>

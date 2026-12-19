@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.anindra.messages.ui.theme.Motion
 import com.anindra.messages.R
 import com.anindra.messages.data.CalendarSystem
+import com.anindra.messages.data.SavedMessages
 import com.anindra.messages.data.SettingsStore
 import com.anindra.messages.ui.theme.LocalReduceMotion
 import androidx.compose.material3.MaterialTheme
@@ -167,6 +169,23 @@ fun ConversationAvatar(
     /** The group's members, in the order their names build [name]. */
     memberAddresses: List<String> = emptyList()
 ) {
+    if (SavedMessages.isSaved(address)) {
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Bookmark,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(size * 0.52f)
+            )
+        }
+        return
+    }
     val spec = conversationAvatarSpec(name, address, groupTitle)
     if (photoModel != null) {
         PersonAvatar(

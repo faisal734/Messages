@@ -683,6 +683,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun dispatchText(conversationId: Long, body: String, subId: Int) {
         val convo = repo.conversationByIdSuspend(conversationId) ?: return
+        if (com.anindra.messages.data.SavedMessages.isSaved(convo.address)) {
+            repo.saveLocalText(conversationId, body)
+            return
+        }
         if (!isPhoneNumber(convo.address)) return
         val recipients = repo.conversationRecipients(conversationId)
             .filter { isPhoneNumber(it) }
@@ -759,19 +763,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             onStored(0)
             return
         }
-        // Every attachment — picture, clip, voice note, contact card — travels as
-        // an MMS part, so the setting stops the path rather than the picker: the
-        // share sheet and a retry reach this function directly.
-        if (!settings.mmsEnabled) {
-            Toast.makeText(
-                getApplication(), R.string.chat_mms_disabled, Toast.LENGTH_SHORT
-            ).show()
-            onStored(0)
-            return
-        }
         scope.launch {
             val convo = repo.conversationByIdSuspend(conversationId)
                 ?: return@launch onStored(0)
+            val kinds = uris.mapIndexed { index, uri ->
+                mediaTypes.getOrNull(index)?.takeIf { it.isNotBlank() } ?: MmsSupport.mediaKind(
+                    runCatching {
+                        getApplication<Application>().contentResolver.getType(uri)
+                    }.getOrNull().orEmpty()
+                )
+            }
+            if (com.anindra.messages.data.SavedMessages.isSaved(convo.address)) {
+                val localStored = repo.saveLocalMediaAlbum(
+                    conversationId, kinds, uris.map { it.toString() }, caption
+                )
+                onStored(localStored.size)
+                return@launch
+            }
+            // Every attachment — picture, clip, voice note, contact card — travels as
+            // an MMS part, so the setting stops the path rather than the picker: the
+            // share sheet and a retry reach this function directly.
+            if (!settings.mmsEnabled) {
+                Toast.makeText(
+                    getApplication(), R.string.chat_mms_disabled, Toast.LENGTH_SHORT
+                ).show()
+                return@launch onStored(0)
+            }
             if (!isPhoneNumber(convo.address)) return@launch onStored(0)
             // The composer asks before it stages a picture, but the share path
             // reaches this function directly. A block has to stop every
@@ -781,13 +798,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     getApplication(), R.string.chat_blocked_send, Toast.LENGTH_SHORT
                 ).show()
                 return@launch onStored(0)
-            }
-            val kinds = uris.mapIndexed { index, uri ->
-                mediaTypes.getOrNull(index)?.takeIf { it.isNotBlank() } ?: MmsSupport.mediaKind(
-                    runCatching {
-                        getApplication<Application>().contentResolver.getType(uri)
-                    }.getOrNull().orEmpty()
-                )
             }
             val stored = repo.sendMediaAlbum(
                 conversationId, kinds, uris.map { it.toString() }, caption
@@ -964,6 +974,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openOrCreate(address: String, name: String?, onReady: (Long) -> Unit) {
         scope.launch {
             onReady(repo.getOrCreateConversation(address, name))
+        }
+    }
+
+    fun openSavedMessages(onReady: (Long) -> Unit) {
+        scope.launch {
+            val id = withContext(Dispatchers.IO) {
+                repo.getOrCreateSavedMessagesBlocking()
+            }
+            if (id > 0) onReady(id)
         }
     }
 
@@ -1582,7 +1601,11 @@ open class MainActivity : FragmentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
             if (grants[Manifest.permission.READ_SMS] == true) {
                 val repo = (application as MessagesApplication).repository
-                if (repo.needsInitialImport) repo.requeryFromSystem()
+                if (repo.needsInitialImport) {
+                    repo.requeryFromSystem()
+                    com.anindra.messages.sms.NotificationHelper.reconcileAsync(this)
+                }
+                repo.observeProviderChanges()
             }
             // The contacts role is asked for on the screen that needs it, after
             // the ViewModel's first read; without this the new-chat pickers stay
@@ -1610,6 +1633,15 @@ open class MainActivity : FragmentActivity() {
 
     private val defaultSmsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            // If the role granted READ_SMS, start the initial import immediately.
+            if (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
+                val repo = (application as MessagesApplication).repository
+                if (repo.needsInitialImport) {
+                    repo.requeryFromSystem()
+                    com.anindra.messages.sms.NotificationHelper.reconcileAsync(this)
+                }
+                repo.observeProviderChanges()
+            }
             // The role dialog has just resolved, either way: whatever it did
             // not hand over silently is asked for now, and only that.
             requestMissingSmsPermissions()
@@ -2154,6 +2186,13 @@ open class MainActivity : FragmentActivity() {
                         },
                         onNewChat = { navRoute = "new" },
                         onOpenSettings = { navRoute = "settings" },
+                        onOpenSavedMessages = {
+                            vm.openSavedMessages { id ->
+                                chatId = id
+                                chatSearchQuery = null
+                                navRoute = "chat"
+                            }
+                        },
                         backHandled = bubbleBackHandled,
                     ) else com.anindra.messages.ui.legacy.ConversationsScreen(
                         vm = vm,
@@ -2167,6 +2206,13 @@ open class MainActivity : FragmentActivity() {
                         },
                         onNewChat = { navRoute = "new" },
                         onOpenSettings = { navRoute = "settings" },
+                        onOpenSavedMessages = {
+                            vm.openSavedMessages { id ->
+                                chatId = id
+                                chatSearchQuery = null
+                                navRoute = "chat"
+                            }
+                        },
                         backHandled = bubbleBackHandled,
                     )
                 }
@@ -2552,10 +2598,10 @@ onOpenAccessibility = { navRoute = "accessibility" },
         super.onResume()
         com.anindra.messages.sms.ForegroundTracker.setAppForeground(true)
         val repo = (application as MessagesApplication).repository
+        val hasReadSms =
+            checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
         // import right away once SMS access appears (default-app role, dialog)
-        if (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED &&
-            repo.needsInitialImport
-        ) {
+        if (hasReadSms && repo.needsInitialImport) {
             repo.requeryFromSystem()
             // A fresh install imports the whole history right here — SMS access
             // only exists from this point on — so the channels that already
@@ -2564,14 +2610,15 @@ onOpenAccessibility = { navRoute = "accessibility" },
             com.anindra.messages.sms.NotificationHelper.reconcileAsync(this)
         }
         val now = System.currentTimeMillis()
-        if (now - lastResumeTime > 5 * 60_000L) {
-            repo.syncFromSystem()
-            repo.refreshContactNames()
-            // Started here too, because on a fresh install the observer is
-            // registered in Application.onCreate only if SMS access was already
-            // granted; this covers access granted from the permission dialog.
+        if (hasReadSms) {
+            // Idempotent; runs outside the 5-minute gate so granting READ_SMS
+            // after an earlier denied onResume still attaches the observer.
             repo.observeProviderChanges()
-            lastResumeTime = now
+            if (now - lastResumeTime > 5 * 60_000L) {
+                repo.syncFromSystem()
+                repo.refreshContactNames()
+                lastResumeTime = now
+            }
         }
         // Registered outside the 5-minute gate: a contact edited while the app is
         // in front must reach the list without a resume, which is what #317 is

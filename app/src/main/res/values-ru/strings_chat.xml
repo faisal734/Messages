@@ -157,4 +157,21 @@
     <string name="chat_album_photos">%1$d фото</string>
     <string name="chat_album_more">Ещё %1$d фото</string>
     <string name="chat_album_previous">Предыдущие фото</string>
+    <string name="chat_style_title">Оформление чата</string>
+    <string name="chat_style_preview_incoming">Привет! Как тебе такой вид?</string>
+    <string name="chat_style_preview_outgoing">Выглядит отлично!</string>
+    <string name="chat_style_shape">Форма пузырей</string>
+    <string name="chat_style_shape_rounded">Классика</string>
+    <string name="chat_style_shape_soft">Мягкая</string>
+    <string name="chat_style_shape_sharp">Строгая</string>
+    <string name="chat_style_shape_leaf">Лист</string>
+    <string name="chat_style_outgoing_color">Цвет исходящих сообщений</string>
+    <string name="chat_style_incoming_color">Цвет входящих сообщений</string>
+    <string name="chat_style_accent_color">Акцентный цвет</string>
+    <string name="chat_style_default">По умолчанию</string>
+    <string name="chat_style_reset">Сбросить</string>
+    <string name="chat_style_apply">Применить</string>
+    <string name="saved_messages_title">Избранное</string>
+    <string name="saved_messages_placeholder">Напишите локальную заметку…</string>
+    <string name="message_status_saved">Сохранено локально</string>
 </resources>

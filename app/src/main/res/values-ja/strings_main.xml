@@ -71,6 +71,11 @@
     <string name="notif_send_fail_private">メッセージを送信できませんでした。タップして再試行。</string>
     <string name="notif_send_fail">%s にメッセージを送信できませんでした。タップして再試行。</string>
     <string name="notif_not_delivered">メッセージが配信されませんでした</string>
+    <string name="notification_channel_delivery_report_title">配信レポート</string>
+    <string name="notification_channel_delivery_report_desc">送信した SMS が配信されたときに表示されます</string>
+    <string name="notif_delivered_title">メッセージが配信されました</string>
+    <string name="notif_delivered_body">%s に配信されました</string>
+    <string name="notif_delivered_private">メッセージが配信されました</string>
     <string name="two_pane_empty">会話を選ぶとここに表示されます</string>
     <string name="suggestion_yes">はい</string>
     <string name="suggestion_no">いいえ</string>

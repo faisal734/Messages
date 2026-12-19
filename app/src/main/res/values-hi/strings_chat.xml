@@ -157,4 +157,21 @@
     <string name="chat_album_photos">%1$d फ़ोटो</string>
     <string name="chat_album_more">%1$d और फ़ोटो</string>
     <string name="chat_album_previous">पिछली फ़ोटो</string>
+    <string name="chat_style_title">चैट कस्टमाइज़ करें</string>
+    <string name="chat_style_preview_incoming">नमस्ते! यह कैसा लग रहा है?</string>
+    <string name="chat_style_preview_outgoing">बहुत अच्छा लग रहा है!</string>
+    <string name="chat_style_shape">बबल का आकार</string>
+    <string name="chat_style_shape_rounded">क्लासिक</string>
+    <string name="chat_style_shape_soft">सॉफ़्ट</string>
+    <string name="chat_style_shape_sharp">शार्प</string>
+    <string name="chat_style_shape_leaf">लीफ़</string>
+    <string name="chat_style_outgoing_color">भेजे गए संदेश का रंग</string>
+    <string name="chat_style_incoming_color">प्राप्त संदेश का रंग</string>
+    <string name="chat_style_accent_color">एक्सेंट रंग</string>
+    <string name="chat_style_default">डिफ़ॉल्ट</string>
+    <string name="chat_style_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="chat_style_apply">लागू करें</string>
+    <string name="saved_messages_title">सहेजे गए संदेश</string>
+    <string name="saved_messages_placeholder">लोकल नोट लिखें…</string>
+    <string name="message_status_saved">लोकल रूप से सहेजा गया</string>
 </resources>

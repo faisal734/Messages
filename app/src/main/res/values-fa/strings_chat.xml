@@ -158,4 +158,21 @@
     <string name="chat_album_photos">%1$d عکس</string>
     <string name="chat_album_more">%1$d عکس دیگر</string>
     <string name="chat_album_previous">عکس‌هاای پیشین</string>
+    <string name="chat_style_title">شخصی‌سازی گفتگو</string>
+    <string name="chat_style_preview_incoming">سلام! این چطور به نظر می‌رسد؟</string>
+    <string name="chat_style_preview_outgoing">عالی به نظر می‌رسد!</string>
+    <string name="chat_style_shape">شکل حباب‌ها</string>
+    <string name="chat_style_shape_rounded">کلاسیک</string>
+    <string name="chat_style_shape_soft">نرم</string>
+    <string name="chat_style_shape_sharp">تیز</string>
+    <string name="chat_style_shape_leaf">برگ</string>
+    <string name="chat_style_outgoing_color">رنگ پیام‌های ارسالی</string>
+    <string name="chat_style_incoming_color">رنگ پیام‌های دریافتی</string>
+    <string name="chat_style_accent_color">رنگ شاخص</string>
+    <string name="chat_style_default">پیش‌فرض</string>
+    <string name="chat_style_reset">بازنشانی به پیش‌فرض</string>
+    <string name="chat_style_apply">اعمال</string>
+    <string name="saved_messages_title">پیام‌های ذخیره‌شده</string>
+    <string name="saved_messages_placeholder">یک یادداشت محلی بنویسید…</string>
+    <string name="message_status_saved">ذخیره‌شده به‌صورت محلی</string>
 </resources>

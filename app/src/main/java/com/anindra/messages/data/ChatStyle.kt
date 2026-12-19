@@ -1,0 +1,190 @@
+package com.anindra.messages.data
+
+import com.anindra.messages.ui.BubbleCorners
+import com.anindra.messages.ui.BubblePosition
+import com.anindra.messages.ui.bubbleCorners
+
+/**
+ * Per-conversation bubble geometry presets. Corner calculation stays anchored on
+ * [BubblePosition] and direction so grouped runs remain visually cohesive.
+ */
+enum class BubbleShapeStyle(val key: String) {
+    ROUNDED("rounded"),
+    SOFT("soft"),
+    SHARP("sharp"),
+    LEAF("leaf");
+
+    fun corners(position: BubblePosition, isMe: Boolean): BubbleCorners = when (this) {
+        ROUNDED -> bubbleCorners(position, isMe)
+        SOFT -> {
+            val outer = 24f
+            val tail = 6f
+            val joined = 12f
+            when (position) {
+                BubblePosition.SINGLE, BubblePosition.FIRST ->
+                    if (isMe) BubbleCorners(outer, outer, outer, tail)
+                    else BubbleCorners(outer, outer, tail, outer)
+                BubblePosition.MIDDLE ->
+                    if (isMe) BubbleCorners(outer, joined, outer, joined)
+                    else BubbleCorners(joined, outer, joined, outer)
+                BubblePosition.LAST ->
+                    if (isMe) BubbleCorners(outer, tail, outer, outer)
+                    else BubbleCorners(tail, outer, outer, outer)
+            }
+        }
+        SHARP -> {
+            val outer = 6f
+            val inner = 2f
+            when (position) {
+                BubblePosition.SINGLE, BubblePosition.FIRST ->
+                    if (isMe) BubbleCorners(outer, outer, outer, inner)
+                    else BubbleCorners(outer, outer, inner, outer)
+                BubblePosition.MIDDLE ->
+                    if (isMe) BubbleCorners(outer, inner, outer, inner)
+                    else BubbleCorners(inner, outer, inner, outer)
+                BubblePosition.LAST ->
+                    if (isMe) BubbleCorners(outer, inner, outer, outer)
+                    else BubbleCorners(inner, outer, outer, outer)
+            }
+        }
+        LEAF -> {
+            val big = 22f
+            val cut = 4f
+            when (position) {
+                BubblePosition.SINGLE ->
+                    if (isMe) BubbleCorners(big, cut, big, big)
+                    else BubbleCorners(cut, big, big, big)
+                BubblePosition.FIRST ->
+                    if (isMe) BubbleCorners(big, cut, big, cut)
+                    else BubbleCorners(cut, big, cut, big)
+                BubblePosition.MIDDLE ->
+                    if (isMe) BubbleCorners(big, cut, big, cut)
+                    else BubbleCorners(cut, big, cut, big)
+                BubblePosition.LAST ->
+                    if (isMe) BubbleCorners(big, cut, big, big)
+                    else BubbleCorners(cut, big, big, big)
+            }
+        }
+    }
+
+    companion object {
+        fun fromKey(key: String?): BubbleShapeStyle =
+            entries.firstOrNull { it.key == key } ?: ROUNDED
+    }
+}
+
+/** Named swatch for per-conversation bubble or accent colors. */
+data class ChatColorPreset(
+    val key: String,
+    val argb: Long
+)
+
+/**
+ * Per-conversation appearance override. Empty/default keys defer to the active
+ * Material 3 color scheme and standard bubble shape.
+ */
+data class ChatStyle(
+    val outgoingKey: String = DEFAULT_KEY,
+    val incomingKey: String = DEFAULT_KEY,
+    val accentKey: String = DEFAULT_KEY,
+    val shape: BubbleShapeStyle = BubbleShapeStyle.ROUNDED
+) {
+    val isDefault: Boolean
+        get() = outgoingKey == DEFAULT_KEY &&
+            incomingKey == DEFAULT_KEY &&
+            accentKey == DEFAULT_KEY &&
+            shape == BubbleShapeStyle.ROUNDED
+
+    val outgoingArgb: Long?
+        get() = ChatStylePalette.outgoingColor(outgoingKey)
+
+    val incomingArgb: Long?
+        get() = ChatStylePalette.incomingColor(incomingKey)
+
+    val accentArgb: Long?
+        get() = ChatStylePalette.accentColor(accentKey)
+
+    companion object {
+        const val DEFAULT_KEY = "default"
+        val DEFAULT = ChatStyle()
+    }
+}
+
+/**
+ * Curated per-conversation color options stored by key so themes can evolve
+ * without breaking persisted preferences.
+ */
+object ChatStylePalette {
+    val outgoingPresets: List<ChatColorPreset> = listOf(
+        ChatColorPreset("blue", 0xFFD3E3FDL),
+        ChatColorPreset("ocean", 0xFF0B57D0L),
+        ChatColorPreset("teal", 0xFF00695CL),
+        ChatColorPreset("emerald", 0xFF2E7D32L),
+        ChatColorPreset("purple", 0xFF6A1B9AL),
+        ChatColorPreset("berry", 0xFFAD1457L),
+        ChatColorPreset("coral", 0xFFD84315L),
+        ChatColorPreset("amber", 0xFFF59E0BL),
+        ChatColorPreset("slate", 0xFF37474FL),
+        ChatColorPreset("mint", 0xFFB2DFDBL),
+        ChatColorPreset("lavender", 0xFFE1BEE7L),
+        ChatColorPreset("rose", 0xFFF8BBD0L)
+    )
+
+    val incomingPresets: List<ChatColorPreset> = listOf(
+        ChatColorPreset("soft_gray", 0xFFECEFF1L),
+        ChatColorPreset("cool_blue", 0xFFE3F2FDL),
+        ChatColorPreset("soft_mint", 0xFFE0F2F1L),
+        ChatColorPreset("sage", 0xFFE8F5E9L),
+        ChatColorPreset("lilac", 0xFFF3E5F5L),
+        ChatColorPreset("blush", 0xFFFCE4ECL),
+        ChatColorPreset("sand", 0xFFFFF3E0L),
+        ChatColorPreset("charcoal", 0xFF263238L),
+        ChatColorPreset("deep_navy", 0xFF1A237EL),
+        ChatColorPreset("deep_plum", 0xFF4A148CL),
+        ChatColorPreset("dark_pine", 0xFF1B5E20L),
+        ChatColorPreset("espresso", 0xFF3E2723L)
+    )
+
+    val accentPresets: List<ChatColorPreset> = listOf(
+        ChatColorPreset("blue", 0xFF0B57D0L),
+        ChatColorPreset("teal", 0xFF00796BL),
+        ChatColorPreset("emerald", 0xFF2E7D32L),
+        ChatColorPreset("indigo", 0xFF3949ABL),
+        ChatColorPreset("purple", 0xFF7B1FA2L),
+        ChatColorPreset("berry", 0xFFC2185BL),
+        ChatColorPreset("coral", 0xFFE64A19L),
+        ChatColorPreset("amber", 0xFFEF6C00L),
+        ChatColorPreset("slate", 0xFF455A64L)
+    )
+
+    fun outgoingColor(key: String?): Long? =
+        if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
+        else outgoingPresets.firstOrNull { it.key == key }?.argb
+
+    fun incomingColor(key: String?): Long? =
+        if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
+        else incomingPresets.firstOrNull { it.key == key }?.argb
+
+    fun accentColor(key: String?): Long? =
+        if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
+        else accentPresets.firstOrNull { it.key == key }?.argb
+
+    /**
+     * Picks black or white text maximizing WCAG relative contrast against [argb].
+     * Pure JVM math so unit tests verify legibility without Android framework.
+     */
+    fun contrastTextArgb(argb: Long): Long {
+        val r = srgbToLinear(((argb shr 16) and 0xFF) / 255.0)
+        val g = srgbToLinear(((argb shr 8) and 0xFF) / 255.0)
+        val b = srgbToLinear((argb and 0xFF) / 255.0)
+        val luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        // White has luminance 1.0, black has 0.0.
+        val contrastWhite = 1.05 / (luminance + 0.05)
+        val contrastBlack = (luminance + 0.05) / 0.05
+        return if (contrastWhite >= contrastBlack) 0xFFFFFFFFL else 0xFF111111L
+    }
+
+    private fun srgbToLinear(channel: Double): Double =
+        if (channel <= 0.04045) channel / 12.92
+        else Math.pow((channel + 0.055) / 1.055, 2.4)
+}

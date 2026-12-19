@@ -1157,6 +1157,38 @@ class Repository(private val context: Context) {
     }
 
     /**
+     * Returns the single active local-only "Saved messages" thread, creating it
+     * pinned at the top if absent. It never touches the system SMS/MMS provider.
+     */
+    fun getOrCreateSavedMessagesBlocking(): Long = runOnIo {
+        val database = db.writableDatabase
+        var convoId = -1L
+        database.rawQuery(
+            "SELECT id FROM conversations WHERE address=? AND deleted_at=0 ORDER BY id ASC LIMIT 1",
+            arrayOf(SavedMessages.ADDRESS)
+        ).use { c -> if (c.moveToFirst()) convoId = c.getLong(0) }
+        if (convoId <= 0L) {
+            val cv = ContentValues().apply {
+                put("address", SavedMessages.ADDRESS)
+                put("name", SavedMessages.ADDRESS)
+                put("pinned", 1)
+                put("timestamp", System.currentTimeMillis())
+                put("unread_count", 0)
+                put("last_is_me", 1)
+            }
+            convoId = database.insert("conversations", null, cv)
+            if (convoId > 0L) {
+                database.execSQL(
+                    "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
+                    arrayOf(convoId, SavedMessages.ADDRESS)
+                )
+            }
+            notifyChanged()
+        }
+        convoId
+    }
+
+    /**
      * Starts a **new** group thread with [addresses], rather than turning the
      * conversation they were added from into one.
      *
@@ -1804,6 +1836,92 @@ class Repository(private val context: Context) {
                 }
                 val id = database.insertOrThrow("messages", null, cv)
                 out.add(Message(id, conversationId, body, now, true, "sending", kind, uri))
+            }
+            database.setTransactionSuccessful()
+        } finally {
+            database.endTransaction()
+        }
+        val firstKind = mediaTypes.firstOrNull() ?: "image"
+        touchConversation(conversationId, MmsSupport.previewFor(firstKind), now, isMe = true)
+        return out
+    }
+
+    /** Stores a personal note strictly in local SQLite (`sys_id = 0`, `transport = "local"`). */
+    fun saveLocalText(conversationId: Long, body: String): Message? {
+        val now = System.currentTimeMillis()
+        val clean = MessageBody.normalize(body)
+        if (clean.isBlank()) return null
+        val cv = ContentValues().apply {
+            put("conversation_id", conversationId)
+            put("body", clean)
+            put("timestamp", now)
+            put("is_me", 1)
+            put("status", SavedMessages.STATUS_SAVED)
+            put("media_type", "text")
+            put("transport", SavedMessages.TRANSPORT_LOCAL)
+            put("sub_id", -1)
+            put("sys_id", 0)
+        }
+        val id = db.writableDatabase.insertOrThrow("messages", null, cv)
+        touchConversation(conversationId, clean, now, isMe = true)
+        return Message(
+            id = id,
+            conversationId = conversationId,
+            body = clean,
+            timestamp = now,
+            isMe = true,
+            status = SavedMessages.STATUS_SAVED,
+            transport = SavedMessages.TRANSPORT_LOCAL,
+            subId = -1,
+            sysId = 0
+        )
+    }
+
+    /** Stores local media attachments inside Saved Messages without sending MMS. */
+    fun saveLocalMediaAlbum(
+        conversationId: Long,
+        mediaTypes: List<String>,
+        uris: List<String>,
+        caption: String = ""
+    ): List<Message> {
+        if (uris.isEmpty()) return emptyList()
+        val now = System.currentTimeMillis()
+        val clean = MessageBody.normalize(caption)
+        val out = ArrayList<Message>(uris.size)
+        val database = db.writableDatabase
+        database.beginTransaction()
+        try {
+            uris.forEachIndexed { index, uri ->
+                val kind = mediaTypes.getOrNull(index) ?: "image"
+                val body = if (index == 0) clean else ""
+                val cv = ContentValues().apply {
+                    put("conversation_id", conversationId)
+                    put("body", body)
+                    put("timestamp", now)
+                    put("is_me", 1)
+                    put("status", SavedMessages.STATUS_SAVED)
+                    put("media_type", kind)
+                    put("media_uri", uri)
+                    put("transport", SavedMessages.TRANSPORT_LOCAL)
+                    put("sub_id", -1)
+                    put("sys_id", 0)
+                }
+                val id = database.insertOrThrow("messages", null, cv)
+                out.add(
+                    Message(
+                        id = id,
+                        conversationId = conversationId,
+                        body = body,
+                        timestamp = now,
+                        isMe = true,
+                        status = SavedMessages.STATUS_SAVED,
+                        mediaType = kind,
+                        mediaUri = uri,
+                        transport = SavedMessages.TRANSPORT_LOCAL,
+                        subId = -1,
+                        sysId = 0
+                    )
+                )
             }
             database.setTransactionSuccessful()
         } finally {
@@ -4532,6 +4650,8 @@ class Repository(private val context: Context) {
     }
 
 @Volatile private var syncRunning = false
+@Volatile private var syncPending = false
+@Volatile private var syncPendingInitial = false
 
     /** True until a sync that actually had SMS access completes. */
     val needsInitialImport: Boolean get() = !settings.firstImportDone
@@ -4706,10 +4826,11 @@ class Repository(private val context: Context) {
      */
     private fun removeEmptiedConversations() {
         db.writableDatabase.execSQL(
-            "DELETE FROM conversations WHERE deleted_at=0 AND id NOT IN " +
+            "DELETE FROM conversations WHERE deleted_at=0 AND address<>? AND id NOT IN " +
                 "(SELECT DISTINCT conversation_id FROM messages) AND id NOT IN " +
                 "(SELECT conversation_id FROM conversation_recipients " +
-                " GROUP BY conversation_id HAVING count(*)>1)"
+                " GROUP BY conversation_id HAVING count(*)>1)",
+            arrayOf(SavedMessages.ADDRESS)
         )
     }
 
@@ -4812,7 +4933,10 @@ class Repository(private val context: Context) {
     }
 
     fun syncFromSystem() {
-        if (syncRunning) return
+        if (syncRunning) {
+            syncPending = true
+            return
+        }
         syncRunning = true
         syncExecutor.execute {
             try {
@@ -4836,19 +4960,40 @@ class Repository(private val context: Context) {
                 } catch (_: Exception) { 0 }
                 if (initial && total > 0) _initialSyncProgress.value = 0f
 
-                val cursor = resolver.query(
-                    android.provider.Telephony.Sms.CONTENT_URI,
-                    arrayOf(
-                        android.provider.Telephony.Sms._ID,
-                        android.provider.Telephony.Sms.ADDRESS,
-                        android.provider.Telephony.Sms.BODY,
-                        android.provider.Telephony.Sms.DATE,
-                        android.provider.Telephony.Sms.TYPE,
-                        android.provider.Telephony.Sms.SUBSCRIPTION_ID
-                    ),
-                    null, null,
-                    android.provider.Telephony.Sms.DATE + " ASC"
-                ) ?: run { android.util.Log.e("RepoSync", "Cursor is null — READ_SMS not granted?"); return@execute }
+                var hasSubIdColumn = true
+                val cursor = try {
+                    resolver.query(
+                        android.provider.Telephony.Sms.CONTENT_URI,
+                        arrayOf(
+                            android.provider.Telephony.Sms._ID,
+                            android.provider.Telephony.Sms.ADDRESS,
+                            android.provider.Telephony.Sms.BODY,
+                            android.provider.Telephony.Sms.DATE,
+                            android.provider.Telephony.Sms.TYPE,
+                            android.provider.Telephony.Sms.SUBSCRIPTION_ID
+                        ),
+                        null, null,
+                        android.provider.Telephony.Sms.DATE + " ASC"
+                    )
+                } catch (e: SecurityException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Some OEM providers reject SUBSCRIPTION_ID in strict projections.
+                    android.util.Log.w("RepoSync", "retrying SMS query without SUBSCRIPTION_ID: ${e.message}")
+                    hasSubIdColumn = false
+                    resolver.query(
+                        android.provider.Telephony.Sms.CONTENT_URI,
+                        arrayOf(
+                            android.provider.Telephony.Sms._ID,
+                            android.provider.Telephony.Sms.ADDRESS,
+                            android.provider.Telephony.Sms.BODY,
+                            android.provider.Telephony.Sms.DATE,
+                            android.provider.Telephony.Sms.TYPE
+                        ),
+                        null, null,
+                        android.provider.Telephony.Sms.DATE + " ASC"
+                    )
+                } ?: run { android.util.Log.e("RepoSync", "Cursor is null — READ_SMS not granted?"); return@execute }
 
                 data class SysSms(val sysId: Long, val body: String, val date: Long, val type: Int, val subId: Int)
                 val byAddress = LinkedHashMap<String, MutableList<SysSms>>()
@@ -4859,7 +5004,7 @@ class Repository(private val context: Context) {
                         val body = c.getString(2) ?: continue
                         val date = c.getLong(3)
                         val type = c.getInt(4)
-                        val subId = c.getInt(5)
+                        val subId = if (hasSubIdColumn) c.getInt(5) else -1
                         if (type == android.provider.Telephony.Sms.MESSAGE_TYPE_DRAFT ||
                             type == android.provider.Telephony.Sms.MESSAGE_TYPE_OUTBOX
                         ) continue
@@ -5025,12 +5170,24 @@ class Repository(private val context: Context) {
                 // no SMS access yet — keep firstImportDone=false so grant re-imports
                 android.util.Log.e("RepoSync", "syncFromSystem skipped: ${e.message}", e)
             } catch (e: Exception) {
+                // keep firstImportDone=false so the next resume/retry attempts again
                 android.util.Log.e("RepoSync", "syncFromSystem failed: ${e.message}", e)
-                settings.firstImportDone = true
             } finally {
-                _initialSyncProgress.value = null
-                _initialSyncDone.value = true
+                val rerun = syncPending
+                val rerunInitial = syncPendingInitial
+                syncPending = false
+                syncPendingInitial = false
                 syncRunning = false
+                if (rerun) {
+                    if (rerunInitial && needsInitialImport) {
+                        requeryFromSystem()
+                    } else {
+                        syncFromSystem()
+                    }
+                } else {
+                    _initialSyncProgress.value = null
+                    _initialSyncDone.value = true
+                }
             }
         }
     }
@@ -5476,8 +5633,13 @@ class Repository(private val context: Context) {
 
     /** Re-runs [syncFromSystem] with the loading UI active. */
     fun requeryFromSystem() {
-        if (syncRunning || !needsInitialImport) return
+        if (!needsInitialImport) return
         _initialSyncDone.value = false
+        if (syncRunning) {
+            syncPending = true
+            syncPendingInitial = true
+            return
+        }
         syncFromSystem()
     }
 
@@ -5512,11 +5674,14 @@ class Repository(private val context: Context) {
         val primary = HashMap<Long, Long>()
         for (i in convos.indices) {
             val a = convos[i]
-            if (a.third != 0 || a.first in groups) { primary[a.first] = a.first; continue }
+            if (a.third != 0 || a.first in groups || SavedMessages.isSaved(a.second)) {
+                primary[a.first] = a.first
+                continue
+            }
             var base = a.first
             for (j in 0 until i) {
                 val b = convos[j]
-                if (b.third != 0 || b.first in groups || primary[b.first] != b.first) continue
+                if (b.third != 0 || b.first in groups || SavedMessages.isSaved(b.second) || primary[b.first] != b.first) continue
                 val ca = canon[i]
                 val same = samePerson(b.second, a.second) ||
                     (ca.isNotEmpty() && ca == canon[j])

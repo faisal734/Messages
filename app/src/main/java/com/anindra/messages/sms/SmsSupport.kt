@@ -258,6 +258,7 @@ object NotificationHelper {
         }
         NotificationChannels.LEGACY_VARIANTS.forEach { nm.deleteNotificationChannel(it) }
         ensureDownloadChannels(context)
+        ensureDeliveryReportChannel(context)
     }
 
     /**
@@ -288,6 +289,21 @@ object NotificationHelper {
                 }
             )
         }
+    }
+
+    /** Creates the delivery report notification channel without launcher badge count. */
+    internal fun ensureDeliveryReportChannel(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotificationChannels.DELIVERY_REPORT,
+                context.getString(NotificationChannels.deliveryReportTitleRes()),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = context.getString(NotificationChannels.deliveryReportDescRes())
+                setShowBadge(false)
+            }
+        )
     }
 
     /**
@@ -881,6 +897,50 @@ object NotificationHelper {
         } catch (_: SecurityException) {
         }
     }
+
+    /** Posted when an outgoing SMS receives a delivery confirmation from the carrier. */
+    fun showDelivered(context: Context, to: String, messageId: Long) {
+        ensureChannels(context)
+        if (!canPost(context)) return
+
+        val app = context.applicationContext as com.anindra.messages.MessagesApplication
+        val notifId = (messageId % Int.MAX_VALUE).toInt()
+        val tapIntent = Intent(context, MainActivity::class.java)
+            .putExtra("open_conversation_address", to)
+            .setPackage(context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val tap = PendingIntent.getActivity(
+            context,
+            notifId and 0x7FFFFFFF,
+            tapIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val privacyMode = app.repository.settings.privacyModeEnabled
+        val recipient = app.repository.contactNameFor(to) ?: to
+        val text = if (privacyMode) {
+            context.getString(R.string.notif_delivered_private)
+        } else {
+            String.format(context.getString(R.string.notif_delivered_body), recipient)
+        }
+
+        val notif = NotificationCompat.Builder(context, NotificationChannels.DELIVERY_REPORT)
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setContentTitle(context.getString(R.string.notif_delivered_title))
+            .setContentText(text)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setNumber(0)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(TAG_DELIVERED, notifId, notif)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    internal const val TAG_DELIVERED = "delivered"
 
     /**
      * Drops every notification the app is showing. "Mark all as read" needs

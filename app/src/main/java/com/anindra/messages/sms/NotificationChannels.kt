@@ -59,6 +59,7 @@ object NotificationChannels {
      */
     const val MMS_DOWNLOAD = "mms_download"
     const val MMS_DOWNLOAD_FAILED = "mms_download_failed"
+    const val DELIVERY_REPORT = "delivery_report"
 
     /** "default" is the audible channel; "silent" is the receive-sound-off case. */
     const val SUFFIX_DEFAULT = "default"
@@ -156,6 +157,14 @@ object NotificationChannels {
     } else {
         com.anindra.messages.R.string.notification_channel_mms_download_desc
     }
+
+    /** The system-settings display name for SMS delivery report notifications. */
+    fun deliveryReportTitleRes(): Int =
+        com.anindra.messages.R.string.notification_channel_delivery_report_title
+
+    /** The system-settings description for SMS delivery report notifications. */
+    fun deliveryReportDescRes(): Int =
+        com.anindra.messages.R.string.notification_channel_delivery_report_desc
 
     /** The system-settings display name for a category channel. */
     fun titleRes(category: NotificationCategory): Int = when (category) {

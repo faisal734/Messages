@@ -153,4 +153,21 @@
     <string name="chat_album_photos">%1$d 張相片</string>
     <string name="chat_album_more">還有 %1$d 張相片</string>
     <string name="chat_album_previous">上一組相片</string>
+    <string name="chat_style_title">自訂聊天</string>
+    <string name="chat_style_preview_incoming">嗨！這個樣式如何？</string>
+    <string name="chat_style_preview_outgoing">看起來很棒！</string>
+    <string name="chat_style_shape">氣泡形狀</string>
+    <string name="chat_style_shape_rounded">經典</string>
+    <string name="chat_style_shape_soft">柔和</string>
+    <string name="chat_style_shape_sharp">方正</string>
+    <string name="chat_style_shape_leaf">葉形</string>
+    <string name="chat_style_outgoing_color">傳送氣泡顏色</string>
+    <string name="chat_style_incoming_color">接收氣泡顏色</string>
+    <string name="chat_style_accent_color">強調色</string>
+    <string name="chat_style_default">預設</string>
+    <string name="chat_style_reset">重設為預設值</string>
+    <string name="chat_style_apply">套用</string>
+    <string name="saved_messages_title">已儲存訊息</string>
+    <string name="saved_messages_placeholder">撰寫本機筆記…</string>
+    <string name="message_status_saved">已本機儲存</string>
 </resources>

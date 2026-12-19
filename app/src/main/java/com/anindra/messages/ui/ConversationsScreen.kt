@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -127,6 +128,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -172,6 +174,7 @@ fun ConversationsScreen(
     onOpenConversation: (Long, String) -> Unit,
     onNewChat: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSavedMessages: () -> Unit = {},
     /**
      * The list is composed behind the chat even while the chat is showing, so
      * its Back handler would otherwise answer a bubble's Back (and swallow it)
@@ -629,6 +632,15 @@ fun ConversationsScreen(
                             style = MaterialTheme.typography.headlineSmall,
                             modifier = Modifier.weight(1f)
                         )
+                        IconButton(
+                            onClick = onOpenSavedMessages,
+                            modifier = Modifier.testTag("saved_messages_button")
+                        ) {
+                            Icon(
+                                Icons.Rounded.Bookmark,
+                                stringResource(R.string.saved_messages_title)
+                            )
+                        }
                         if (showArchiving) {
                             IconButton(onClick = { showArchived = true }) {
                                 Icon(Icons.Rounded.Archive, stringResource(R.string.conversations_archived))
@@ -1339,9 +1351,13 @@ internal fun ConversationRow(
     selectionMode: Boolean = false
 ) {
     val now = LocalNowTick.current
-    val senderLabel = ContactDetails.listLabel(
-        convo.groupTitle, convo.name, convo.address, BidiText.ltr(convo.display)
-    )
+    val senderLabel = if (com.anindra.messages.data.SavedMessages.isSaved(convo.address)) {
+        context.getString(R.string.saved_messages_title)
+    } else {
+        ContactDetails.listLabel(
+            convo.groupTitle, convo.name, convo.address, BidiText.ltr(convo.display)
+        )
+    }
     val hasDraft = settings.draftsEnabled && convo.draft.isNotBlank()
     val scheduledLabel = LocalScheduledPreview.current[convo.id]
     val previewLabel = ConversationPreview.text(

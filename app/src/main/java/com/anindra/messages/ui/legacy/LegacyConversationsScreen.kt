@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Block
@@ -150,6 +151,7 @@ fun ConversationsScreen(
     onOpenConversation: (Long, String) -> Unit,
     onNewChat: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSavedMessages: () -> Unit = {},
     /** See the redesigned list: composed behind the chat, so it must not
      *  swallow a bubble's Back when the chat leaves it to the platform. */
     backHandled: Boolean = true
@@ -487,6 +489,12 @@ fun ConversationsScreen(
                             style = MaterialTheme.typography.headlineSmall,
                             modifier = Modifier.weight(1f)
                         )
+                        IconButton(onClick = onOpenSavedMessages) {
+                            Icon(
+                                Icons.Rounded.Bookmark,
+                                stringResource(R.string.saved_messages_title)
+                            )
+                        }
                         if (showArchiving) {
                             IconButton(onClick = { showArchived = true }) {
                                 Icon(Icons.Rounded.Archive, stringResource(R.string.conversations_archived))
@@ -888,9 +896,13 @@ internal fun ConversationRow(
 ) {
     val now = LocalNowTick.current
     // A group is titled by its members, not by whoever it started with.
-    val senderLabel = ContactDetails.listLabel(
-        convo.groupTitle, convo.name, convo.address, BidiText.ltr(convo.display)
-    )
+    val senderLabel = if (com.anindra.messages.data.SavedMessages.isSaved(convo.address)) {
+        context.getString(R.string.saved_messages_title)
+    } else {
+        ContactDetails.listLabel(
+            convo.groupTitle, convo.name, convo.address, BidiText.ltr(convo.display)
+        )
+    }
     val hasDraft = settings.draftsEnabled && convo.draft.isNotBlank()
     val draftLabel = if (settings.hideLinks) hideUrls(convo.draft) else convo.draft
     val snippetLabel = if (settings.hideLinks) hideUrls(convo.snippet) else convo.snippet
@@ -946,7 +958,15 @@ internal fun ConversationRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PersonAvatar(convo.address)
+            if (com.anindra.messages.data.SavedMessages.isSaved(convo.address)) {
+                com.anindra.messages.ui.ConversationAvatar(
+                    name = convo.name,
+                    address = convo.address,
+                    size = 48.dp
+                )
+            } else {
+                PersonAvatar(convo.address)
+            }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -157,4 +157,21 @@
     <string name="chat_album_photos">%1$d fotos</string>
     <string name="chat_album_more">Mais %1$d fotos</string>
     <string name="chat_album_previous">Fotos anteriores</string>
+    <string name="chat_style_title">Personalizar conversa</string>
+    <string name="chat_style_preview_incoming">Oi! O que achou desse visual?</string>
+    <string name="chat_style_preview_outgoing">Ficou incrível!</string>
+    <string name="chat_style_shape">Formato dos balões</string>
+    <string name="chat_style_shape_rounded">Clássico</string>
+    <string name="chat_style_shape_soft">Suave</string>
+    <string name="chat_style_shape_sharp">Reto</string>
+    <string name="chat_style_shape_leaf">Folha</string>
+    <string name="chat_style_outgoing_color">Cor das mensagens enviadas</string>
+    <string name="chat_style_incoming_color">Cor das mensagens recebidas</string>
+    <string name="chat_style_accent_color">Cor de destaque</string>
+    <string name="chat_style_default">Padrão</string>
+    <string name="chat_style_reset">Redefinir padrão</string>
+    <string name="chat_style_apply">Aplicar</string>
+    <string name="saved_messages_title">Mensagens salvas</string>
+    <string name="saved_messages_placeholder">Escreva uma nota local…</string>
+    <string name="message_status_saved">Salvo localmente</string>
 </resources>

@@ -157,4 +157,21 @@
     <string name="chat_album_photos">%1$d zdjęć</string>
     <string name="chat_album_more">Jeszcze %1$d zdjęć</string>
     <string name="chat_album_previous">Poprzednie zdjęcia</string>
+    <string name="chat_style_title">Dostosuj czat</string>
+    <string name="chat_style_preview_incoming">Hej! Jak to wygląda?</string>
+    <string name="chat_style_preview_outgoing">Wygląda świetnie!</string>
+    <string name="chat_style_shape">Kształt dymków</string>
+    <string name="chat_style_shape_rounded">Klasyczny</string>
+    <string name="chat_style_shape_soft">Miękki</string>
+    <string name="chat_style_shape_sharp">Ostry</string>
+    <string name="chat_style_shape_leaf">Liść</string>
+    <string name="chat_style_outgoing_color">Kolor wysłanych dymków</string>
+    <string name="chat_style_incoming_color">Kolor odebranych dymków</string>
+    <string name="chat_style_accent_color">Kolor akcentu</string>
+    <string name="chat_style_default">Domyślny</string>
+    <string name="chat_style_reset">Przywróć domyślne</string>
+    <string name="chat_style_apply">Zastosuj</string>
+    <string name="saved_messages_title">Zapisane wiadomości</string>
+    <string name="saved_messages_placeholder">Napisz lokalną notatkę…</string>
+    <string name="message_status_saved">Zapisano lokalnie</string>
 </resources>

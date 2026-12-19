@@ -1,0 +1,66 @@
+package com.anindra.messages.ui.previews
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.anindra.messages.data.BubbleShapeStyle
+import com.anindra.messages.data.ChatStyle
+import com.anindra.messages.data.ChatStylePalette
+import com.anindra.messages.ui.ChatStyleColorRow
+import com.anindra.messages.ui.ChatStyleDialog
+import com.anindra.messages.ui.ChatStyleSwatch
+import com.anindra.messages.ui.theme.MessagesTheme
+import com.anindra.messages.ui.theme.outgoingBubble
+
+@PreviewLightDark
+@Preview(name = "Chat style dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun ChatStyleDialogPreview() {
+    MessagesTheme {
+        ChatStyleDialog(
+            initialStyle = ChatStyle(
+                outgoingKey = "teal",
+                incomingKey = "cool_blue",
+                accentKey = "teal",
+                shape = BubbleShapeStyle.SOFT
+            ),
+            onApply = {},
+            onReset = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Chat style color row", showBackground = true, widthDp = 380)
+@Composable
+private fun ChatStyleColorRowPreview() {
+    MessagesTheme {
+        ChatStyleColorRow(
+            title = "Outgoing bubble color",
+            presets = ChatStylePalette.outgoingPresets,
+            selectedKey = "ocean",
+            defaultPreviewColor = MaterialTheme.colorScheme.outgoingBubble,
+            accentRingColor = MaterialTheme.colorScheme.primary,
+            tagPrefix = "preview",
+            onSelect = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Chat style swatch", showBackground = true)
+@Composable
+private fun ChatStyleSwatchPreview() {
+    MessagesTheme {
+        ChatStyleSwatch(
+            color = MaterialTheme.colorScheme.primary,
+            isSelected = true,
+            accentRingColor = MaterialTheme.colorScheme.primary,
+            contentDesc = "Primary",
+            testTag = "swatch_preview",
+            onClick = {}
+        )
+    }
+}

@@ -157,4 +157,21 @@
     <string name="chat_album_photos">사진 %1$d장</string>
     <string name="chat_album_more">사진 %1$d장 더</string>
     <string name="chat_album_previous">이전 사진</string>
+    <string name="chat_style_title">채팅 꾸미기</string>
+    <string name="chat_style_preview_incoming">안녕! 이 스타일 어때?</string>
+    <string name="chat_style_preview_outgoing">정말 멋져요!</string>
+    <string name="chat_style_shape">말풍선 모양</string>
+    <string name="chat_style_shape_rounded">클래식</string>
+    <string name="chat_style_shape_soft">부드러움</string>
+    <string name="chat_style_shape_sharp">각진 모양</string>
+    <string name="chat_style_shape_leaf">나뭇잎</string>
+    <string name="chat_style_outgoing_color">보낸 메시지 색상</string>
+    <string name="chat_style_incoming_color">받은 메시지 색상</string>
+    <string name="chat_style_accent_color">강조 색상</string>
+    <string name="chat_style_default">기본값</string>
+    <string name="chat_style_reset">기본값으로 재설정</string>
+    <string name="chat_style_apply">적용</string>
+    <string name="saved_messages_title">저장된 메시지</string>
+    <string name="saved_messages_placeholder">로컬 메모 작성…</string>
+    <string name="message_status_saved">로컬에 저장됨</string>
 </resources>

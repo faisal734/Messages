@@ -118,6 +118,10 @@ class SettingsStore(context: Context) {
         const val FONT_POPPINS = "poppins"
         const val KEY_BLOCKED_KEYWORDS = "blocked_keywords"
         const val KEY_CHAT_ZOOM_PREFIX = "chat_zoom_"
+        const val KEY_CHAT_STYLE_OUT_PREFIX = "chat_style_out_"
+        const val KEY_CHAT_STYLE_IN_PREFIX = "chat_style_in_"
+        const val KEY_CHAT_STYLE_ACCENT_PREFIX = "chat_style_accent_"
+        const val KEY_CHAT_STYLE_SHAPE_PREFIX = "chat_style_shape_"
         const val KEY_BACKUP_TREE_URI = "backup_tree_uri"
         const val KEY_PERIODIC_BACKUP = "periodic_backup_enabled"
         const val KEY_PERIODIC_BACKUP_INTERVAL = "periodic_backup_interval"
@@ -585,6 +589,39 @@ class SettingsStore(context: Context) {
 
     fun setChatZoomFor(conversationId: Long, zoom: Float) {
         prefs.edit().putFloat(chatZoomKey(conversationId), zoom).apply()
+    }
+
+    /** Per-conversation bubble colors, accent, and shape overrides. */
+    fun chatStyleFor(conversationId: Long): ChatStyle = ChatStyle(
+        outgoingKey = prefs.getString(KEY_CHAT_STYLE_OUT_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
+            ?: ChatStyle.DEFAULT_KEY,
+        incomingKey = prefs.getString(KEY_CHAT_STYLE_IN_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
+            ?: ChatStyle.DEFAULT_KEY,
+        accentKey = prefs.getString(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
+            ?: ChatStyle.DEFAULT_KEY,
+        shape = BubbleShapeStyle.fromKey(
+            prefs.getString(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId, BubbleShapeStyle.ROUNDED.key)
+        )
+    )
+
+    fun setChatStyle(conversationId: Long, style: ChatStyle) {
+        prefs.edit()
+            .putString(KEY_CHAT_STYLE_OUT_PREFIX + conversationId, style.outgoingKey)
+            .putString(KEY_CHAT_STYLE_IN_PREFIX + conversationId, style.incomingKey)
+            .putString(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId, style.accentKey)
+            .putString(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId, style.shape.key)
+            .apply()
+        _revision.value++
+    }
+
+    fun clearChatStyle(conversationId: Long) {
+        prefs.edit()
+            .remove(KEY_CHAT_STYLE_OUT_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_IN_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId)
+            .apply()
+        _revision.value++
     }
 
     /** True when [body] contains any blocked keyword (case-insensitive). */

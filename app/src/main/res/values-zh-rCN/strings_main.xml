@@ -68,6 +68,11 @@
     <string name="notif_send_fail_private">无法发送消息。轻触重试。</string>
     <string name="notif_send_fail">无法发送至 %s。轻触重试。</string>
     <string name="notif_not_delivered">消息未送达</string>
+    <string name="notification_channel_delivery_report_title">送达报告</string>
+    <string name="notification_channel_delivery_report_desc">已发送的短信送达时显示</string>
+    <string name="notif_delivered_title">消息已送达</string>
+    <string name="notif_delivered_body">已送达至 %s</string>
+    <string name="notif_delivered_private">您的消息已送达</string>
     <string name="two_pane_empty">选择一个会话在此处打开</string>
     <string name="suggestion_yes">好的</string>
     <string name="suggestion_no">不行</string>

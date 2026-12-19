@@ -71,6 +71,11 @@
     <string name="notif_send_fail_private">Nie udało się wysłać wiadomości. Stuknij, aby ponowić.</string>
     <string name="notif_send_fail">Nie udało się wysłać wiadomości do %s. Stuknij, aby ponowić.</string>
     <string name="notif_not_delivered">Wiadomość nie została dostarczona</string>
+    <string name="notification_channel_delivery_report_title">Raporty doręczenia</string>
+    <string name="notification_channel_delivery_report_desc">Pokazywane po doręczeniu wysłanej wiadomości SMS</string>
+    <string name="notif_delivered_title">Wiadomość dostarczona</string>
+    <string name="notif_delivered_body">Dostarczono do: %s</string>
+    <string name="notif_delivered_private">Twoja wiadomość została dostarczona</string>
     <string name="two_pane_empty">Wybierz rozmowę, aby otworzyć ją tutaj</string>
     <string name="suggestion_yes">Tak</string>
     <string name="suggestion_no">Nie</string>

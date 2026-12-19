@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -181,12 +182,19 @@ onBack: () -> Unit,
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var showBlockDialog by remember { mutableStateOf(false) }
+    var showStyleDialog by remember { mutableStateOf(false) }
     val bubbleRevision by vm.settings.revision.collectAsState()
     var bubbleEnabled by remember(bubbleRevision) {
         mutableStateOf(vm.settings.bubblesFor(conversationId))
     }
+    val chatStyle = remember(bubbleRevision, conversationId) {
+        vm.settings.chatStyleFor(conversationId)
+    }
+    val isSavedMessages = com.anindra.messages.data.SavedMessages.isSaved(address)
     var numberIsBlocked by remember { mutableStateOf(false) }
-    LaunchedEffect(address) { numberIsBlocked = vm.isNumberBlocked(address) }
+    LaunchedEffect(address) {
+        numberIsBlocked = if (isSavedMessages) false else vm.isNumberBlocked(address)
+    }
 
     val membershipRevision by vm.membershipRevision.collectAsState()
     // Null until the participant table has answered. Seeding this with the
@@ -220,7 +228,9 @@ onBack: () -> Unit,
             "conversation=$conversationId recipients=${recipients.size} group=$isGroup"
         )
     }
-    val groupTitle = if (isGroup) {
+    val groupTitle = if (isSavedMessages) {
+        stringResource(R.string.saved_messages_title)
+    } else if (isGroup) {
         vm.conversationGroupTitle(conversationId)
             .ifBlank { ContactDetails.title(name, address, display) }
     } else {
@@ -420,8 +430,8 @@ onBack: () -> Unit,
                 Spacer(Modifier.height(16.dp))
 
                 // A group has no single person to call, view or block: the thread is
-                // the unit, not any one member. Those actions belong to a 1:1.
-                if (!isGroup) {
+                // the unit, not any one member. Saved Messages is local-only.
+                if (!isGroup && !isSavedMessages) {
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
@@ -474,50 +484,53 @@ onBack: () -> Unit,
             // One card, not two: notifications and blocking are the same block of
             // per-conversation controls, split by a hairline like Google's.
             GroupedRowList(Modifier.padding(horizontal = SettingsLayout.SCREEN_PADDING)) {
-                // One control per chat (#421): the switch says whether the chat
-                // owns a channel of its own, and the label opens Android's page
-                // for it — off, silent, sound and vibration. The label is inert
-                // while off because there is no channel page to open yet.
                 DetailCardRow(
-                    icon = Icons.Rounded.Notifications,
-                    title = stringResource(R.string.contact_notification_profile),
-                    // The chevron and the hairline before the switch say the row
-                    // also opens something, the way Android Settings marks a row
-                    // that both toggles and drills in (#421). They appear only
-                    // while the channel exists, because only then is there a
-                    // page to open.
-                    drillIn = channelOn,
-                    trailing = {
-                        Switch(
-                            checked = channelOn,
-                            onCheckedChange = {
-                                channelOn = it
-                                vm.setConversationCustomChannel(conversationId, it)
-                            },
-                        )
-                    },
-                    onClick = if (channelOn) {
-                        { vm.openConversationChannelSettings(conversationId) }
-                    } else {
-                        null
-                    }
+                    icon = Icons.Rounded.Palette,
+                    title = stringResource(R.string.chat_style_title),
+                    drillIn = true,
+                    onClick = { showStyleDialog = true }
                 )
-                DetailCardRow(
-                    icon = Icons.Rounded.ChatBubble,
-                    title = stringResource(R.string.contact_bubble_conversation),
-                    trailing = {
-                        Switch(
-                            checked = bubbleEnabled,
-                            onCheckedChange = {
-                                bubbleEnabled = it
-                                vm.settings.setBubblesFor(conversationId, it)
-                            },
-                        )
-                    }
-                )
+                if (!isSavedMessages) {
+                    // One control per chat (#421): the switch says whether the chat
+                    // owns a channel of its own, and the label opens Android's page
+                    // for it — off, silent, sound and vibration. The label is inert
+                    // while off because there is no channel page to open yet.
+                    DetailCardRow(
+                        icon = Icons.Rounded.Notifications,
+                        title = stringResource(R.string.contact_notification_profile),
+                        drillIn = channelOn,
+                        trailing = {
+                            Switch(
+                                checked = channelOn,
+                                onCheckedChange = {
+                                    channelOn = it
+                                    vm.setConversationCustomChannel(conversationId, it)
+                                },
+                            )
+                        },
+                        onClick = if (channelOn) {
+                            { vm.openConversationChannelSettings(conversationId) }
+                        } else {
+                            null
+                        }
+                    )
+                    DetailCardRow(
+                        icon = Icons.Rounded.ChatBubble,
+                        title = stringResource(R.string.contact_bubble_conversation),
+                        trailing = {
+                            Switch(
+                                checked = bubbleEnabled,
+                                onCheckedChange = {
+                                    bubbleEnabled = it
+                                    vm.settings.setBubblesFor(conversationId, it)
+                                },
+                            )
+                        }
+                    )
+                }
                 // Blocking one member would block the whole thread, so a group has
-                // nothing here to block.
-                if (!isGroup) {
+                // nothing here to block. Saved Messages is local-only.
+                if (!isGroup && !isSavedMessages) {
                     DetailCardRow(
                         icon = Icons.Rounded.Block,
                         title = stringResource(R.string.contact_block_report),
@@ -528,10 +541,11 @@ onBack: () -> Unit,
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            if (!isSavedMessages) {
+                Spacer(Modifier.height(12.dp))
 
-            // The participant count and the participant list are one block too.
-            GroupedRowList(Modifier.padding(horizontal = SettingsLayout.SCREEN_PADDING)) {
+                // The participant count and the participant list are one block too.
+                GroupedRowList(Modifier.padding(horizontal = SettingsLayout.SCREEN_PADDING)) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -619,9 +633,25 @@ onBack: () -> Unit,
 }
                     }
                 }
+            }
 
             Spacer(Modifier.height(32.dp))
         }
+    }
+
+    if (showStyleDialog) {
+        ChatStyleDialog(
+            initialStyle = chatStyle,
+            onApply = { updated ->
+                vm.settings.setChatStyle(conversationId, updated)
+                showStyleDialog = false
+            },
+            onReset = {
+                vm.settings.clearChatStyle(conversationId)
+                showStyleDialog = false
+            },
+            onDismiss = { showStyleDialog = false }
+        )
     }
 
     if (showBlockDialog) {
