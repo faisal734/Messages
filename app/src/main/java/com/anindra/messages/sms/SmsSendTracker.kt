@@ -146,9 +146,11 @@ object SmsSendTracker {
             if (token != 0L && token != storedToken) return Outcome.STALE
             if (sp.getBoolean(failKey(messageId), false)) return Outcome.ALREADY_FAILED
             if (!ok) {
+                // Missing or failed carrier delivery reports only mean delivery confirmation
+                // did not arrive; the SMS itself was already transmitted by the radio.
                 sp.edit()
-                    .putBoolean(failKey(messageId), true)
-                    .putInt(dremKey(messageId), 0)
+                    .remove(dremKey(messageId))
+                    .remove(failKey(messageId))
                     .remove(startKey(messageId))
                     .apply()
                 return Outcome.FAILED
@@ -242,7 +244,16 @@ object SmsSendTracker {
         val stale = repo.sendingMessagesOlderThan(now - maxAgeMs)
         if (stale.isEmpty()) return
         for (msg in stale) {
-            val startedAt = synchronized(lock) { prefs(context).getLong(startKey(msg.id), msg.timestamp) }
+            val sp = prefs(context)
+            val hasTrackedStart = synchronized(lock) { sp.contains(startKey(msg.id)) }
+            if (!shouldExpireUntrackedRow(msg.sysId, hasTrackedStart)) {
+                // Imported/historical system messages without active send-tracker state
+                // were misclassified as 'sending'; heal them quietly instead of failing.
+                clearFailureReason(context, msg.id)
+                repo.markMessageStatusSuspend(msg.id, "sent")
+                continue
+            }
+            val startedAt = synchronized(lock) { sp.getLong(startKey(msg.id), msg.timestamp) }
             if (now - startedAt < maxAgeMs) continue
             recordFailureReason(context, msg.id, SendFailureReason.TIMEOUT)
             repo.markMessageStatusSuspend(msg.id, "failed")
@@ -254,6 +265,10 @@ object SmsSendTracker {
             }
         }
     }
+
+    /** Pure JVM decision helper: only fail-expire untracked rows when locally authored (sysId <= 0). */
+    fun shouldExpireUntrackedRow(sysId: Long, hasTrackedStart: Boolean): Boolean =
+        hasTrackedStart || sysId <= 0L
 
     /** Pure JVM decision helper for unit tests. */
     fun evaluatePart(remaining: Int, alreadyFailed: Boolean, ok: Boolean): Pair<Outcome, Int> {

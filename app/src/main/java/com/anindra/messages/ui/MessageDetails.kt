@@ -61,10 +61,12 @@ object MessageDetails {
      */
     fun statusFromProvider(type: Int, providerStatus: Int): String = when {
         type == 1 -> "received"
-        type == 5 || providerStatus == 64 -> "failed"
-        type == 4 || type == 6 || providerStatus == 32 -> "sending"
+        type == 5 -> "failed"
+        type == 4 || type == 6 -> "sending"
+        type == 2 -> if (providerStatus == 0) "delivered" else "sent"
         providerStatus == 0 -> "delivered"
-        type == 2 -> "sent"
+        providerStatus == 64 -> "failed"
+        providerStatus == 32 -> "sending"
         else -> "sending"
     }
 

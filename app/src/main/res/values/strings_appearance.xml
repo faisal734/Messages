@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">Pastel</string>
     <string name="appearance_icon_mono">Mono</string>
+
+    <string name="appearance_palette_title">Color palette</string>
+    <string name="palette_blue">Sapphire</string>
+    <string name="palette_emerald">Emerald</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_coral">Coral</string>
+    <string name="palette_rose">Rose</string>
+    <string name="palette_teal">Teal</string>
+    <string name="palette_amber">Amber</string>
 </resources>

@@ -23,16 +23,18 @@ class DeliveryIndicatorAndDefaultsTest {
         // MESSAGE_TYPE_INBOX = 1
         assertEquals("received", MessageDetails.statusFromProvider(type = 1, providerStatus = -1))
         assertEquals("received", MessageDetails.statusFromProvider(type = 1, providerStatus = 0))
-        // MESSAGE_TYPE_FAILED = 5 or STATUS_FAILED = 64
+        // MESSAGE_TYPE_FAILED = 5 -> always "failed"; MESSAGE_TYPE_SENT = 2 stays "sent"
+        // even if providerStatus carries STATUS_FAILED (64) or STATUS_PENDING (32) from an
+        // unconfirmed/unsupported delivery report.
         assertEquals("failed", MessageDetails.statusFromProvider(type = 5, providerStatus = -1))
-        assertEquals("failed", MessageDetails.statusFromProvider(type = 2, providerStatus = 64))
+        assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = 64))
         // STATUS_COMPLETE = 0
         assertEquals("delivered", MessageDetails.statusFromProvider(type = 2, providerStatus = 0))
         // MESSAGE_TYPE_OUTBOX = 4 and MESSAGE_TYPE_QUEUED = 6
         assertEquals("sending", MessageDetails.statusFromProvider(type = 4, providerStatus = -1))
         assertEquals("sending", MessageDetails.statusFromProvider(type = 6, providerStatus = -1))
-        // STATUS_PENDING = 32
-        assertEquals("sending", MessageDetails.statusFromProvider(type = 2, providerStatus = 32))
+        // STATUS_PENDING = 32 on MESSAGE_TYPE_SENT = 2 stays "sent"
+        assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = 32))
         // STATUS_NONE = -1 on MESSAGE_TYPE_SENT = 2
         assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = -1))
         // Unknown provider types must never guess "sent"

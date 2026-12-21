@@ -18,9 +18,11 @@ import com.anindra.messages.data.WallpaperConfig
 import com.anindra.messages.data.WallpaperPattern
 import com.anindra.messages.ui.AppearanceCustomizationDialog
 import com.anindra.messages.ui.AppearanceToggleRow
+import com.anindra.messages.ui.PaletteSwatchChip
 import com.anindra.messages.ui.PreviewBadge
 import com.anindra.messages.ui.SectionLabel
 import com.anindra.messages.ui.WallpaperLayer
+import com.anindra.messages.ui.theme.AppColorPalette
 import com.anindra.messages.ui.theme.MessagesTheme
 
 @PreviewLightDark
@@ -69,6 +71,15 @@ private fun AppearanceHelpersPreview() {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 UnreadBadgeStyle.entries.forEach { style ->
                     PreviewBadge(count = 3, style = style)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppColorPalette.entries.take(3).forEach { palette ->
+                    PaletteSwatchChip(
+                        palette = palette,
+                        selected = palette == AppColorPalette.DEFAULT,
+                        onClick = {}
+                    )
                 }
             }
         }

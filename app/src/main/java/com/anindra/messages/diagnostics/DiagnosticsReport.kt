@@ -34,6 +34,7 @@ import com.anindra.messages.ui.BackToTop
 import com.anindra.messages.ui.DateStyle
 import com.anindra.messages.ui.formatDate
 import com.anindra.messages.ui.theme.A11yOptions
+import com.anindra.messages.ui.theme.AppColorPalette
 import com.anindra.messages.ui.theme.schemeFor
 import com.anindra.messages.ui.theme.startChatContainer
 import com.anindra.messages.ui.theme.startChatContent
@@ -759,28 +760,32 @@ object DiagnosticsReport {
                 // dynamic build reports the colour it actually paints.
                 com.anindra.messages.ui.theme.dynamicSchemeOrNull(
                     context, settings.themeMode, themeIsDark(settings.themeMode, systemIsDark())
-                )
+                ),
+                AppColorPalette.fromKey(settings.appColorPalette)
             ),
             resolvedStartChat = resolvedStartChatHex(
                 settings.themeMode,
                 systemIsDark(),
                 com.anindra.messages.ui.theme.dynamicSchemeOrNull(
                     context, settings.themeMode, themeIsDark(settings.themeMode, systemIsDark())
-                )
+                ),
+                AppColorPalette.fromKey(settings.appColorPalette)
             ),
             resolvedStartChatPage = resolvedStartChatPageHex(
                 settings.themeMode,
                 systemIsDark(),
                 com.anindra.messages.ui.theme.dynamicSchemeOrNull(
                     context, settings.themeMode, themeIsDark(settings.themeMode, systemIsDark())
-                )
+                ),
+                AppColorPalette.fromKey(settings.appColorPalette)
             ),
             resolvedAvatarInk = resolvedAvatarInkHex(
                 settings.themeMode,
                 systemIsDark(),
                 com.anindra.messages.ui.theme.dynamicSchemeOrNull(
                     context, settings.themeMode, themeIsDark(settings.themeMode, systemIsDark())
-                )
+                ),
+                AppColorPalette.fromKey(settings.appColorPalette)
             ),
             backToTopEntry = BackToTop.ENTRY_DESCRIPTION,
             notificationsEnabled = settings.notificationsEnabled,
@@ -839,8 +844,9 @@ internal fun phoneCountForSdk(sdkInt: Int, activeModemCount: Int?, maxSubscripti
 internal fun resolvedBackgroundHex(
     mode: String,
     systemIsDark: Boolean,
-    dynamic: androidx.compose.material3.ColorScheme? = null
-): String = resolvedRoleHex(mode, systemIsDark, dynamic) { it.background }
+    dynamic: androidx.compose.material3.ColorScheme? = null,
+    palette: AppColorPalette = AppColorPalette.DEFAULT
+): String = resolvedRoleHex(mode, systemIsDark, dynamic, palette) { it.background }
 
 /**
  * The page the start-chat flow (New conversation, New group, Name this group)
@@ -851,18 +857,20 @@ internal fun resolvedBackgroundHex(
 internal fun resolvedStartChatPageHex(
     mode: String,
     systemIsDark: Boolean,
-    dynamic: androidx.compose.material3.ColorScheme? = null
-): String = resolvedRoleHex(mode, systemIsDark, dynamic) { it.startChatPage }
+    dynamic: androidx.compose.material3.ColorScheme? = null,
+    palette: AppColorPalette = AppColorPalette.DEFAULT
+): String = resolvedRoleHex(mode, systemIsDark, dynamic, palette) { it.startChatPage }
 
 /** One scheme role as #RRGGBB, so the report cannot format colours two ways. */
 private fun resolvedRoleHex(
     mode: String,
     systemIsDark: Boolean,
     dynamic: androidx.compose.material3.ColorScheme?,
+    palette: AppColorPalette,
     role: (androidx.compose.material3.ColorScheme) -> androidx.compose.ui.graphics.Color
 ): String {
     val color = role(
-        schemeFor(mode, A11yOptions.DISABLED, themeIsDark(mode, systemIsDark), dynamic)
+        schemeFor(mode, A11yOptions.DISABLED, themeIsDark(mode, systemIsDark), dynamic, palette)
     )
     // Compose's Color channels are Floats in 0..1, not the packed ARGB Int, so
     // each has to be scaled and rounded before it can be formatted as hex.
@@ -880,10 +888,11 @@ private fun resolvedRoleHex(
 internal fun resolvedStartChatHex(
     mode: String,
     systemIsDark: Boolean,
-    dynamic: androidx.compose.material3.ColorScheme? = null
+    dynamic: androidx.compose.material3.ColorScheme? = null,
+    palette: AppColorPalette = AppColorPalette.DEFAULT
 ): String {
     val scheme = schemeFor(
-        mode, A11yOptions.DISABLED, themeIsDark(mode, systemIsDark), dynamic
+        mode, A11yOptions.DISABLED, themeIsDark(mode, systemIsDark), dynamic, palette
     )
     fun channel(v: Float) = (v * 255f + 0.5f).toInt().coerceIn(0, 255)
     fun hex(c: androidx.compose.ui.graphics.Color) =
@@ -900,10 +909,11 @@ internal fun resolvedStartChatHex(
 internal fun resolvedAvatarInkHex(
     mode: String,
     systemIsDark: Boolean,
-    dynamic: androidx.compose.material3.ColorScheme? = null
+    dynamic: androidx.compose.material3.ColorScheme? = null,
+    palette: AppColorPalette = AppColorPalette.DEFAULT
 ): String {
     val scheme = schemeFor(
-        mode, A11yOptions.DISABLED, themeIsDark(mode, systemIsDark), dynamic
+        mode, A11yOptions.DISABLED, themeIsDark(mode, systemIsDark), dynamic, palette
     )
     val ink = com.anindra.messages.ui.avatarGlyphInk(scheme)
     fun channel(v: Float) = (v * 255f + 0.5f).toInt().coerceIn(0, 255)

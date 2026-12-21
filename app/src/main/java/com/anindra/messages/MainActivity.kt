@@ -389,6 +389,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _fontState = androidx.compose.runtime.mutableStateOf(settings.fontFamily)
 
+    var colorPalette: String
+        get() = _colorPaletteState.value
+        set(value) { settings.appColorPalette = value; _colorPaletteState.value = value }
+
+    private val _colorPaletteState = androidx.compose.runtime.mutableStateOf(settings.appColorPalette)
+
     // Observable accessibility-mode state; AccessibilityScreen updates it.
     val a11y: A11yOptions get() = _a11yState.value
 
@@ -2010,6 +2016,7 @@ open class MainActivity : FragmentActivity() {
             mode = vm.themeMode,
             font = vm.fontFamily,
             a11y = vm.a11y,
+            colorPalette = vm.colorPalette,
         ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
@@ -2068,6 +2075,7 @@ open class MainActivity : FragmentActivity() {
             mode = vm.themeMode,
             font = vm.fontFamily,
             a11y = vm.a11y,
+            colorPalette = vm.colorPalette,
         ) {
                 val appSettingsRev by vm.settings.revision.collectAsState()
                 val avatarShape = remember(appSettingsRev) { vm.settings.avatarShape }
@@ -2568,6 +2576,10 @@ open class MainActivity : FragmentActivity() {
                                             navRoute = "starred"
                                         },
                                         onOpenAbout = { navRoute = "about" },
+                                        onSearchNavigate = { route, row ->
+                                            settingsJumpTarget = row
+                                            navRoute = route
+                                        },
                                         scrollState = settingsScroll
                                     )
                                     "starred" -> com.anindra.messages.ui.StarredMessagesScreen(

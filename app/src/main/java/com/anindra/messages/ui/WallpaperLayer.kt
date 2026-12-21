@@ -9,9 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -22,7 +26,7 @@ import java.io.File
 /**
  * Theme-adaptive background layer for conversations supporting either a local
  * Photo Picker wallpaper (with dim scrim and optional blur on API 31+) or a
- * subtle Material 3 geometric pattern drawn directly on Canvas.
+ * subtle Material 3 geometric pattern drawn over an atmospheric ambient wash.
  */
 @Composable
 fun WallpaperLayer(
@@ -30,7 +34,40 @@ fun WallpaperLayer(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
-    Box(modifier = modifier.fillMaxSize().background(cs.background)) {
+    val isAmoled = cs.background == Color.Black
+    val isLight = cs.background.luminance() > 0.5f
+    val baseBg = if (isLight && config.imagePath.isBlank()) cs.surfaceContainerLow else cs.background
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(baseBg)
+            .drawBehind {
+                if (!isAmoled && config.imagePath.isBlank()) {
+                    val primaryBloomAlpha = if (isLight) 0.55f else 0.22f
+                    val tertiaryBloomAlpha = if (isLight) 0.42f else 0.16f
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                cs.primaryContainer.copy(alpha = primaryBloomAlpha),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.88f, size.height * 0.14f),
+                            radius = size.maxDimension * 0.78f
+                        )
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                cs.tertiaryContainer.copy(alpha = tertiaryBloomAlpha),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.12f, size.height * 0.82f),
+                            radius = size.maxDimension * 0.72f
+                        )
+                    )
+                }
+            }
+    ) {
         val file = config.imagePath.takeIf { it.isNotBlank() }?.let { File(it) }
         if (file != null && file.exists()) {
             val blurMod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && config.blurDp > 0) {
@@ -49,8 +86,8 @@ fun WallpaperLayer(
                 Box(modifier = Modifier.fillMaxSize().background(cs.background.copy(alpha = alpha)))
             }
         } else if (config.pattern != WallpaperPattern.NONE) {
-            val strokeColor = cs.primary.copy(alpha = 0.08f)
-            val dotColor = cs.onSurface.copy(alpha = 0.07f)
+            val strokeColor = cs.primary.copy(alpha = if (isLight) 0.105f else 0.085f)
+            val dotColor = cs.primary.copy(alpha = if (isLight) 0.11f else 0.08f)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 when (config.pattern) {
                     WallpaperPattern.DOTS -> {

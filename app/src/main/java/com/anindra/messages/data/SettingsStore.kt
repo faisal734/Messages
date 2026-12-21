@@ -97,6 +97,7 @@ class SettingsStore(context: Context) {
         const val KEY_QUICK_TEMPLATES = "quick_templates"
         const val KEY_LAST_SYNC_COMPLETED_AT = "last_sync_completed_at"
         const val KEY_SMS_STATUS_BACKFILL_DONE = "sms_status_backfill_done"
+        const val KEY_SMS_STATUS_STALE_REPAIR_DONE = "sms_status_stale_repair_done"
         const val KEY_LAST_SMS_SYNC_DATE = "last_sms_sync_date"
         const val KEY_REACTION_CLEANUP_DONE = "reaction_cleanup_done"
         const val KEY_NOTIFICATION_DISPLAY_MODE = "notification_display_mode"
@@ -153,6 +154,7 @@ class SettingsStore(context: Context) {
         const val KEY_FROSTED_BARS = "frosted_bars"
         const val KEY_FLOATING_DATE_PILL = "floating_date_pill"
         const val KEY_APP_ICON_STYLE = "app_icon_style"
+        const val KEY_APP_COLOR_PALETTE = "app_color_palette"
         const val KEY_NUMERAL_STYLE = "numeral_style"
         const val NUMERAL_ENGLISH = "english"
         const val NUMERAL_ARABIC = "arabic"
@@ -263,6 +265,10 @@ class SettingsStore(context: Context) {
     var smsStatusBackfillDone: Boolean
         get() = prefs.getBoolean(KEY_SMS_STATUS_BACKFILL_DONE, false)
         set(v) { prefs.edit().putBoolean(KEY_SMS_STATUS_BACKFILL_DONE, v).apply() }
+
+    var staleFailedRepairDone: Boolean
+        get() = prefs.getBoolean(KEY_SMS_STATUS_STALE_REPAIR_DONE, false)
+        set(v) { prefs.edit().putBoolean(KEY_SMS_STATUS_STALE_REPAIR_DONE, v).apply() }
 
     var lastSmsSyncDate: Long
         get() = prefs.getLong(KEY_LAST_SMS_SYNC_DATE, 0L)
@@ -424,7 +430,7 @@ class SettingsStore(context: Context) {
      * sync either way.
      */
     var useNewUi: Boolean
-        get() = true
+        get() = prefs.getBoolean(KEY_USE_NEW_UI, true)
         set(_) { prefs.edit().putBoolean(KEY_USE_NEW_UI, true).apply(); _revision.value++ }
 
     /** Legacy chat surfaces still gate on this. */
@@ -750,11 +756,11 @@ class SettingsStore(context: Context) {
         set(v) { prefs.edit().putString(KEY_UNREAD_BADGE_STYLE, v.key).apply(); _revision.value++ }
 
     var gradientBubblesEnabled: Boolean
-        get() = prefs.getBoolean(KEY_GRADIENT_BUBBLES, false)
+        get() = prefs.getBoolean(KEY_GRADIENT_BUBBLES, true)
         set(v) { prefs.edit().putBoolean(KEY_GRADIENT_BUBBLES, v).apply(); _revision.value++ }
 
     var frostedBarsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_FROSTED_BARS, false)
+        get() = prefs.getBoolean(KEY_FROSTED_BARS, true)
         set(v) { prefs.edit().putBoolean(KEY_FROSTED_BARS, v).apply(); _revision.value++ }
 
     var floatingDatePillEnabled: Boolean
@@ -764,6 +770,10 @@ class SettingsStore(context: Context) {
     var appIconStyle: AppIconStyle
         get() = AppIconStyle.fromKey(prefs.getString(KEY_APP_ICON_STYLE, AppIconStyle.DEFAULT.key))
         set(v) { prefs.edit().putString(KEY_APP_ICON_STYLE, v.key).apply(); _revision.value++ }
+
+    var appColorPalette: String
+        get() = prefs.getString(KEY_APP_COLOR_PALETTE, "blue") ?: "blue"
+        set(v) { prefs.edit().putString(KEY_APP_COLOR_PALETTE, v).apply(); _revision.value++ }
 
     var globalWallpaper: WallpaperConfig
         get() = WallpaperConfig(
@@ -880,11 +890,17 @@ class SettingsStore(context: Context) {
     }
 
     fun toggleConversationInCustomCategory(categoryId: String, conversationId: Long) {
+        toggleConversationsInCustomCategory(categoryId, setOf(conversationId))
+    }
+
+    fun toggleConversationsInCustomCategory(categoryId: String, conversationIds: Set<Long>) {
+        if (conversationIds.isEmpty()) return
         val updated = customCategories.map { cat ->
             if (cat.id != categoryId) cat
             else {
-                val nextIds = if (conversationId in cat.convoIds) cat.convoIds - conversationId
-                else cat.convoIds + conversationId
+                val allPresent = conversationIds.all { it in cat.convoIds }
+                val nextIds = if (allPresent) cat.convoIds - conversationIds
+                else cat.convoIds + conversationIds
                 cat.copy(convoIds = nextIds)
             }
         }

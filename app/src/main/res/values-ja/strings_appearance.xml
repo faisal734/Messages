@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">パステル</string>
     <string name="appearance_icon_mono">モノクロ</string>
+
+    <string name="appearance_palette_title">カラーパレット</string>
+    <string name="palette_blue">サファイア</string>
+    <string name="palette_emerald">エメラルド</string>
+    <string name="palette_violet">バイオレット</string>
+    <string name="palette_coral">コーラル</string>
+    <string name="palette_rose">ローズ</string>
+    <string name="palette_teal">ティール</string>
+    <string name="palette_amber">アンバー</string>
 </resources>

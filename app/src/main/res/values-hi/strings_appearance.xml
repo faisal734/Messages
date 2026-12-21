@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">पेस्टल</string>
     <string name="appearance_icon_mono">मोनो</string>
+
+    <string name="appearance_palette_title">रंग पैलेट</string>
+    <string name="palette_blue">नीलम</string>
+    <string name="palette_emerald">पन्ना</string>
+    <string name="palette_violet">बैंगनी</string>
+    <string name="palette_coral">मूंगा</string>
+    <string name="palette_rose">गुलाबी</string>
+    <string name="palette_teal">टील</string>
+    <string name="palette_amber">अंबर</string>
 </resources>

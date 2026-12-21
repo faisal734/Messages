@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">柔和</string>
     <string name="appearance_icon_mono">单色</string>
+
+    <string name="appearance_palette_title">调色板</string>
+    <string name="palette_blue">蓝宝石</string>
+    <string name="palette_emerald">祖母绿</string>
+    <string name="palette_violet">紫罗兰</string>
+    <string name="palette_coral">珊瑚红</string>
+    <string name="palette_rose">玫瑰粉</string>
+    <string name="palette_teal">水鸭青</string>
+    <string name="palette_amber">琥珀黄</string>
 </resources>

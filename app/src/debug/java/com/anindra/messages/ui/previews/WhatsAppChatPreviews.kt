@@ -27,10 +27,13 @@ import com.anindra.messages.ui.MuteConversationDialog
 import com.anindra.messages.ui.PreferredSimDialog
 import com.anindra.messages.ui.QuickTemplatesSheet
 import com.anindra.messages.ui.RowPosition
+import com.anindra.messages.ui.SettingsAppearanceHeroCard
 import com.anindra.messages.ui.SettingsGroup
+import com.anindra.messages.ui.SettingsQuickSearchBar
 import com.anindra.messages.ui.SettingsRow
 import com.anindra.messages.ui.SettingsSectionHeader
 import com.anindra.messages.ui.WhatsAppWallpaperBackground
+import com.anindra.messages.data.SettingsStore
 import com.anindra.messages.ui.theme.MessagesTheme
 import com.anindra.messages.ui.theme.waCheckMuted
 
@@ -184,6 +187,18 @@ fun QuickTemplatesSheetPreview() {
 fun SettingsSectionHeaderPreview() {
     MessagesTheme {
         Column(Modifier.padding(12.dp)) {
+            SettingsQuickSearchBar(
+                query = "",
+                onQueryChange = {},
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            SettingsAppearanceHeroCard(
+                themeLabel = "System default",
+                fontKey = SettingsStore.FONT_CAIRO,
+                fontLabel = "Cairo",
+                onClick = {},
+                modifier = Modifier.padding(bottom = 14.dp)
+            )
             SettingsSectionHeader("Appearance & display")
             SettingsGroup {
                 SettingsRow(
@@ -205,4 +220,26 @@ fun SettingsSectionHeaderPreview() {
         }
     }
 }
+
+@PreviewLightDark
+@Composable
+fun ExpandableMessageDetailsFailedArabicPreview() {
+    MessagesTheme {
+        ExpandableMessageDetailsCard(
+            msg = Message(
+                id = 2L,
+                conversationId = 1L,
+                body = "مرحباً بكم في التطبيق",
+                timestamp = 1_700_000_000_000L,
+                sentAt = 1_700_000_000_000L,
+                deliveredAt = 0L,
+                isMe = true,
+                status = "failed"
+            ),
+            visible = true,
+            deliveryReports = true
+        )
+    }
+}
+
 

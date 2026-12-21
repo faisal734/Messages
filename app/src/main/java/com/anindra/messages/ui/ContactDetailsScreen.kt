@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -208,7 +209,9 @@ onBack: () -> Unit,
     }
     var showNotifStyleDialog by remember { mutableStateOf(false) }
     var showAutoDeleteDialog by remember { mutableStateOf(false) }
+    var showAssignCategoryDialog by remember { mutableStateOf(false) }
     var lockingPromptActive by remember { mutableStateOf(false) }
+    val customCategories = remember(bubbleRevision) { vm.settings.customCategories }
     val appNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayMode }
     val convoNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayModeFor(conversationId) }
     val autoDeleteConfig = remember(bubbleRevision, conversationId) { vm.settings.chatAutoDeleteFor(conversationId) }
@@ -549,6 +552,20 @@ onBack: () -> Unit,
                     drillIn = true,
                     onClick = { showStarredSheet = true }
                 )
+                if (!isSavedMessages) {
+                    val assignedNames = remember(customCategories, conversationId) {
+                        customCategories.filter { conversationId in it.convoIds }.joinToString(", ") { it.name }
+                    }
+                    DetailCardRow(
+                        icon = Icons.Rounded.Label,
+                        iconColor = if (assignedNames.isNotEmpty()) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        title = stringResource(R.string.custom_cat_assign_title),
+                        subtitle = assignedNames.ifBlank { null },
+                        drillIn = true,
+                        onClick = { showAssignCategoryDialog = true }
+                    )
+                }
                 DetailCardRow(
                     icon = Icons.Rounded.Lock,
                     title = stringResource(R.string.chat_lock_title),
@@ -853,6 +870,16 @@ onBack: () -> Unit,
                 ).show()
             },
             onDismiss = { showAutoDeleteDialog = false }
+        )
+    }
+
+    if (showAssignCategoryDialog) {
+        AssignCustomCategoryDialog(
+            conversationId = conversationId,
+            categories = customCategories,
+            onToggle = { catId -> vm.settings.toggleConversationInCustomCategory(catId, conversationId) },
+            onCreateCategory = { created -> vm.settings.saveCustomCategory(created) },
+            onDismiss = { showAssignCategoryDialog = false }
         )
     }
 

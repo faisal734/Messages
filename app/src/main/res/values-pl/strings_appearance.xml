@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">Pastelowa</string>
     <string name="appearance_icon_mono">Mono</string>
+
+    <string name="appearance_palette_title">Paleta kolorów</string>
+    <string name="palette_blue">Szafir</string>
+    <string name="palette_emerald">Szmaragd</string>
+    <string name="palette_violet">Fiolet</string>
+    <string name="palette_coral">Koral</string>
+    <string name="palette_rose">Róż</string>
+    <string name="palette_teal">Morski</string>
+    <string name="palette_amber">Bursztyn</string>
 </resources>

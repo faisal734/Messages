@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">Пастель</string>
     <string name="appearance_icon_mono">Моно</string>
+
+    <string name="appearance_palette_title">Цветовая палитра</string>
+    <string name="palette_blue">Сапфир</string>
+    <string name="palette_emerald">Изумруд</string>
+    <string name="palette_violet">Фиолетовый</string>
+    <string name="palette_coral">Коралл</string>
+    <string name="palette_rose">Розовый</string>
+    <string name="palette_teal">Бирюзовый</string>
+    <string name="palette_amber">Янтарь</string>
 </resources>

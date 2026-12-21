@@ -27,6 +27,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.selectable
@@ -48,6 +49,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
@@ -145,10 +147,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.layout.layout
@@ -346,7 +351,7 @@ fun ConversationsScreen(
     val settingsRevision by vm.settings.revision.collectAsState()
     val customCategories = remember(settingsRevision) { vm.settings.customCategories }
     var showAdvancedSearch by remember { mutableStateOf(false) }
-    var assignCategoryConvoId by remember { mutableStateOf<Long?>(null) }
+    var assignCategoryConvoIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val leftSwipe = vm.settings.swipeLeftAction != SwipeAction.OFF
     val rightSwipe = vm.settings.swipeRightAction != SwipeAction.OFF
     val rowSettings = remember(settingsRevision) {
@@ -657,7 +662,30 @@ fun ConversationsScreen(
             }
         }
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().nestedScroll(pullToReveal)) {
+        val cs = MaterialTheme.colorScheme
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .nestedScroll(pullToReveal)
+                .drawBehind {
+                    val isAmoled = cs.background == Color.Black
+                    val isLight = cs.background.luminance() > 0.5f
+                    if (!isAmoled) {
+                        val headerAlpha = if (isLight) 0.38f else 0.16f
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    cs.primaryContainer.copy(alpha = headerAlpha),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.85f, 0f),
+                                radius = size.width * 0.80f
+                            )
+                        )
+                    }
+                }
+        ) {
 
             if (selectionActive) {
                 ConversationSelectionBar(
@@ -668,7 +696,8 @@ fun ConversationsScreen(
                     onArchive = { archiveSelection() },
                     onSelectAll = {
                         selectedIds = ConversationSelection.selectAll(displayed.map { it.id })
-                    }
+                    },
+                    onAssignCategory = { assignCategoryConvoIds = selectedIds }
                 )
             } else {
             Row(
@@ -683,6 +712,7 @@ fun ConversationsScreen(
                         shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         tonalElevation = 2.dp,
+                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
@@ -900,7 +930,7 @@ fun ConversationsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 2.dp)
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
                                 .testTag("custom_categories_row")
                         ) {
                             items(customCategories, key = { it.id }) { cat ->
@@ -919,6 +949,7 @@ fun ConversationsScreen(
                                     },
                                     icon = customCategoryIcon(cat.iconKey),
                                     unreadCount = unread,
+                                    fillWidth = false,
                                     modifier = Modifier.testTag("custom_tab_${cat.id}")
                                 )
                             }
@@ -1249,15 +1280,13 @@ fun ConversationsScreen(
                             }
                         }
                     }
-                    if (customCategories.isNotEmpty()) {
-                        SheetActionRow(
-                            Icons.Rounded.Label,
-                            stringResource(R.string.custom_cat_assign_title),
-                            MaterialTheme.colorScheme.primary
-                        ) {
-                            assignCategoryConvoId = sheetConvo.id
-                            sheetConvoId = -1L
-                        }
+                    SheetActionRow(
+                        Icons.Rounded.Label,
+                        stringResource(R.string.custom_cat_assign_title),
+                        MaterialTheme.colorScheme.primary
+                    ) {
+                        assignCategoryConvoIds = setOf(sheetConvo.id)
+                        sheetConvoId = -1L
                     }
                     SheetActionRow(
                         Icons.Rounded.SelectAll,
@@ -1291,12 +1320,13 @@ fun ConversationsScreen(
         )
     }
 
-    assignCategoryConvoId?.let { targetId ->
+    if (assignCategoryConvoIds.isNotEmpty()) {
         AssignCustomCategoryDialog(
-            conversationId = targetId,
+            conversationIds = assignCategoryConvoIds,
             categories = customCategories,
-            onToggle = { catId -> vm.settings.toggleConversationInCustomCategory(catId, targetId) },
-            onDismiss = { assignCategoryConvoId = null }
+            onToggle = { catId -> vm.settings.toggleConversationsInCustomCategory(catId, assignCategoryConvoIds) },
+            onCreateCategory = { created -> vm.settings.saveCustomCategory(created) },
+            onDismiss = { assignCategoryConvoIds = emptySet() }
         )
     }
 
@@ -1718,20 +1748,35 @@ internal fun ConversationRow(
         if (selectionMode && selected) context.getString(R.string.contact_selected) else null
     )
     Box(modifier = modifier.fillMaxWidth()) {
+        val cs = MaterialTheme.colorScheme
+        val isLight = cs.background.luminance() > 0.5f
         val isSelectedRow = selected && selectionMode
         val isPinnedRow = convo.pinned && settings.pinnedEnabled
+        val hasUnread = convo.unreadCount > 0
         val pinnedTint = when {
-            isSelectedRow -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
-            isPinnedRow -> MaterialTheme.colorScheme.surfaceContainerLow
-            else -> MaterialTheme.colorScheme.background
+            isSelectedRow -> cs.secondaryContainer.copy(alpha = 0.72f)
+            isPinnedRow -> cs.surfaceContainerLow
+            isLight && hasUnread -> cs.surfaceContainerLowest
+            else -> cs.background
         }
-        val rowShape = if (isSelectedRow || isPinnedRow) RoundedCornerShape(16.dp) else RoundedCornerShape(0.dp)
-        val outerInset = if (isSelectedRow || isPinnedRow) 8.dp else 0.dp
+        val rowBorder = when {
+            isSelectedRow -> BorderStroke(1.dp, cs.primary.copy(alpha = 0.45f))
+            isPinnedRow && isLight -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.40f))
+            hasUnread && isLight -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.32f))
+            else -> null
+        }
+        val rowShape = if (isSelectedRow || isPinnedRow || (hasUnread && isLight)) RoundedCornerShape(16.dp) else RoundedCornerShape(0.dp)
+        val outerInset = if (isSelectedRow || isPinnedRow || (hasUnread && isLight)) 8.dp else 0.dp
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = outerInset, vertical = if (isSelectedRow || isPinnedRow) 2.dp else 0.dp)
+                .padding(horizontal = outerInset, vertical = if (isSelectedRow || isPinnedRow || (hasUnread && isLight)) 2.dp else 0.dp)
+                .then(
+                    if (rowBorder != null) {
+                        Modifier.border(rowBorder, rowShape)
+                    } else Modifier
+                )
                 .clip(rowShape)
                 .clearAndSetSemantics {
                     contentDescription = a11yLabel
@@ -1945,6 +1990,11 @@ internal fun StartChatFab(
             )
             .onSizeChanged { if (naturalWidthPx <= 0) naturalWidthPx = it.width }
             .shadow(elevation = 4.dp, shape = RoundedCornerShape(18.dp), clip = false)
+            .then(
+                if (cs.background.luminance() > 0.5f) {
+                    Modifier.border(BorderStroke(0.75.dp, cs.primary.copy(alpha = 0.22f)), RoundedCornerShape(18.dp))
+                } else Modifier
+            )
             .clip(RoundedCornerShape(18.dp))
             .background(cs.startChatContainer)
             .clickable(onClick = onClick)
@@ -2156,7 +2206,8 @@ internal fun InboxCategoryChip(
     unreadCount: Int = 0,
     modifier: Modifier = Modifier,
     drawContainer: Boolean = true,
-    bounceIcon: Boolean = false
+    bounceIcon: Boolean = false,
+    fillWidth: Boolean = true
 ) {
     val cs = MaterialTheme.colorScheme
     val reduceMotion = LocalReduceMotion.current
@@ -2213,21 +2264,28 @@ internal fun InboxCategoryChip(
             ),
         contentAlignment = Alignment.Center
     ) {
+        val widthMod = if (fillWidth) Modifier.fillMaxWidth() else Modifier.wrapContentWidth()
         val pillModifier = if (drawContainer) {
-            Modifier
-                .fillMaxWidth()
+            widthMod
                 .height(36.dp)
                 .clip(CircleShape)
                 .background(if (selected) cs.primary else cs.surfaceContainerLow)
+                .then(
+                    if (!fillWidth) {
+                        Modifier.border(
+                            width = 1.dp,
+                            color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.45f),
+                            shape = CircleShape
+                        )
+                    } else Modifier
+                )
         } else {
-            Modifier
-                .fillMaxWidth()
-                .height(36.dp)
+            widthMod.height(36.dp)
         }
         Row(
-            modifier = pillModifier.padding(horizontal = 6.dp),
+            modifier = pillModifier.padding(horizontal = if (fillWidth) 6.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
         ) {
             if (icon != null) {
                 Icon(
@@ -2250,7 +2308,7 @@ internal fun InboxCategoryChip(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = if (fillWidth) Modifier.weight(1f, fill = false) else Modifier
             )
             AnimatedVisibility(
                 visible = unreadCount > 0,

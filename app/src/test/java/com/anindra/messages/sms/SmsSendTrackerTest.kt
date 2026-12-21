@@ -81,4 +81,12 @@ class SmsSendTrackerTest {
             assertEquals(reason, SendFailureReason.fromKey(reason.key))
         }
     }
+
+    @Test
+    fun untrackedHistoricalSystemRowsAreNeverExpiredAsFailed() {
+        assertFalse(SmsSendTracker.shouldExpireUntrackedRow(sysId = 123L, hasTrackedStart = false))
+        assertTrue(SmsSendTracker.shouldExpireUntrackedRow(sysId = 123L, hasTrackedStart = true))
+        assertTrue(SmsSendTracker.shouldExpireUntrackedRow(sysId = 0L, hasTrackedStart = false))
+        assertTrue(SmsSendTracker.shouldExpireUntrackedRow(sysId = -1L, hasTrackedStart = true))
+    }
 }

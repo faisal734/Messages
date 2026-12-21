@@ -263,41 +263,37 @@ val ColorScheme.chatBar: Color
     get() = if (background.luminance() < 0.5f) surfaceContainerLow else background
 val ColorScheme.inputPill: Color get() = surfaceContainerHigh           // text field pill
 
-// WhatsApp-inspired chat surface and bubble tokens (adapts across Light, Dark, AMOLED).
+// Palette-harmonized chat surface and bubble tokens (adapts across Light, Dark, AMOLED, and AppColorPalette).
 val ColorScheme.waWallpaper: Color
     get() = when {
         background == Color(0xFF000000) -> Color(0xFF000000)
-        background.luminance() < 0.5f -> Color(0xFF0B141A)
-        else -> Color(0xFFEFEAE2)
+        background.luminance() < 0.5f -> surfaceContainerLowest
+        else -> surfaceContainerLow
     }
 val ColorScheme.waPattern: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFFFFFFFF).copy(alpha = 0.035f)
-    else Color(0xFF5D534A).copy(alpha = 0.055f)
+    get() = if (background.luminance() < 0.5f) primary.copy(alpha = 0.065f)
+    else primary.copy(alpha = 0.075f)
 val ColorScheme.waOutgoingBubble: Color
-    get() = when {
-        background == Color(0xFF000000) -> Color(0xFF00473A)
-        background.luminance() < 0.5f -> Color(0xFF005C4B)
-        else -> Color(0xFFD9FDD3)
-    }
+    get() = primaryContainer
 val ColorScheme.waOnOutgoingBubble: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFFE9EDEF) else Color(0xFF111B21)
+    get() = onPrimaryContainer
 val ColorScheme.waIncomingBubble: Color
     get() = when {
-        background == Color(0xFF000000) -> Color(0xFF182229)
-        background.luminance() < 0.5f -> Color(0xFF202C33)
-        else -> Color(0xFFFFFFFF)
+        background == Color(0xFF000000) -> surfaceContainerHigh
+        background.luminance() < 0.5f -> surfaceContainerHigh
+        else -> surfaceContainerLowest
     }
 val ColorScheme.waOnIncomingBubble: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFFE9EDEF) else Color(0xFF111B21)
+    get() = onSurface
 val ColorScheme.waDatePill: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFF182229).copy(alpha = 0.92f)
-    else Color(0xFFFFFFFF).copy(alpha = 0.92f)
+    get() = if (background.luminance() < 0.5f) surfaceContainerHigh.copy(alpha = 0.90f)
+    else surfaceContainerLowest.copy(alpha = 0.92f)
 val ColorScheme.waOnDatePill: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFF9FB0B8) else Color(0xFF54656F)
+    get() = onSurfaceVariant
 val ColorScheme.waCheckDelivered: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFF53BDEB) else Color(0xFF0288D1)
+    get() = primary
 val ColorScheme.waCheckMuted: Color
-    get() = if (background.luminance() < 0.5f) Color(0xFF8696A0) else Color(0xFF667781)
+    get() = onSurfaceVariant
 
 /** WCAG relative-contrast ratio between two opaque colours. */
 internal fun contrastRatio(a: Color, b: Color): Float {
@@ -441,19 +437,20 @@ internal fun schemeFor(
     mode: String,
     a11y: A11yOptions,
     darkTheme: Boolean,
-    dynamic: ColorScheme? = null
+    dynamic: ColorScheme? = null,
+    accentPalette: AppColorPalette = AppColorPalette.DEFAULT
 ): ColorScheme = when {
     // High contrast wins over AMOLED: it is an accessibility commitment, and
     // DarkHighContrastColors already sits on #000000, so the two agree on the
     // page colour and there is nothing to give up.
     a11y.highContrastEnabled && darkTheme -> DarkHighContrastColors
     a11y.highContrastEnabled -> LightHighContrastColors
-    mode == SettingsStore.THEME_AMOLED -> AmoledColors
+    mode == SettingsStore.THEME_AMOLED -> accentPalette.amoledScheme()
     // A wallpaper scheme only replaces the seeded palettes; it never overrides
     // the AMOLED or high-contrast branches above.
     mode == SettingsStore.THEME_DYNAMIC && dynamic != null -> dynamic
-    darkTheme -> DarkColors
-    else -> LightColors
+    darkTheme -> accentPalette.darkScheme()
+    else -> accentPalette.lightScheme()
 }
 
 @Composable
@@ -461,6 +458,7 @@ fun MessagesTheme(
     mode: String = "system",   // system | light | dark | amoled | dynamic
     font: String = SettingsStore.FONT_CAIRO,
     a11y: A11yOptions = A11yOptions.DISABLED,
+    colorPalette: String = AppColorPalette.DEFAULT.key,
     content: @Composable () -> Unit
 ) {
     val darkTheme = themeIsDark(mode, isSystemInDarkTheme())
@@ -479,11 +477,13 @@ fun MessagesTheme(
         messagesTypography(AppFonts.familyFor(font), bold = a11y.boldEnabled)
     }
 
+    val palette = AppColorPalette.fromKey(colorPalette)
     val colorScheme = schemeFor(
         mode,
         a11y,
         darkTheme,
-        dynamicSchemeOrNull(LocalContext.current, mode, darkTheme)
+        dynamicSchemeOrNull(LocalContext.current, mode, darkTheme),
+        accentPalette = palette
     )
 
     // App text scale stacks on top of the system font scale.
@@ -512,8 +512,12 @@ fun MessagesTheme(
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = motion,
-            typography = typography,
-            content = content
-        )
+            typography = typography
+        ) {
+            CompositionLocalProvider(
+                androidx.compose.material3.LocalTextStyle provides typography.bodyLarge,
+                content = content
+            )
+        }
     }
 }

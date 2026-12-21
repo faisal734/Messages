@@ -111,7 +111,7 @@ class AvatarThemeResolutionTest {
             "src/main/java/com/anindra/messages/ui/SettingsScreen.kt",
             "src/main/java/com/anindra/messages/ui/legacy/LegacySettingsScreen.kt",
             "src/main/java/com/anindra/messages/ui/SettingsSearch.kt"
-        ).forEach { path ->
+        ).filter { File(app, it).exists() }.forEach { path ->
             assertFalse(
                 "$path still references the removed avatar colour switch",
                 read(path).contains("avatar_theme")

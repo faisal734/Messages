@@ -50,13 +50,8 @@ class SmsStatusReceiver : BroadcastReceiver() {
                         val outcome = SmsSendTracker.recordDelivered(
                             context, messageId, sendToken, resultCodeSnapshot == Activity.RESULT_OK
                         )
-                        when (outcome) {
-                            SmsSendTracker.Outcome.ALL_OK -> delivered(repo, context, messageId)
-                            SmsSendTracker.Outcome.FAILED -> fail(
-                                repo, context, messageId,
-                                SendFailureReason.fromSmsResultCode(resultCodeSnapshot)
-                            )
-                            else -> Unit
+                        if (outcome == SmsSendTracker.Outcome.ALL_OK) {
+                            delivered(repo, context, messageId)
                         }
                     }
                     else -> {

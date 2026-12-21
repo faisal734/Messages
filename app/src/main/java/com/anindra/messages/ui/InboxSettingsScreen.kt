@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.ScrollState
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Drafts
@@ -392,36 +394,76 @@ fun InboxSettingsScreen(
     }
 
     if (delayDialog) {
+        val cs = MaterialTheme.colorScheme
         val options = listOf(2, 3, 5, 10, 15, 30)
         AlertDialog(
             onDismissRequest = { delayDialog = false },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(cs.primaryContainer, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.HourglassBottom,
+                        contentDescription = null,
+                        tint = cs.onPrimaryContainer
+                    )
+                }
+            },
             title = { Text(stringResource(R.string.settings_pin_delay)) },
             text = {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(R.string.settings_choose_delay),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp)
                     )
                     options.forEach { secs ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        val selected = delaySeconds == secs
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) cs.primaryContainer else cs.surfaceContainerLow,
+                            border = BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.4f)
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = A11y.MIN_TOUCH_DP.dp)
                                 .selectable(
-                                    selected = delaySeconds == secs,
+                                    selected = selected,
                                     onClick = {
                                         delaySeconds = secs
                                         vm.settings.delaySeconds = secs
                                         delayDialog = false
                                     }
                                 )
-                                .heightIn(min = A11y.MIN_TOUCH_DP.dp)
                         ) {
-                            RadioButton(selected = delaySeconds == secs, onClick = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.settings_delay_with_value, secs))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                RadioButton(selected = selected, onClick = null)
+                                Text(
+                                    text = stringResource(R.string.settings_delay_with_value, secs),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) cs.onPrimaryContainer else cs.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = cs.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -491,35 +533,69 @@ internal fun SwipeActionDialog(
     onPick: (SwipeAction) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val options = SwipeAction.entries
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(cs.primaryContainer, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Swipe,
+                    contentDescription = null,
+                    tint = cs.onPrimaryContainer
+                )
+            }
+        },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // OFF is always offered: it is how a direction gets disabled now
                 // that there is no separate master switch.
                 options.forEach { option ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    val selected = current == option
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) cs.primaryContainer else cs.surfaceContainerLow,
+                        border = BorderStroke(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.4f)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = A11y.MIN_TOUCH_DP.dp)
                             // The whole row is the choice, not just the radio, so
                             // tapping the label works.
                             .selectable(
-                                selected = current == option,
+                                selected = selected,
                                 onClick = { onPick(option) }
                             )
-                            // 2.dp left the six options ~25dp apart, so each
-                            // row's touch target overlapped its neighbours and
-                            // the list read as crowded. A choice row wants the
-                            // standard minimum.
-                            .heightIn(min = A11y.MIN_TOUCH_DP.dp)
                     ) {
-                        RadioButton(selected = current == option, onClick = null)
-                        Text(
-                            text = stringResource(option.labelRes()),
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            RadioButton(selected = selected, onClick = null)
+                            Text(
+                                text = stringResource(option.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) cs.onPrimaryContainer else cs.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = cs.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }

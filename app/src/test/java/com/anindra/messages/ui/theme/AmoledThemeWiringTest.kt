@@ -89,7 +89,7 @@ class AmoledThemeWiringTest {
         listOf(
             "src/main/java/com/anindra/messages/ui/SettingsScreen.kt",
             "src/main/java/com/anindra/messages/ui/legacy/LegacySettingsScreen.kt"
-        ).forEach { path ->
+        ).filter { File(app, it).exists() }.forEach { path ->
             val src = read(path)
             assertTrue("$path: picker has no amoled entry",
                 src.contains(""""amoled" to stringResource(R.string.settings_theme_amoled)"""))

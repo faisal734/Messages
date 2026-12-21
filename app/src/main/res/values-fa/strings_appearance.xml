@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">پاستلی</string>
     <string name="appearance_icon_mono">تک‌رنگ</string>
+
+    <string name="appearance_palette_title">پالت رنگ</string>
+    <string name="palette_blue">یاقوت کبود</string>
+    <string name="palette_emerald">زمرد</string>
+    <string name="palette_violet">بنفش</string>
+    <string name="palette_coral">مرجانی</string>
+    <string name="palette_rose">رز</string>
+    <string name="palette_teal">سبزآبی</string>
+    <string name="palette_amber">کهربایی</string>
 </resources>

@@ -9,9 +9,13 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,22 +34,29 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
@@ -68,6 +79,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,12 +87,16 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.anindra.messages.ui.theme.motionSpring
 import com.anindra.messages.ui.theme.LocalReduceMotion
 import com.anindra.messages.ui.theme.Motion
 import com.anindra.messages.ui.theme.motionTween
+import com.anindra.messages.ui.theme.AppFonts
+import com.anindra.messages.ui.theme.incomingBubble
+import com.anindra.messages.ui.theme.outgoingBubble
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -93,13 +109,17 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -131,9 +151,12 @@ fun SettingsScreen(
     onOpenScheduled: () -> Unit = {},
     onOpenStarred: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onSearchNavigate: (String, Int) -> Unit = { _, _ -> },
     scrollState: ScrollState = rememberScrollState()
 ) {
     BackHandler(onBack = onBack)
+    var searchQuery by remember { mutableStateOf("") }
+    BackHandler(enabled = searchQuery.isNotEmpty()) { searchQuery = "" }
 
     val context = LocalContext.current
     // The version the About row shows comes from the same lookup the crash
@@ -160,6 +183,32 @@ fun SettingsScreen(
 
     var simDialog by remember { mutableStateOf(false) }
     var appearanceDialog by remember { mutableStateOf(false) }
+
+    val searchResults = remember(
+        searchQuery, revision, scheduledAll.size, vm.a11y.enabled, vm.settings.delayedSendingEnabled
+    ) {
+        if (searchQuery.isBlank()) emptyList() else {
+            SettingsSearch.NEW_OPTIONS.filter { option ->
+                val visible = when {
+                    option.route == SettingsSearch.Route.SETTINGS &&
+                        option.rowRes == R.string.settings_scheduled_title ->
+                        scheduledAll.isNotEmpty()
+                    option.route == SettingsSearch.Route.INBOX &&
+                        option.rowRes == R.string.settings_delay_secs_title ->
+                        vm.settings.delayedSendingEnabled
+                    option.route == SettingsSearch.Route.ADVANCED &&
+                        option.rowRes == R.string.accessibility_options_title ->
+                        vm.a11y.enabled
+                    else -> true
+                }
+                visible && SettingsSearch.matches(
+                    searchQuery,
+                    context.getString(option.rowRes),
+                    context.getString(option.screenRes)
+                )
+            }
+        }
+    }
     // Seeded from the phone rather than from an empty list: starting empty made
     // the SIM row render title-only for a frame and then grow a subtitle, which
     // shifted every row below it — the list visibly jumped on entry, and a
@@ -333,40 +382,97 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(SettingsLayout.TOP_GAP))
 
-            SettingsSectionHeader(stringResource(R.string.settings_section_appearance))
-            SearchableSettingsCard(0) {
-                SettingsRow(
-                    position = RowPosition.FIRST,
-                    title = stringResource(R.string.settings_theme_title),
-                    subtitle = themeLabel(themeMode, context),
-                    onClick = { themeDialog = true },
-                    leadingIcon = Icons.Rounded.Palette,
-                    showChevron = true
+            SettingsQuickSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it }
+            )
+            Spacer(Modifier.height(12.dp))
+
+            if (searchQuery.isNotBlank()) {
+                if (searchResults.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_search_none),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    SettingsGroup {
+                        searchResults.forEachIndexed { index, option ->
+                            val position = when {
+                                searchResults.size == 1 -> RowPosition.SINGLE
+                                index == 0 -> RowPosition.FIRST
+                                index == searchResults.lastIndex -> RowPosition.LAST
+                                else -> RowPosition.MIDDLE
+                            }
+                            SettingsRow(
+                                position = position,
+                                title = stringResource(option.rowRes),
+                                subtitle = stringResource(option.screenRes),
+                                onClick = {
+                                    searchQuery = ""
+                                    onSearchNavigate(option.route, option.rowRes)
+                                },
+                                showChevron = true
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))
+            } else {
+                SettingsAppearanceHeroCard(
+                    themeLabel = themeLabel(themeMode, context),
+                    fontKey = vm.fontFamily,
+                    fontLabel = settingsFontLabel(vm.fontFamily, context),
+                    onClick = { appearanceDialog = true }
                 )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.appearance_customize_title),
-                    subtitle = stringResource(R.string.appearance_customize_subtitle),
-                    onClick = { appearanceDialog = true },
-                    leadingIcon = Icons.Rounded.AutoAwesome,
-                    showChevron = true
-                )
-                SettingsRow(
-                    position = RowPosition.LAST,
-                    title = stringResource(R.string.settings_inbox_title),
-                    onClick = onOpenInbox,
-                    leadingIcon = Icons.Rounded.Forum,
-                    showChevron = true
-                )
-            }
-            if (appearanceDialog) {
-                AppearanceCustomizationDialog(
-                    settings = vm.settings,
-                    currentFont = vm.fontFamily,
-                    onSelectFont = { vm.fontFamily = it },
-                    onDismiss = { appearanceDialog = false }
-                )
-            }
+                Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+
+                SettingsSectionHeader(stringResource(R.string.settings_section_appearance))
+                SearchableSettingsCard(0) {
+                    SettingsRow(
+                        position = RowPosition.FIRST,
+                        title = stringResource(R.string.settings_theme_title),
+                        subtitle = themeLabel(themeMode, context),
+                        onClick = { themeDialog = true },
+                        leadingIcon = Icons.Rounded.Palette,
+                        showChevron = true
+                    )
+                    SettingsRow(
+                        position = RowPosition.MIDDLE,
+                        title = stringResource(R.string.appearance_customize_title),
+                        subtitle = stringResource(R.string.appearance_customize_subtitle),
+                        onClick = { appearanceDialog = true },
+                        leadingIcon = Icons.Rounded.AutoAwesome,
+                        showChevron = true
+                    )
+                    SettingsRow(
+                        position = RowPosition.LAST,
+                        title = stringResource(R.string.settings_inbox_title),
+                        onClick = onOpenInbox,
+                        leadingIcon = Icons.Rounded.Forum,
+                        showChevron = true
+                    )
+                }
 
             Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
             SettingsSectionHeader(stringResource(R.string.settings_notif_title))
@@ -553,19 +659,47 @@ fun SettingsScreen(
                 )
             }
 
+            } // end searchQuery.isNotBlank else
             // What the removed footer left behind: the list ends on a card, and
             // without this the card sits flush against the bottom inset.
-            Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))
+            if (searchQuery.isBlank()) {
+                Spacer(Modifier.height(SettingsLayout.BOTTOM_GAP))
+            }
         }
         }
     }
 
+    if (appearanceDialog) {
+        AppearanceCustomizationDialog(
+            settings = vm.settings,
+            currentFont = vm.fontFamily,
+            onSelectFont = { vm.fontFamily = it },
+            onSelectPalette = { vm.colorPalette = it },
+            onDismiss = { appearanceDialog = false }
+        )
+    }
+
     if (themeDialog) {
+        val cs = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { themeDialog = false },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(cs.primaryContainer, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Palette,
+                        contentDescription = null,
+                        tint = cs.onPrimaryContainer
+                    )
+                }
+            },
             title = { Text(stringResource(R.string.settings_choose_theme)) },
             text = {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val options = buildList {
                         // Wallpaper colours only exist on Android 12+.
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -577,19 +711,49 @@ fun SettingsScreen(
                         add("system" to stringResource(R.string.settings_theme_system))
                     }
                     options.forEach { (value, label) ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        val icon = when (value) {
+                            SettingsStore.THEME_DYNAMIC -> Icons.Rounded.AutoAwesome
+                            "light" -> Icons.Rounded.LightMode
+                            "dark" -> Icons.Rounded.DarkMode
+                            "amoled" -> Icons.Rounded.Contrast
+                            else -> Icons.Rounded.BrightnessAuto
+                        }
+                        val selected = themeMode == value
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) cs.primaryContainer else cs.surfaceContainerLow,
+                            border = BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.4f)
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { vm.setTheme(value) }
-                                .padding(vertical = 4.dp)
+                                .heightIn(min = 50.dp)
+                                .selectable(
+                                    selected = selected,
+                                    onClick = { vm.setTheme(value) }
+                                )
                         ) {
-                            RadioButton(
-                                selected = themeMode == value,
-                                onClick = { vm.setTheme(value) }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(label)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (selected) cs.primary else cs.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) cs.onPrimaryContainer else cs.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                RadioButton(selected = selected, onClick = null)
+                            }
                         }
                     }
                 }
@@ -653,6 +817,7 @@ fun SettingsScreen(
     }
 
     if (simDialog) {
+        val cs = MaterialTheme.colorScheme
         var selected by remember { mutableIntStateOf(vm.settings.simSubscriptionId) }
         val options = mutableListOf(-1 to context.getString(R.string.settings_sim_default))
         sims.forEach { sub ->
@@ -660,23 +825,60 @@ fun SettingsScreen(
         }
         AlertDialog(
             onDismissRequest = { simDialog = false },
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(cs.primaryContainer, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SimCard,
+                        contentDescription = null,
+                        tint = cs.onPrimaryContainer
+                    )
+                }
+            },
             title = { Text(stringResource(R.string.settings_pin_sim_card)) },
             text = {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     options.forEach { (id, label) ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        val isSelected = selected == id
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isSelected) cs.primaryContainer else cs.surfaceContainerLow,
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) cs.primary else cs.outlineVariant.copy(alpha = 0.4f)
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { selected = id }
-                                .padding(vertical = 4.dp)
+                                .heightIn(min = 50.dp)
+                                .selectable(
+                                    selected = isSelected,
+                                    onClick = { selected = id }
+                                )
                         ) {
-                            RadioButton(
-                                selected = selected == id,
-                                onClick = { selected = id }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(label)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SimCard,
+                                    contentDescription = null,
+                                    tint = if (isSelected) cs.primary else cs.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isSelected) cs.onPrimaryContainer else cs.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                RadioButton(selected = isSelected, onClick = null)
+                            }
                         }
                     }
                 }
@@ -1146,17 +1348,237 @@ internal fun ImportRadioGroup(
     }
 }
 
+private fun settingsFontLabel(key: String, context: android.content.Context): String = when (key) {
+    SettingsStore.FONT_DM_SANS -> context.getString(R.string.font_dm_sans)
+    SettingsStore.FONT_INTER -> context.getString(R.string.font_inter)
+    SettingsStore.FONT_FIGTREE -> context.getString(R.string.font_figtree)
+    SettingsStore.FONT_POPPINS -> context.getString(R.string.font_poppins)
+    SettingsStore.FONT_CAIRO -> context.getString(R.string.font_cairo)
+    SettingsStore.FONT_IBM_PLEX_ARABIC -> context.getString(R.string.font_ibm_plex_arabic)
+    SettingsStore.FONT_TAJAWAL -> context.getString(R.string.font_tajawal)
+    else -> context.getString(R.string.font_system)
+}
+
+@Composable
+internal fun SettingsQuickSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = cs.surfaceContainerHigh,
+        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.45f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("settings_quick_search")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = null,
+                tint = cs.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_search_hint),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface),
+                    cursorBrush = SolidColor(cs.primary),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.testTag("settings_quick_search_clear")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.icon_close_search),
+                        tint = cs.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsAppearanceHeroCard(
+    themeLabel: String,
+    fontKey: String,
+    fontLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    val family = AppFonts.familyFor(fontKey)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !LocalReduceMotion.current) 0.985f else 1f,
+        animationSpec = motionSpring(LocalReduceMotion.current),
+        label = "appearance-hero-scale"
+    )
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.24f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        cs.primaryContainer.copy(alpha = 0.85f),
+                        cs.secondaryContainer.copy(alpha = 0.65f),
+                        cs.tertiaryContainer.copy(alpha = 0.52f)
+                    )
+                )
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
+            .testTag("settings_appearance_hero_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(cs.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = cs.onPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.appearance_customize_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = cs.onPrimaryContainer
+                    )
+                    Text(
+                        text = "$themeLabel • $fontLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = family,
+                        color = cs.onPrimaryContainer.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = cs.onPrimaryContainer.copy(alpha = 0.7f)
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = cs.surface.copy(alpha = 0.8f),
+                border = BorderStroke(0.5.dp, cs.outlineVariant.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                        Surface(
+                            shape = RoundedCornerShape(
+                                topStart = 6.dp,
+                                topEnd = 14.dp,
+                                bottomEnd = 14.dp,
+                                bottomStart = 14.dp
+                            ),
+                            color = cs.incomingBubble
+                        ) {
+                            Text(
+                                text = stringResource(R.string.appearance_preview_sample),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = family,
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Surface(
+                            shape = RoundedCornerShape(
+                                topStart = 14.dp,
+                                topEnd = 14.dp,
+                                bottomEnd = 6.dp,
+                                bottomStart = 14.dp
+                            ),
+                            color = cs.outgoingBubble
+                        ) {
+                            Text(
+                                text = "أبجد · $fontLabel",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = family,
+                                color = cs.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun SettingsSectionHeader(
     title: String,
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .padding(
@@ -1165,7 +1587,24 @@ fun SettingsSectionHeader(
                 top = 6.dp,
                 bottom = 8.dp
             )
-    )
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(16.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
 
 /**
@@ -1193,6 +1632,14 @@ fun SettingsRow(
     val flashed = LocalSearchedSetting.current == title
     val cardIndex = LocalSearchCardIndex.current
     val rowOffsets = LocalSearchRowOffsets.current
+    val interactive = enabled && (onClick != null || checked != null)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && interactive && !LocalReduceMotion.current) 0.985f else 1f,
+        animationSpec = motionSpring(LocalReduceMotion.current),
+        label = "settings-row-scale"
+    )
     val containerColor by animateColorAsState(
         if (flashed) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.background,
@@ -1218,8 +1665,13 @@ fun SettingsRow(
             bottomStart = corners.bottomStart
         ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .then(
                 if (cardIndex >= 0) {
                     Modifier.onGloballyPositioned { coords ->
@@ -1237,7 +1689,11 @@ fun SettingsRow(
                 // height instead of jumping, which is what made the list feel
                 // like it re-laid-out under the finger.
                 .animateContentSize(animationSpec = motionSpring<IntSize>(LocalReduceMotion.current))
-                .clickable(enabled = enabled && (onClick != null || checked != null)) {
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    enabled = interactive
+                ) {
                     if (checked != null && onChecked != null) onChecked(!checked) else onClick?.invoke()
                 }
         ) {
@@ -1257,20 +1713,22 @@ fun SettingsRow(
                     )
             ) {
                 if (leadingIcon != null) {
-                    Box(
-                        contentAlignment = Alignment.Center,
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f))
+                            .size(42.dp)
                             .alpha(contentAlpha)
                     ) {
-                        Icon(
-                            imageVector = leadingIcon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = leadingIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                     Spacer(Modifier.width(14.dp))
                 }

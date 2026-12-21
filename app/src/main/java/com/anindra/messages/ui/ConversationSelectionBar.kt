@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.R
@@ -34,7 +36,8 @@ fun ConversationSelectionBar(
     onDelete: () -> Unit,
     onArchive: () -> Unit,
     onSelectAll: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAssignCategory: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
         Row(
@@ -56,6 +59,18 @@ fun ConversationSelectionBar(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
+            if (onAssignCategory != null) {
+                IconButton(
+                    onClick = onAssignCategory,
+                    modifier = Modifier.testTag("selection_assign_category_button")
+                ) {
+                    Icon(
+                        Icons.Rounded.Label,
+                        contentDescription = stringResource(R.string.custom_cat_assign_title),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Rounded.Delete,

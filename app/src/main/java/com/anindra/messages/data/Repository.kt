@@ -5524,6 +5524,9 @@ class Repository(private val context: Context) {
                 if (!initial && !settings.smsStatusBackfillDone) {
                     if (backfillSmsStatusesFromProvider(resolver)) changed = true
                 }
+                if (!initial && !settings.staleFailedRepairDone) {
+                    if (repairStaleSystemSmsStatuses(resolver)) changed = true
+                }
 
                 // Incremental window after initial import so routine resyncs stay fast.
                 val lastDate = settings.lastSmsSyncDate
@@ -5892,7 +5895,7 @@ class Repository(private val context: Context) {
                                         )
                                     }
                                     val mappedStatus = com.anindra.messages.ui.MessageDetails.statusFromProvider(m.type, m.providerStatus)
-                                    if (mappedStatus == "delivered" || mappedStatus == "failed") {
+                                    if (mappedStatus == "delivered" || (mappedStatus == "failed" && m.type == android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED)) {
                                         writable.execSQL(
                                             "UPDATE messages SET status=? WHERE id=? AND status='sent'",
                                             arrayOf(mappedStatus, localId.toString())
@@ -6361,7 +6364,7 @@ class Repository(private val context: Context) {
                             )
                             updated++
                         }
-                        if (status == "delivered" || status == "failed" || status == "sending") {
+                        if (status == "delivered" || status == "failed") {
                             writable.execSQL(
                                 "UPDATE messages SET status=? WHERE transport='sms' AND sys_id=? AND sys_id>0 AND status='sent'",
                                 arrayOf(status, sysId.toString())
@@ -6380,6 +6383,81 @@ class Repository(private val context: Context) {
             android.util.Log.w("RepoSync", "SMS status backfill skipped: ${e.message}")
         }
         return updated > 0
+    }
+
+    /**
+     * One-shot repair for historical synced SMS rows wrongly marked as "failed" or "sending"
+     * because the carrier never returned a delivery report (Telephony.Sms.TYPE == SENT).
+     */
+    private fun repairStaleSystemSmsStatuses(resolver: android.content.ContentResolver): Boolean {
+        var repaired = 0
+        try {
+            val suspectBySysId = HashMap<Long, MutableList<Long>>()
+            db.readableDatabase.rawQuery(
+                "SELECT id, sys_id FROM messages WHERE transport='sms' AND sys_id>0 AND is_me=1 AND deleted_at=0 AND status IN ('failed','sending')",
+                null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    suspectBySysId.getOrPut(c.getLong(1)) { ArrayList(1) }.add(c.getLong(0))
+                }
+            }
+            if (suspectBySysId.isEmpty()) {
+                settings.staleFailedRepairDone = true
+                return false
+            }
+            val writable = db.writableDatabase
+            suspectBySysId.keys.chunked(200).forEach { chunk ->
+                val placeholders = chunk.joinToString(",") { "?" }
+                val args = chunk.map { it.toString() }.toTypedArray()
+                val toFix = ArrayList<Pair<Long, String>>()
+                resolver.query(
+                    android.provider.Telephony.Sms.CONTENT_URI,
+                    arrayOf(
+                        android.provider.Telephony.Sms._ID,
+                        android.provider.Telephony.Sms.TYPE,
+                        android.provider.Telephony.Sms.STATUS
+                    ),
+                    "${android.provider.Telephony.Sms._ID} IN ($placeholders)",
+                    args,
+                    null
+                )?.use { c ->
+                    while (c.moveToNext()) {
+                        val sysId = c.getLong(0)
+                        val type = c.getInt(1)
+                        val pStatus = if (c.isNull(2)) -1 else c.getInt(2)
+                        if (type == android.provider.Telephony.Sms.MESSAGE_TYPE_SENT) {
+                            val healed = if (pStatus == 0) "delivered" else "sent"
+                            suspectBySysId[sysId]?.forEach { localId ->
+                                toFix.add(localId to healed)
+                            }
+                        }
+                    }
+                }
+                if (toFix.isNotEmpty()) {
+                    writable.beginTransaction()
+                    try {
+                        for ((localId, healedStatus) in toFix) {
+                            writable.execSQL(
+                                "UPDATE messages SET status=? WHERE id=?",
+                                arrayOf(healedStatus, localId.toString())
+                            )
+                            com.anindra.messages.sms.SmsSendTracker.clearFailureReason(context, localId)
+                            repaired++
+                        }
+                        writable.setTransactionSuccessful()
+                    } finally {
+                        writable.endTransaction()
+                    }
+                }
+            }
+            settings.staleFailedRepairDone = true
+            if (repaired > 0) {
+                android.util.Log.i("RepoSync", "repaired $repaired misclassified SENT SMS row(s)")
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("RepoSync", "stale SMS status repair skipped: ${e.message}")
+        }
+        return repaired > 0
     }
 
     /** One-shot heal for conversations whose stored address was reduced to bare

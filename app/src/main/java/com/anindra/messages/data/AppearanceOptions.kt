@@ -108,14 +108,38 @@ object WallpaperStore {
         val r = ((baseArgb ushr 16) and 0xFF).toFloat() / 255f
         val g = ((baseArgb ushr 8) and 0xFF).toFloat() / 255f
         val b = (baseArgb and 0xFF).toFloat() / 255f
+        val maxC = maxOf(r, g, b)
+        val minC = minOf(r, g, b)
+        val delta = maxC - minC
+        val l = (maxC + minC) / 2f
+        val s = if (delta == 0f) 0f else delta / (1f - kotlin.math.abs(2f * l - 1f))
+        var h = when {
+            delta == 0f -> 210f
+            maxC == r -> 60f * (((g - b) / delta) % 6f)
+            maxC == g -> 60f * (((b - r) / delta) + 2f)
+            else -> 60f * (((r - g) / delta) + 4f)
+        }
+        if (h < 0f) h += 360f
         val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
-        // Shift subtly toward cooler/deeper tone on light swatches, brighter on dark swatches.
-        val nr = (if (luma > 0.55f) r * 0.88f else (r + 0.14f).coerceAtMost(1f))
-        val ng = (if (luma > 0.55f) g * 0.90f else (g + 0.10f).coerceAtMost(1f))
-        val nb = (if (luma > 0.55f) (b + 0.06f).coerceAtMost(1f) else (b + 0.20f).coerceAtMost(1f))
-        val ri = (nr * 255f).toInt().coerceIn(0, 255).toLong()
-        val gi = (ng * 255f).toInt().coerceIn(0, 255).toLong()
-        val bi = (nb * 255f).toInt().coerceIn(0, 255).toLong()
-        return (a shl 24) or (ri shl 16) or (gi shl 8) or bi
+        // Shift hue by ~20 degrees and tune saturation/lightness so both pastel light and deep dark bubbles get a silky 2-tone sheen.
+        val nh = (h + 20f) % 360f
+        val ns = if (luma > 0.55f) (s + 0.14f).coerceIn(0.28f, 0.92f) else (s + 0.10f).coerceIn(0.32f, 0.94f)
+        val nl = if (luma > 0.55f) (l - 0.075f).coerceIn(0.62f, 0.88f) else (l + 0.09f).coerceIn(0.20f, 0.52f)
+        val c = (1f - kotlin.math.abs(2f * nl - 1f)) * ns
+        val x = c * (1f - kotlin.math.abs((nh / 60f) % 2f - 1f))
+        val m = nl - c / 2f
+        val (rp, gp, bp) = when {
+            nh < 60f -> Triple(c, x, 0f)
+            nh < 120f -> Triple(x, c, 0f)
+            nh < 180f -> Triple(0f, c, x)
+            nh < 240f -> Triple(0f, x, c)
+            nh < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        val ri = ((rp + m) * 255f).toInt().coerceIn(0, 255).toLong()
+        val gi = ((gp + m) * 255f).toInt().coerceIn(0, 255).toLong()
+        val bi = ((bp + m) * 255f).toInt().coerceIn(0, 255).toLong()
+        val out = (a shl 24) or (ri shl 16) or (gi shl 8) or bi
+        return if (out == baseArgb) (baseArgb xor 0x00080402L) else out
     }
 }

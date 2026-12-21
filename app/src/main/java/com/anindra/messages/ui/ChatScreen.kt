@@ -122,6 +122,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -232,6 +233,7 @@ import com.anindra.messages.R
 import com.anindra.messages.hideUrls
 import com.anindra.messages.data.BubbleMetaDisplay
 import com.anindra.messages.data.ChatStyle
+import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.ChatWallpaperStyle
 import com.anindra.messages.data.Conversation
 import com.anindra.messages.data.DeliveryIndicatorStyle
@@ -260,6 +262,7 @@ import com.anindra.messages.ui.theme.LocalReduceMotion
 import com.anindra.messages.ui.theme.Motion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.anindra.messages.ui.theme.composerAttachDot
 import com.anindra.messages.ui.theme.motionSpring
@@ -412,14 +415,14 @@ internal fun ChatBubble(
     onQuoteClick: (String) -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
-    val outgoingBg = cs.waOutgoingBubble
-    val outgoingInk = cs.waOnOutgoingBubble
-    val incomingBg = cs.waIncomingBubble
-    val incomingInk = cs.waOnIncomingBubble
+    val outgoingBg = chatStyle.outgoingArgb?.let { Color(it) } ?: cs.waOutgoingBubble
+    val outgoingInk = chatStyle.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.waOnOutgoingBubble
+    val incomingBg = chatStyle.incomingArgb?.let { Color(it) } ?: cs.waIncomingBubble
+    val incomingInk = chatStyle.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.waOnIncomingBubble
     val bubbleFill = if (isSelected) cs.selectedBubble else if (msg.isMe) outgoingBg else incomingBg
     val bubbleInk = if (isSelected) cs.onSelectedBubble else if (msg.isMe) outgoingInk else incomingInk
     val bubbleMetaInk = if (isSelected) cs.onSelectedBubble.copy(alpha = 0.8f) else bubbleInk.copy(alpha = 0.65f)
-    val bubbleAccent = cs.primary
+    val bubbleAccent = chatStyle.accentArgb?.let { Color(it) } ?: cs.primary
     val context = LocalContext.current
     var pendingUrl by remember { mutableStateOf<String?>(null) }
     val isLockedAndHidden = msg.locked && !isUnlocked
@@ -493,7 +496,7 @@ internal fun ChatBubble(
         }
     }
 
-    val corners = bubbleCorners(position, msg.isMe)
+    val corners = chatStyle.shape.corners(position, msg.isMe)
     LaunchedEffect(msg.id, position) {
         android.util.Log.d(
             "BubbleShape",
@@ -643,22 +646,31 @@ internal fun ChatBubble(
                         onLongPress = { onLongPress() }
                     )
                 } else {
+                    val isLight = cs.background.luminance() > 0.5f
                     val useGradient = (chatStyle.gradientBubbles || LocalGradientBubbles.current) &&
                         msg.isMe && !isSelected
                     val bubbleShape = corners.toShape()
+                    val gradientPartner = bubbleFill.gradientPartner()
+                    val gradientMid = androidx.compose.ui.graphics.lerp(bubbleFill, gradientPartner, 0.48f)
+                    val bubbleBorder = when {
+                        isSearchFocus -> BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha))
+                        isLight && !isSelected && !msg.isMe -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.48f))
+                        isLight && !isSelected && msg.isMe -> BorderStroke(0.75.dp, bubbleAccent.copy(alpha = 0.16f))
+                        else -> null
+                    }
                     Surface(
                         color = if (useGradient) Color.Transparent else bubbleFill,
                         shape = bubbleShape,
-                        border = if (isSearchFocus) BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha)) else null,
+                        border = bubbleBorder,
                         tonalElevation = if (useGradient) 0.dp else 0.5.dp,
-                        shadowElevation = 0.5.dp,
+                        shadowElevation = if (isLight && !isSelected) 1.5.dp else 0.5.dp,
                         modifier = Modifier
                             .widthIn(max = 300.dp)
                             .then(
                                 if (useGradient) {
                                     Modifier.background(
                                         brush = Brush.linearGradient(
-                                            colors = listOf(bubbleFill, bubbleFill.gradientPartner())
+                                            colors = listOf(bubbleFill, gradientMid, gradientPartner)
                                         ),
                                         shape = bubbleShape
                                     )
@@ -1181,6 +1193,7 @@ fun ChatScreen(
     val isSavedMessages = remember(convo?.address) { SavedMessages.isSaved(convo?.address) }
     var showTemplatesSheet by remember { mutableStateOf(false) }
     var showChatStyleDialog by remember { mutableStateOf(false) }
+    var showAssignCategoryDialog by remember { mutableStateOf(false) }
     var pendingReply by remember(conversationId) { mutableStateOf<PendingReply?>(null) }
     var excerptReplyTarget by remember { mutableStateOf<Message?>(null) }
     var tappedPhone by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -2095,6 +2108,9 @@ fun ChatScreen(
                 onBack = ::openConversationList,
                 onOpenDetails = onOpenDetails,
                 onOpenStyle = { showChatStyleDialog = true },
+                onAssignCategory = if (isSavedMessages) null else {
+                    { showAssignCategoryDialog = true }
+                },
                 onMenuToggle = { menuOpen = true },
                 onMenuDismiss = { menuOpen = false },
                 onSimSelect = { simId, label ->
@@ -2144,23 +2160,28 @@ fun ChatScreen(
         },
         bottomBar = {
             val frostedBottom = LocalFrostedBars.current
+            val barCs = MaterialTheme.colorScheme
+            val barModifier = if (frostedBottom) {
+                Modifier.background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            barCs.chatBar.copy(alpha = 0.84f),
+                            barCs.chatBar.copy(alpha = 0.96f)
+                        )
+                    )
+                )
+            } else {
+                Modifier.background(barCs.background)
+            }
             Column(
-                Modifier
-                    .background(
-                        if (frostedBottom) MaterialTheme.colorScheme.chatBar.copy(alpha = 0.78f)
-                        else MaterialTheme.colorScheme.background
-                    )
-                    .then(
-                        if (frostedBottom) {
-                            Modifier.border(
-                                BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                            )
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .navigationBarsPadding()
+                barModifier.navigationBarsPadding()
             ) {
+                if (frostedBottom) {
+                    HorizontalDivider(
+                        thickness = 0.75.dp,
+                        color = barCs.outlineVariant.copy(alpha = 0.45f)
+                    )
+                }
                 AnimatedVisibility(
                     visible = showEmoji && !selectionActive,
                     enter = if (reduceMotion) fadeIn(tween(0))
@@ -2255,6 +2276,25 @@ fun ChatScreen(
                 }
                 val chatAddress = convo?.address ?: ""
                 if (SavedMessages.canCompose(chatAddress)) {
+                    AnimatedVisibility(
+                        visible = delayedSend != null,
+                        enter = expandVertically(motionSpring(reduceMotion)) + fadeIn(motionTween(reduceMotion, Motion.DURATION_SHORT4)),
+                        exit = shrinkVertically(motionSpring(reduceMotion)) + fadeOut(motionTween(reduceMotion, Motion.DURATION_SHORT4))
+                    ) {
+                        delayedSend?.let { item ->
+                            DelayedSendBanner(
+                                item = item,
+                                onSendNow = { vm.sendDelayedNow(conversationId) },
+                                onCancel = {
+                                    val canceled = vm.cancelDelayedSend(conversationId)
+                                    if (draft.isBlank() && !canceled.isNullOrEmpty()) {
+                                        draft = canceled
+                                        vm.saveDraft(conversationId, canceled)
+                                    }
+                                }
+                            )
+                        }
+                    }
                     pendingReply?.let { reply ->
                         ReplyPreviewBar(
                             reply = reply,
@@ -2399,7 +2439,7 @@ fun ChatScreen(
                         onRecordingChanged = { recordingNow = it },
                         suggestions = emptyList(),
                         onSuggestion = {},
-                        accentColorOverride = null
+                        accentColorOverride = chatStyle.accentArgb?.let { Color(it) }
                     )
                 } else {
                     AlphanumericNotice(address = chatAddress)
@@ -2578,10 +2618,14 @@ fun ChatScreen(
                                 Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
+                                val isLightChat = MaterialTheme.colorScheme.background.luminance() > 0.5f
                                 Surface(
                                     color = MaterialTheme.colorScheme.waDatePill,
-                                    shape = RoundedCornerShape(10.dp),
-                                    shadowElevation = 0.5.dp
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = if (isLightChat) {
+                                        BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+                                    } else null,
+                                    shadowElevation = if (isLightChat) 1.5.dp else 0.5.dp
                                 ) {
                                     Text(
                                         formatGroupLabel(
@@ -2790,21 +2834,6 @@ fun ChatScreen(
                     )
                 }
             }
-            delayedSend?.let { item ->
-                DelayedSendBanner(
-                    item = item,
-                    onSendNow = { vm.sendDelayedNow(conversationId) },
-                    onCancel = {
-                        val canceled = vm.cancelDelayedSend(conversationId)
-                        if (draft.isBlank() && !canceled.isNullOrEmpty()) {
-                            draft = canceled
-                            vm.saveDraft(conversationId, canceled)
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
-
         }
     }
 
@@ -3170,6 +3199,16 @@ fun ChatScreen(
             wallpaperScopeKey = "chat_$conversationId"
         )
     }
+    if (showAssignCategoryDialog) {
+        val currentCats = remember(settingsRevision) { vm.settings.customCategories }
+        AssignCustomCategoryDialog(
+            conversationId = conversationId,
+            categories = currentCats,
+            onToggle = { catId -> vm.settings.toggleConversationInCustomCategory(catId, conversationId) },
+            onCreateCategory = { created -> vm.settings.saveCustomCategory(created) },
+            onDismiss = { showAssignCategoryDialog = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -3416,6 +3455,7 @@ internal fun ChatTopBar(
     onBack: () -> Unit,
     onOpenDetails: () -> Unit,
     onOpenStyle: (() -> Unit)? = null,
+    onAssignCategory: (() -> Unit)? = null,
     onMenuToggle: () -> Unit,
     onMenuDismiss: () -> Unit,
     onSimSelect: (subscriptionId: Int, label: String) -> Unit,
@@ -3428,10 +3468,12 @@ internal fun ChatTopBar(
 ) {
     val context = LocalContext.current
     val frostedTop = LocalFrostedBars.current
+    val topCs = MaterialTheme.colorScheme
+    Column {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = if (frostedTop) MaterialTheme.colorScheme.chatBar.copy(alpha = 0.78f)
-            else MaterialTheme.colorScheme.chatBar
+            containerColor = if (frostedTop) topCs.chatBar.copy(alpha = 0.86f)
+            else topCs.chatBar
         ),
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -3573,6 +3615,20 @@ internal fun ChatTopBar(
                             onClick = { onMenuDismiss(); onOpenStyle() }
                         )
                     }
+                    if (!isSavedMessages && onAssignCategory != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.custom_cat_assign_title)) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Label,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = { onMenuDismiss(); onAssignCategory() },
+                            modifier = Modifier.testTag("chat_menu_assign_category")
+                        )
+                    }
                     if (!isSavedMessages) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.chat_add_people)) },
@@ -3633,6 +3689,13 @@ internal fun ChatTopBar(
             }
         }
     )
+    if (frostedTop) {
+        HorizontalDivider(
+            thickness = 0.75.dp,
+            color = topCs.outlineVariant.copy(alpha = 0.40f)
+        )
+    }
+    }
 }
 
 @Composable
@@ -4221,6 +4284,46 @@ internal fun MessageDetailsDialog(
                             stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
                             peerText
                         )
+                        if (kind == MessageDetails.Kind.SMS && message.body.isNotBlank() && !message.locked) {
+                            val stats = SmsSegmentCounter.count(message.body)
+                            val segmentText = (
+                                "${message.body.length} · ${stats.segments} " +
+                                    if (stats.isUnicode) "UCS-2" else "GSM"
+                                ).inAppNumerals()
+                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                            DetailRow(kindText, segmentText)
+                        }
+                    }
+                }
+                if (status == MessageDetails.Status.FAILED && message.isMe) {
+                    val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(context, message.id)
+                    val detail = com.anindra.messages.sms.SmsSendTracker.failureDetailOf(context, message.id)
+                    if (reason != null) {
+                        val baseReason = stringResource(reason.messageRes())
+                        val fullReason = if (detail.isNotBlank()) "$baseReason ($detail)" else baseReason
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = cs.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ErrorOutline,
+                                    contentDescription = null,
+                                    tint = cs.onErrorContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = fullReason,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.onErrorContainer
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -5306,8 +5409,12 @@ internal fun InputBar(
         val circleMode = ComposerButton.modeFor(micMode)
         val glyph = ComposerButton.glyphFor(circleMode)
         val voiceLabel = stringResource(R.string.icon_voice)
-        val accent = MaterialTheme.colorScheme.primary
-        val onAccent = MaterialTheme.colorScheme.onPrimary
+        val accent = accentColorOverride ?: MaterialTheme.colorScheme.primary
+        val onAccent = if (accentColorOverride != null) {
+            Color(ChatStylePalette.contrastTextArgb(accentColorOverride.toArgb().toLong() and 0xFFFFFFFFL))
+        } else {
+            MaterialTheme.colorScheme.onPrimary
+        }
         val pillColor = MaterialTheme.colorScheme.inputPill
         val usesAccent = ComposerButton.usesAccentFill(circleMode, recording)
         val fillTarget = if (usesAccent) accent

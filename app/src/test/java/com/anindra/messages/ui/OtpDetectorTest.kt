@@ -70,4 +70,13 @@ class OtpDetectorTest {
     fun yearKeptWhenDirectlyAfterKeyword() {
         assertEquals(listOf("2024"), picked("Enter PIN 2024 to confirm"))
     }
+
+    @Test
+    fun arabicKeywordsAttachedWordsAndEasternDigitsDetected() {
+        assertEquals(listOf("482913"), picked("رمز التحقق: 482913"))
+        assertEquals(listOf("123456"), picked("OTP123456"))
+        assertEquals(listOf("4829"), picked("كود4829"))
+        assertEquals(listOf("582910"), picked("رمز582910 لتأكيد الدخول"))
+        assertEquals(listOf("١٢٣٤٥٦"), picked("كود التحقق هو ١٢٣٤٥٦"))
+    }
 }

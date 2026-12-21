@@ -88,4 +88,16 @@ class MessageDetailsTest {
             MessageDetails.deliveryDetailState(msg("failed", deliveredAt = 0L))
         )
     }
+
+    @Test
+    fun sentSystemRowsNeverDowngradeToFailedOrSendingOnMissingDeliveryReport() {
+        assertEquals("delivered", MessageDetails.statusFromProvider(type = 2, providerStatus = 0))
+        assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = -1))
+        assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = 32))
+        assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = 64))
+        assertEquals("failed", MessageDetails.statusFromProvider(type = 5, providerStatus = 64))
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 4, providerStatus = 32))
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 6, providerStatus = 32))
+        assertEquals("received", MessageDetails.statusFromProvider(type = 1, providerStatus = -1))
+    }
 }

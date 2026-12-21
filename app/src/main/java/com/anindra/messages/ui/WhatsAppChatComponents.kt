@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Drafts
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -43,10 +45,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +65,12 @@ import com.anindra.messages.data.DeliveryIndicatorStyle
 import com.anindra.messages.data.Message
 import com.anindra.messages.data.SavedMessages
 import com.anindra.messages.data.SettingsStore
+import com.anindra.messages.data.SmsSegmentCounter
+import com.anindra.messages.sms.SmsSendTracker
+import com.anindra.messages.ui.theme.LocalReduceMotion
+import com.anindra.messages.ui.theme.Motion
+import com.anindra.messages.ui.theme.motionSpring
+import com.anindra.messages.ui.theme.motionTween
 import com.anindra.messages.ui.theme.waCheckDelivered
 import com.anindra.messages.ui.theme.waCheckMuted
 import com.anindra.messages.ui.theme.waIncomingBubble
@@ -77,12 +90,43 @@ internal fun WhatsAppWallpaperBackground(
     style: ChatWallpaperStyle = ChatWallpaperStyle.PATTERN
 ) {
     val cs = MaterialTheme.colorScheme
+    val isAmoled = cs.background == Color.Black
+    val isLight = cs.background.luminance() > 0.5f
     val bg = when (style) {
         ChatWallpaperStyle.PLAIN -> cs.surface
         ChatWallpaperStyle.SOLID_TINT, ChatWallpaperStyle.PATTERN -> cs.waWallpaper
     }
     val ink = cs.waPattern
-    Box(modifier = modifier.background(bg)) {
+    Box(
+        modifier = modifier
+            .background(bg)
+            .drawBehind {
+                if (!isAmoled && style != ChatWallpaperStyle.PLAIN) {
+                    val primaryBloom = if (isLight) 0.55f else 0.22f
+                    val tertiaryBloom = if (isLight) 0.42f else 0.16f
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                cs.primaryContainer.copy(alpha = primaryBloom),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.88f, size.height * 0.15f),
+                            radius = size.maxDimension * 0.80f
+                        )
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                cs.tertiaryContainer.copy(alpha = tertiaryBloom),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.12f, size.height * 0.84f),
+                            radius = size.maxDimension * 0.72f
+                        )
+                    )
+                }
+            }
+    ) {
         if (style != ChatWallpaperStyle.PATTERN) return@Box
         Canvas(modifier = Modifier.fillMaxSize()) {
             val step = 56.dp.toPx()
@@ -314,7 +358,8 @@ internal fun DeliveryIndicator(
 
 /**
  * Inline expandable details panel revealed directly underneath a message when tapped.
- * Shows both send date/time/status and receive/delivery date/time/status.
+ * Renders an expressive status header, transport/segment badges, connected timeline
+ * timestamps (plus Gregorian companion date when active), and failure diagnostics.
  */
 @Composable
 internal fun ExpandableMessageDetailsCard(
@@ -327,16 +372,51 @@ internal fun ExpandableMessageDetailsCard(
     val context = LocalContext.current
     val is24Hour = is24HourFormat(context)
     val calendar = SettingsStore.calendarSystemOf(context)
+    val reduceMotion = LocalReduceMotion.current
 
     val sentTime = MessageDetails.sentTimestamp(msg)
     val deliveredTime = MessageDetails.deliveredAt(msg)
     val status = MessageDetails.status(msg.status)
+    val kind = MessageDetails.kind(msg.transport)
+    val kindText = if (kind == MessageDetails.Kind.LOCAL) {
+        stringResource(R.string.message_status_saved)
+    } else {
+        MessageDetails.kindLabel(kind)
+    }
 
-    val sendStatusText = when {
-        status == MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
-        status == MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
-        status == MessageDetails.Status.SENDING -> stringResource(R.string.message_status_sending)
-        msg.isMe -> stringResource(R.string.message_status_sent)
+    val headerLabel = when (status) {
+        MessageDetails.Status.SENDING -> stringResource(R.string.message_status_sending)
+        MessageDetails.Status.DELIVERED -> stringResource(R.string.message_status_delivered)
+        MessageDetails.Status.RECEIVED -> stringResource(R.string.message_status_received)
+        MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
+        MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
+        MessageDetails.Status.SENT -> stringResource(R.string.message_status_sent)
+    }
+    val headerIcon = when (status) {
+        MessageDetails.Status.SENDING -> Icons.Rounded.Schedule
+        MessageDetails.Status.DELIVERED -> Icons.Rounded.DoneAll
+        MessageDetails.Status.RECEIVED -> Icons.Rounded.Check
+        MessageDetails.Status.FAILED -> Icons.Rounded.ErrorOutline
+        MessageDetails.Status.SAVED -> Icons.Rounded.Bookmark
+        MessageDetails.Status.SENT -> Icons.Rounded.Check
+    }
+    val headerBg = when (status) {
+        MessageDetails.Status.FAILED -> cs.errorContainer
+        MessageDetails.Status.DELIVERED -> cs.primaryContainer
+        MessageDetails.Status.SENDING -> cs.secondaryContainer
+        else -> cs.surfaceContainerHighest
+    }
+    val headerFg = when (status) {
+        MessageDetails.Status.FAILED -> cs.onErrorContainer
+        MessageDetails.Status.DELIVERED -> cs.onPrimaryContainer
+        MessageDetails.Status.SENDING -> cs.onSecondaryContainer
+        else -> cs.primary
+    }
+
+    val sendStatusText = when (status) {
+        MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
+        MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
+        MessageDetails.Status.SENDING -> stringResource(R.string.message_status_sending)
         else -> stringResource(R.string.message_status_sent)
     }
 
@@ -374,43 +454,168 @@ internal fun ExpandableMessageDetailsCard(
     } else {
         stringResource(R.string.message_detail_time_unavailable)
     }
+    val anchorTime = sentTime ?: msg.timestamp
+    val gregorianText = gregorianCompanion(anchorTime, calendar)?.inAppNumerals()
+    val segmentMeta = if (kind == MessageDetails.Kind.SMS && msg.body.isNotBlank() && !msg.locked) {
+        val stats = SmsSegmentCounter.count(msg.body)
+        if (stats.isUnicode) "${msg.body.length} · ${stats.segments} UCS-2".inAppNumerals()
+        else "${msg.body.length} · ${stats.segments} GSM".inAppNumerals()
+    } else null
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+        enter = fadeIn(motionTween(reduceMotion, Motion.DURATION_SHORT4)) +
+            expandVertically(motionSpring(reduceMotion)),
+        exit = fadeOut(motionTween(reduceMotion, Motion.DURATION_SHORT4)) +
+            shrinkVertically(motionSpring(reduceMotion)),
         modifier = modifier
     ) {
         Surface(
-            color = cs.surfaceContainerHigh.copy(alpha = 0.94f),
-            shape = RoundedCornerShape(12.dp),
-            tonalElevation = 1.dp,
+            color = cs.surfaceContainerHigh,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)),
+            tonalElevation = 2.dp,
+            shadowElevation = 2.dp,
             modifier = Modifier
-                .padding(top = 4.dp, bottom = 4.dp)
-                .widthIn(min = 210.dp, max = 300.dp)
+                .padding(top = 6.dp, bottom = 4.dp)
+                .widthIn(min = 232.dp, max = 316.dp)
+                .testTag("expandable_message_details_card")
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                InlineDetailLine(
-                    title = stringResource(R.string.message_detail_send_row),
-                    dateTime = sendTimeText,
-                    status = sendStatusText,
-                    statusColor = if (status == MessageDetails.Status.FAILED) cs.error else cs.primary
-                )
-                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
-                InlineDetailLine(
-                    title = receiveOrDeliveryLabel,
-                    dateTime = receiveOrDeliveryTimeText,
-                    status = receiveOrDeliveryStatus,
-                    statusColor = when {
-                        status == MessageDetails.Status.FAILED && msg.isMe -> cs.error
-                        status == MessageDetails.Status.DELIVERED && msg.isMe -> cs.waCheckDelivered
-                        !msg.isMe -> cs.primary
-                        else -> cs.onSurfaceVariant
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Expressive tonal status header banner
+                Surface(
+                    color = headerBg,
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(cs.surface.copy(alpha = 0.72f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = headerIcon,
+                                contentDescription = null,
+                                tint = headerFg,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Text(
+                            text = headerLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = headerFg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = cs.surface.copy(alpha = 0.75f)
+                        ) {
+                            Text(
+                                text = kindText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = headerFg,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
                     }
-                )
+                }
+
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    InlineDetailLine(
+                        title = stringResource(R.string.message_detail_send_row),
+                        dateTime = sendTimeText,
+                        status = sendStatusText,
+                        statusColor = if (status == MessageDetails.Status.FAILED) cs.error else cs.primary,
+                        icon = Icons.Rounded.Schedule
+                    )
+                    HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
+                    InlineDetailLine(
+                        title = receiveOrDeliveryLabel,
+                        dateTime = receiveOrDeliveryTimeText,
+                        status = receiveOrDeliveryStatus,
+                        statusColor = when {
+                            status == MessageDetails.Status.FAILED && msg.isMe -> cs.error
+                            status == MessageDetails.Status.DELIVERED && msg.isMe -> cs.waCheckDelivered
+                            !msg.isMe -> cs.primary
+                            else -> cs.onSurfaceVariant
+                        },
+                        icon = if (status == MessageDetails.Status.DELIVERED) Icons.Rounded.DoneAll else Icons.Rounded.Check
+                    )
+                    if (gregorianText != null) {
+                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.message_detail_gregorian),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = cs.onSurfaceVariant
+                            )
+                            Text(
+                                text = gregorianText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = cs.onSurface
+                            )
+                        }
+                    }
+                    if (segmentMeta != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = cs.surfaceContainerLowest
+                            ) {
+                                Text(
+                                    text = segmentMeta,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (status == MessageDetails.Status.FAILED && msg.isMe) {
+                        val reason = SmsSendTracker.failureReasonOf(context, msg.id)
+                        val detail = SmsSendTracker.failureDetailOf(context, msg.id)
+                        if (reason != null) {
+                            val baseReason = stringResource(reason.messageRes())
+                            val fullReason = if (detail.isNotBlank()) "$baseReason ($detail)" else baseReason
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = cs.errorContainer.copy(alpha = 0.72f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = fullReason,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onErrorContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -421,31 +626,64 @@ internal fun InlineDetailLine(
     title: String,
     dateTime: String,
     status: String,
-    statusColor: Color
+    statusColor: Color,
+    icon: ImageVector? = null
 ) {
     val cs = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(statusColor.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = statusColor,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = cs.onSurfaceVariant
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = statusColor.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = statusColor,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
             Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = cs.onSurfaceVariant
-            )
-            Text(
-                text = status,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                color = statusColor
+                text = dateTime,
+                style = MaterialTheme.typography.labelMedium,
+                color = cs.onSurface
             )
         }
-        Text(
-            text = dateTime,
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurface
-        )
     }
 }
 

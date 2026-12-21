@@ -32,9 +32,19 @@ val PoppinsFontFamily: FontFamily = FontFamily(
     Font(R.font.poppins_semibold, FontWeight.SemiBold),
     Font(R.font.poppins_bold, FontWeight.Bold)
 )
-val CairoFontFamily: FontFamily = FontFamily(Font(R.font.cairo, FontWeight.Normal))
-val IbmPlexArabicFontFamily: FontFamily = FontFamily(Font(R.font.ibm_plex_sans_arabic, FontWeight.Normal))
-val TajawalFontFamily: FontFamily = FontFamily(Font(R.font.tajawal, FontWeight.Normal))
+val CairoFontFamily: FontFamily = variableFont(R.font.cairo)
+val IbmPlexArabicFontFamily: FontFamily = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold)
+)
+val TajawalFontFamily: FontFamily = FontFamily(
+    Font(R.font.tajawal, FontWeight.Normal),
+    Font(R.font.tajawal_medium, FontWeight.Medium),
+    Font(R.font.tajawal_bold, FontWeight.SemiBold),
+    Font(R.font.tajawal_bold, FontWeight.Bold)
+)
 
 object AppFonts {
     /** Selectable fonts, in picker order (default first). */

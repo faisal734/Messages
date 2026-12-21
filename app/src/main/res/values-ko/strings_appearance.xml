@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">파스텔</string>
     <string name="appearance_icon_mono">모노</string>
+
+    <string name="appearance_palette_title">색상 팔레트</string>
+    <string name="palette_blue">사파이어</string>
+    <string name="palette_emerald">에메랄드</string>
+    <string name="palette_violet">바이올렛</string>
+    <string name="palette_coral">코랄</string>
+    <string name="palette_rose">로즈</string>
+    <string name="palette_teal">청록</string>
+    <string name="palette_amber">호박</string>
 </resources>

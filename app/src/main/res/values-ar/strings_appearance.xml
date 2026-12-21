@@ -49,4 +49,13 @@
     <string name="appearance_icon_amoled">AMOLED</string>
     <string name="appearance_icon_pastel">باستيل</string>
     <string name="appearance_icon_mono">أحادية اللون</string>
+
+    <string name="appearance_palette_title">لوحة الألوان</string>
+    <string name="palette_blue">ياقوت أزرق</string>
+    <string name="palette_emerald">زمرد</string>
+    <string name="palette_violet">بنفسجي</string>
+    <string name="palette_coral">مرجاني</string>
+    <string name="palette_rose">وردي</string>
+    <string name="palette_teal">تركواز</string>
+    <string name="palette_amber">كهرمان</string>
 </resources>
