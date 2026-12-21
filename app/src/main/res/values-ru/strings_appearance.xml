@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">Настроить оформление</string>
+    <string name="appearance_customize_subtitle">Шрифты, обои, градиенты, плотность, аватары, значки</string>
+    <string name="appearance_preview_sample">Привет! Как дела?</string>
+
+    <string name="appearance_wallpaper_title">Обои чата</string>
+    <string name="appearance_wallpaper_pick">Выбрать фото</string>
+    <string name="appearance_wallpaper_clear">Очистить</string>
+    <string name="appearance_wallpaper_dim">Затемнение: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">Размытие: %1$d dp</string>
+
+    <string name="appearance_pattern_none">Нет</string>
+    <string name="appearance_pattern_dots">Точки</string>
+    <string name="appearance_pattern_grid">Сетка</string>
+    <string name="appearance_pattern_diagonal">Диагональ</string>
+    <string name="appearance_pattern_diamonds">Ромбы</string>
+
+    <string name="appearance_gradient_bubbles">Градиентные пузыри</string>
+    <string name="appearance_frosted_bars">Полупрозрачные верхняя и нижняя панели</string>
+    <string name="appearance_floating_date">Плавающая дата при прокрутке</string>
+
+    <string name="appearance_density_title">Плотность списка чатов</string>
+    <string name="appearance_density_compact">Компактная</string>
+    <string name="appearance_density_default">Обычная</string>
+    <string name="appearance_density_cozy">Просторная</string>
+
+    <string name="appearance_preview_lines_title">Строки предпросмотра</string>
+    <string name="appearance_preview_lines_count">%1$d стр.</string>
+
+    <string name="appearance_avatar_shape_title">Форма аватара</string>
+    <string name="appearance_avatar_circle">Круг</string>
+    <string name="appearance_avatar_squircle">Сквиркл</string>
+    <string name="appearance_avatar_rounded">Скруглённый</string>
+    <string name="appearance_avatar_hexagon">Шестиугольник</string>
+
+    <string name="appearance_badge_style_title">Стиль значка непрочитанных</string>
+    <string name="appearance_badge_pill">Пилюля</string>
+    <string name="appearance_badge_circle">Круг</string>
+    <string name="appearance_badge_dot">Точка</string>
+    <string name="appearance_badge_outlined">Контур</string>
+
+    <string name="appearance_app_icon_title">Значок приложения</string>
+    <string name="appearance_icon_default">Классический</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">Пастель</string>
+    <string name="appearance_icon_mono">Моно</string>
+</resources>

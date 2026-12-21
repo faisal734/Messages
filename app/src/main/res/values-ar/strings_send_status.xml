@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">فشل الإرسال</string>
+    <string name="send_fail_inline">فشل الإرسال · %1$s</string>
+    <string name="send_fail_snackbar">فشل إرسال الرسالة: %1$s</string>
+    <string name="send_fail_notif_with_reason">تعذّر الإرسال إلى %1$s: %2$s</string>
+    <string name="send_fail_retry_action">إعادة الإرسال</string>
+
+    <string name="send_fail_reason_generic">رفضت الشبكة إرسال الرسالة</string>
+    <string name="send_fail_reason_no_service">لا توجد تغطية شبكة</string>
+    <string name="send_fail_reason_radio_off">الاتصال الخلوي مغلق</string>
+    <string name="send_fail_reason_airplane_mode">وضع الطيران مفعّل</string>
+    <string name="send_fail_reason_no_sim">لا توجد شريحة اتصال</string>
+    <string name="send_fail_reason_permission">يلزم منح إذن الرسائل النصية</string>
+    <string name="send_fail_reason_invalid_address">رقم الهاتف غير صالح</string>
+    <string name="send_fail_reason_limit_exceeded">تم تجاوز حد إرسال الرسائل</string>
+    <string name="send_fail_reason_short_code">الرقم المختصر غير مسموح به</string>
+    <string name="send_fail_reason_fdn">محظور عبر قائمة الأرقام الثابتة</string>
+    <string name="send_fail_reason_null_pdu">خطأ في ترميز الرسالة</string>
+    <string name="send_fail_reason_timeout">لم يصل تأكيد الإرسال من الشبكة</string>
+    <string name="send_fail_reason_mms">تعذّر إرسال رسالة الوسائط</string>
+</resources>

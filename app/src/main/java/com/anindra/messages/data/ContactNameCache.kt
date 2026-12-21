@@ -21,7 +21,10 @@ class ContactNameCache(
     @Synchronized
     fun getOrResolve(address: String, resolve: (String) -> String?): String? {
         val now = clock()
-        entries[address]?.let { if (now - it.at < ttlMs) return it.name }
+        entries[address]?.let { entry ->
+            val maxAge = if (entry.name == null) MISS_TTL_MS else ttlMs
+            if (now - entry.at < maxAge) return entry.name
+        }
         val name = resolve(address)
         entries[address] = Entry(name, now)
         return name
@@ -36,5 +39,7 @@ class ContactNameCache(
     companion object {
         /** How long a resolved name is trusted before it is re-read. */
         const val DEFAULT_TTL_MS = 5 * 60 * 1000L
+        /** How long a miss ("no contact") is cached before retrying. */
+        const val MISS_TTL_MS = 10_000L
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">自訂外觀</string>
+    <string name="appearance_customize_subtitle">字體、桌布、漸層、密度、頭像、圖示</string>
+    <string name="appearance_preview_sample">你好！最近好嗎？</string>
+
+    <string name="appearance_wallpaper_title">聊天桌布</string>
+    <string name="appearance_wallpaper_pick">選擇照片</string>
+    <string name="appearance_wallpaper_clear">清除</string>
+    <string name="appearance_wallpaper_dim">暗化程度：%1$d%%</string>
+    <string name="appearance_wallpaper_blur">模糊程度：%1$d dp</string>
+
+    <string name="appearance_pattern_none">無</string>
+    <string name="appearance_pattern_dots">圓點</string>
+    <string name="appearance_pattern_grid">網格</string>
+    <string name="appearance_pattern_diagonal">斜紋</string>
+    <string name="appearance_pattern_diamonds">菱形</string>
+
+    <string name="appearance_gradient_bubbles">漸層氣泡</string>
+    <string name="appearance_frosted_bars">毛玻璃頂部與底部列</string>
+    <string name="appearance_floating_date">捲動時浮動日期</string>
+
+    <string name="appearance_density_title">對話清單密度</string>
+    <string name="appearance_density_compact">緊湊</string>
+    <string name="appearance_density_default">預設</string>
+    <string name="appearance_density_cozy">寬鬆</string>
+
+    <string name="appearance_preview_lines_title">訊息預覽行數</string>
+    <string name="appearance_preview_lines_count">%1$d 行</string>
+
+    <string name="appearance_avatar_shape_title">頭像形狀</string>
+    <string name="appearance_avatar_circle">圓形</string>
+    <string name="appearance_avatar_squircle">超橢圓</string>
+    <string name="appearance_avatar_rounded">圓角</string>
+    <string name="appearance_avatar_hexagon">六邊形</string>
+
+    <string name="appearance_badge_style_title">未讀徽章樣式</string>
+    <string name="appearance_badge_pill">膠囊</string>
+    <string name="appearance_badge_circle">圓形</string>
+    <string name="appearance_badge_dot">圓點</string>
+    <string name="appearance_badge_outlined">外框</string>
+
+    <string name="appearance_app_icon_title">應用程式圖示</string>
+    <string name="appearance_icon_default">經典</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">粉彩</string>
+    <string name="appearance_icon_mono">單色</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">自定义外观</string>
+    <string name="appearance_customize_subtitle">字体、壁纸、渐变、密度、头像、图标</string>
+    <string name="appearance_preview_sample">你好！最近怎么样？</string>
+
+    <string name="appearance_wallpaper_title">聊天壁纸</string>
+    <string name="appearance_wallpaper_pick">选择照片</string>
+    <string name="appearance_wallpaper_clear">清除</string>
+    <string name="appearance_wallpaper_dim">暗化程度：%1$d%%</string>
+    <string name="appearance_wallpaper_blur">模糊程度：%1$d dp</string>
+
+    <string name="appearance_pattern_none">无</string>
+    <string name="appearance_pattern_dots">圆点</string>
+    <string name="appearance_pattern_grid">网格</string>
+    <string name="appearance_pattern_diagonal">斜纹</string>
+    <string name="appearance_pattern_diamonds">菱形</string>
+
+    <string name="appearance_gradient_bubbles">渐变气泡</string>
+    <string name="appearance_frosted_bars">磨砂顶部与底部栏</string>
+    <string name="appearance_floating_date">滚动时浮动日期</string>
+
+    <string name="appearance_density_title">对话列表密度</string>
+    <string name="appearance_density_compact">紧凑</string>
+    <string name="appearance_density_default">默认</string>
+    <string name="appearance_density_cozy">舒适</string>
+
+    <string name="appearance_preview_lines_title">消息预览行数</string>
+    <string name="appearance_preview_lines_count">%1$d 行</string>
+
+    <string name="appearance_avatar_shape_title">头像形状</string>
+    <string name="appearance_avatar_circle">圆形</string>
+    <string name="appearance_avatar_squircle">超椭圆</string>
+    <string name="appearance_avatar_rounded">圆角</string>
+    <string name="appearance_avatar_hexagon">六边形</string>
+
+    <string name="appearance_badge_style_title">未读徽标样式</string>
+    <string name="appearance_badge_pill">胶囊</string>
+    <string name="appearance_badge_circle">圆形</string>
+    <string name="appearance_badge_dot">圆点</string>
+    <string name="appearance_badge_outlined">描边</string>
+
+    <string name="appearance_app_icon_title">应用图标</string>
+    <string name="appearance_icon_default">经典</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">柔和</string>
+    <string name="appearance_icon_mono">单色</string>
+</resources>

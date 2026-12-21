@@ -361,16 +361,16 @@ internal fun ExpandableMessageDetailsCard(
 
     val receiveOrDeliveryTimeText = if (msg.isMe) {
         when {
-            deliveredTime != null -> formatDateTime(deliveredTime, DateStyle.DayWithYear, is24Hour, calendar)
+            deliveredTime != null -> formatDateTime(deliveredTime, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals()
             status == MessageDetails.Status.DELIVERED -> stringResource(R.string.message_detail_time_unavailable)
             else -> "—"
         }
     } else {
-        formatDateTime(msg.timestamp, DateStyle.DayWithYear, is24Hour, calendar)
+        formatDateTime(msg.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals()
     }
 
     val sendTimeText = if (sentTime != null) {
-        formatDateTime(sentTime, DateStyle.DayWithYear, is24Hour, calendar)
+        formatDateTime(sentTime, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals()
     } else {
         stringResource(R.string.message_detail_time_unavailable)
     }

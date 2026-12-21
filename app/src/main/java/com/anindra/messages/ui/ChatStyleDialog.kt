@@ -1,5 +1,8 @@
 package com.anindra.messages.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,15 +58,37 @@ import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.ui.theme.incomingBubble
 import com.anindra.messages.ui.theme.outgoingBubble
 
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import com.anindra.messages.data.WallpaperConfig
+import com.anindra.messages.data.WallpaperPattern
+import com.anindra.messages.data.WallpaperStore
+
 @Composable
 internal fun ChatStyleDialog(
     initialStyle: ChatStyle,
     onApply: (ChatStyle) -> Unit,
     onReset: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    wallpaperScopeKey: String = "chat_default"
 ) {
     var draft by remember(initialStyle) { mutableStateOf(initialStyle) }
+    val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
+    val wpPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val path = WallpaperStore.saveImage(context, uri, wallpaperScopeKey)
+            if (path != null) {
+                draft = draft.copy(wallpaper = draft.wallpaper.copy(imagePath = path))
+            }
+        }
+    }
 
     val previewIncomingBg = draft.incomingArgb?.let { Color(it) } ?: cs.incomingBubble
     val previewIncomingInk = draft.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onSurface
@@ -113,9 +138,20 @@ internal fun ChatStyleDialog(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.Bottom
                         ) {
+                            val outShape = draft.shape.corners(BubblePosition.SINGLE, isMe = true).toShape()
                             Surface(
-                                color = previewOutgoingBg,
-                                shape = draft.shape.corners(BubblePosition.SINGLE, isMe = true).toShape()
+                                color = if (draft.gradientBubbles) Color.Transparent else previewOutgoingBg,
+                                shape = outShape,
+                                modifier = if (draft.gradientBubbles) {
+                                    Modifier.background(
+                                        Brush.linearGradient(
+                                            listOf(previewOutgoingBg, previewOutgoingBg.gradientPartner())
+                                        ),
+                                        shape = outShape
+                                    )
+                                } else {
+                                    Modifier
+                                }
                             ) {
                                 Text(
                                     text = stringResource(R.string.chat_style_preview_outgoing),
@@ -209,8 +245,72 @@ internal fun ChatStyleDialog(
                     onSelect = { draft = draft.copy(accentKey = it) }
                 )
 
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { draft = draft.copy(gradientBubbles = !draft.gradientBubbles) }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.appearance_gradient_bubbles),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Switch(
+                        checked = draft.gradientBubbles,
+                        onCheckedChange = { draft = draft.copy(gradientBubbles = it) }
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.appearance_wallpaper_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = cs.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            wpPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }) {
+                            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.appearance_wallpaper_pick))
+                        }
+                        if (draft.wallpaper.imagePath.isNotBlank()) {
+                            OutlinedButton(onClick = {
+                                WallpaperStore.clearImage(context, wallpaperScopeKey)
+                                draft = draft.copy(wallpaper = draft.wallpaper.copy(imagePath = ""))
+                            }) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.appearance_wallpaper_clear))
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WallpaperPattern.entries.forEach { pat ->
+                            FilterChip(
+                                selected = draft.wallpaper.imagePath.isBlank() && draft.wallpaper.pattern == pat,
+                                onClick = {
+                                    draft = draft.copy(
+                                        wallpaper = draft.wallpaper.copy(imagePath = "", pattern = pat)
+                                    )
+                                },
+                                label = { Text(wallpaperPatternLabel(pat)) }
+                            )
+                        }
+                    }
+                }
+
                 TextButton(
                     onClick = {
+                        WallpaperStore.clearImage(context, wallpaperScopeKey)
                         draft = ChatStyle.DEFAULT
                         onReset()
                     },

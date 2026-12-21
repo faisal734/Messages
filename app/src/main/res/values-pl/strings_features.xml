@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">Odpowiedz</string>
+    <string name="reply_label">Odpowiedź</string>
+    <string name="reply_excerpt_label">Odpowiedź na część</string>
+    <string name="reply_cost_chars">+%d zn.</string>
+    <string name="reply_excerpt_dialog_title">Odpowiedz na część wiadomości</string>
+    <string name="reply_excerpt_dialog_hint">Zaznacz tylko potrzebne słowa, aby oszczędzać znaki SMS.</string>
+    <string name="reply_excerpt_preview">Cytat: %s</string>
+    <string name="reply_excerpt_action">Odpowiedz na zaznaczenie</string>
+    <string name="phone_action_call">Zadzwoń</string>
+    <string name="phone_action_copy">Kopiuj numer</string>
+    <string name="phone_action_message">Wyślij wiadomość</string>
+    <string name="phone_action_save">Dodaj do kontaktów</string>
+    <string name="phone_action_copied">Skopiowano numer</string>
+    <string name="numeral_style_title">Wyświetlanie cyfr</string>
+    <string name="numeral_style_english">Angielskie (123)</string>
+    <string name="numeral_style_arabic">Arabskie (١٢٣)</string>
+</resources>

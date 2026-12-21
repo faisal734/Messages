@@ -56,21 +56,23 @@ object ContactLookup {
 
     /** The number shapes worth asking the provider about, best first. */
     fun queryForms(number: String, canonicalNumber: String): List<String> {
-        val e164 = PhoneNumberUtils.toE164(number, PhoneNumberUtils.region())
-        val digits = number.filter { it.isDigit() }
         val forms = linkedSetOf<String>()
-        e164?.filter { it.isDigit() }?.let { forms += it }
+        forms.addAll(ContactPhoneMatcher.queryCandidates(number))
+        val e164 = PhoneNumberUtils.toE164(number, PhoneNumberUtils.region())
+        e164?.let {
+            forms += it
+            ContactPhoneMatcher.asciiDigitsOnly(it).takeIf { d -> d.isNotEmpty() }?.let { d -> forms += d }
+        }
+        val digits = ContactPhoneMatcher.asciiDigitsOnly(number)
         if (digits.isNotEmpty()) {
             forms += digits
             // Drop a leading country code: providers index the national form too.
-            val regionDigits = PhoneNumberUtils.region()
-                .let { PhoneNumberUtils.toE164(number, it) }
-                ?.filter { it.isDigit() }
+            val regionDigits = e164?.let(ContactPhoneMatcher::asciiDigitsOnly)
             if (regionDigits != null && digits.length > regionDigits.length) {
                 forms += digits.takeLast(digits.length - 1)
             }
         }
-        canonicalNumber.filter { it.isDigit() }
+        ContactPhoneMatcher.asciiDigitsOnly(canonicalNumber)
             .takeIf { it.isNotEmpty() }
             ?.let { forms += it }
         return forms.toList()
@@ -161,8 +163,8 @@ object ContactLookup {
      */
     fun compareDigits(a: String?, b: String?): Boolean {
         if (a.isNullOrEmpty() || b.isNullOrEmpty()) return false
-        val x = a.filter { it.isDigit() }.takeLast(MIN_MATCH_DIGITS)
-        val y = b.filter { it.isDigit() }.takeLast(MIN_MATCH_DIGITS)
+        val x = ContactPhoneMatcher.asciiDigitsOnly(a).takeLast(MIN_MATCH_DIGITS)
+        val y = ContactPhoneMatcher.asciiDigitsOnly(b).takeLast(MIN_MATCH_DIGITS)
         return x.length == MIN_MATCH_DIGITS && x == y
     }
 
@@ -206,42 +208,87 @@ object ContactLookup {
             val tails = HashMap<String, MutableList<IndexEntry>>()
             val shorts = HashMap<String, MutableList<IndexEntry>>()
             var failed = false
-            try {
+            fun loadEntries(projection: Array<String>) {
                 context.contentResolver.query(
                     ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    arrayOf(NUMBER, CONTACT_ID,
-                        ContactsContract.Contacts.DISPLAY_NAME,
-                        ContactsContract.Contacts.PHOTO_URI,
-                        ContactsContract.Contacts.PHOTO_ID),
+                    projection,
                     null, null, null
                 )?.use { c ->
                     val numIdx = c.getColumnIndex(NUMBER)
+                    val normIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER)
                     // Phone._ID and Contacts._ID are both "_id"; on the phone table
                     // "_id" is the data row, so the contact id is CONTACT_ID.
                     val idIdx = c.getColumnIndex(CONTACT_ID)
                     val nameIdx = c.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
+                    val primaryNameIdx = c.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)
                     val photoIdx = c.getColumnIndex(ContactsContract.Contacts.PHOTO_URI)
                     val photoIdIdx = c.getColumnIndex(ContactsContract.Contacts.PHOTO_ID)
                     while (c.moveToNext()) {
-                        val n = if (numIdx >= 0) c.getString(numIdx) else null
-                        val digits = n?.let(SyncBatchPlanner::digitsOnly) ?: ""
-                        if (digits.length < 3) continue
+                        val rawNum = if (numIdx >= 0) c.getString(numIdx) else null
+                        val normNum = if (normIdx >= 0) c.getString(normIdx) else null
+                        val n = rawNum?.takeIf { it.isNotBlank() } ?: normNum ?: continue
+                        val digits = ContactPhoneMatcher.asciiDigitsOnly(n)
+                        val normDigits = normNum?.let(ContactPhoneMatcher::asciiDigitsOnly).orEmpty()
+                        val bestDigits = if (digits.length >= 3) digits else normDigits
+                        if (bestDigits.length < 3) continue
+                        val primaryName = if (primaryNameIdx >= 0) c.getString(primaryNameIdx) else null
+                        val displayName = if (nameIdx >= 0) c.getString(nameIdx) else null
+                        val resolvedName = primaryName?.takeIf { !ContactPhoneMatcher.isPhoneLikeName(it, n) }
+                            ?: displayName?.takeIf { it.isNotBlank() }
+                            ?: primaryName
                         val entry = IndexEntry(
-                            n ?: "",
-                            digits,
-                            if (nameIdx >= 0) c.getString(nameIdx) else null,
+                            ContactPhoneMatcher.normalizeDigits(n),
+                            bestDigits,
+                            resolvedName,
                             if (idIdx >= 0) (c.getString(idIdx) ?: "") else "",
                             if (photoIdx >= 0) c.getString(photoIdx) else null,
                             if (photoIdIdx >= 0 && !c.isNull(photoIdIdx)) c.getLong(photoIdIdx) else null
                         )
-                        if (digits.length >= MIN_MATCH_DIGITS) {
+                        if (bestDigits.length >= MIN_MATCH_DIGITS) {
                             out += entry
-                            val tail = digits.substring(digits.length - MIN_MATCH_DIGITS)
+                            val tail = bestDigits.substring(bestDigits.length - MIN_MATCH_DIGITS)
                             tails.getOrPut(tail) { ArrayList(2) }.add(entry)
+                            if (normDigits.length >= MIN_MATCH_DIGITS) {
+                                val normTail = normDigits.substring(normDigits.length - MIN_MATCH_DIGITS)
+                                if (normTail != tail) {
+                                    tails.getOrPut(normTail) { ArrayList(2) }.add(entry)
+                                }
+                            }
                         } else {
-                            shorts.getOrPut(digits) { ArrayList(2) }.add(entry)
+                            shorts.getOrPut(bestDigits) { ArrayList(2) }.add(entry)
                         }
                     }
+                }
+            }
+            try {
+                loadEntries(
+                    arrayOf(
+                        NUMBER,
+                        ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER,
+                        CONTACT_ID,
+                        ContactsContract.Contacts.DISPLAY_NAME,
+                        ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                        ContactsContract.Contacts.PHOTO_URI,
+                        ContactsContract.Contacts.PHOTO_ID
+                    )
+                )
+            } catch (_: IllegalArgumentException) {
+                // Fallback for OEM providers that reject NORMALIZED_NUMBER / DISPLAY_NAME_PRIMARY.
+                out.clear()
+                tails.clear()
+                shorts.clear()
+                try {
+                    loadEntries(
+                        arrayOf(
+                            NUMBER,
+                            CONTACT_ID,
+                            ContactsContract.Contacts.DISPLAY_NAME,
+                            ContactsContract.Contacts.PHOTO_URI,
+                            ContactsContract.Contacts.PHOTO_ID
+                        )
+                    )
+                } catch (_: Exception) {
+                    failed = true
                 }
             } catch (_: Exception) {
                 failed = true
@@ -264,17 +311,29 @@ object ContactLookup {
     }
 
     internal fun resolveNameFromIndex(context: Context, number: String): NameLookup {
-        if (number.isBlank() || number.any { it.isLetter() }) return NameLookup.Hit(null)
-        val wanted = SyncBatchPlanner.digitsOnly(number)
+        val cleaned = ContactPhoneMatcher.normalizeDigits(number)
+        if (cleaned.isBlank() || ContactPhoneMatcher.isAlphanumericSender(cleaned)) {
+            return NameLookup.Hit(null)
+        }
+        val wanted = ContactPhoneMatcher.asciiDigitsOnly(cleaned)
         if (wanted.length < 3) return NameLookup.Hit(null)
         if (wanted.length >= MIN_MATCH_DIGITS) {
             val tail = wanted.substring(wanted.length - MIN_MATCH_DIGITS)
             val known = tailEntries(context, tail) ?: return NameLookup.NeedsProvider
-            if (known.isEmpty()) return NameLookup.Hit(null)
-            val matches = known.filter { AddressIdentity.samePerson(it.number, number) }
-                .distinctBy { it.id }
-            return if (matches.size == 1 && matches.first().id.isNotBlank()) {
-                NameLookup.Hit(matches.first().name)
+            if (known.isEmpty()) return NameLookup.NeedsProvider
+            val matches = known.filter {
+                ContactPhoneMatcher.samePhoneByTailOrPrefix(
+                    it.number,
+                    cleaned,
+                    regionMatch = AddressIdentity::samePerson
+                )
+            }
+            val best = ContactPhoneMatcher.bestDisplayName(
+                matches.map { it.id to it.name },
+                cleaned
+            )
+            return if (!best.isNullOrBlank()) {
+                NameLookup.Hit(best)
             } else {
                 NameLookup.NeedsProvider
             }
@@ -283,10 +342,14 @@ object ContactLookup {
             index(context)
             indexByShort ?: return NameLookup.NeedsProvider
         }
-        val known = shorts[wanted].orEmpty().distinctBy { it.id }
-        if (known.isEmpty()) return NameLookup.Hit(null)
-        return if (known.size == 1 && known.first().id.isNotBlank()) {
-            NameLookup.Hit(known.first().name)
+        val known = shorts[wanted].orEmpty()
+        if (known.isEmpty()) return NameLookup.NeedsProvider
+        val best = ContactPhoneMatcher.bestDisplayName(
+            known.map { it.id to it.name },
+            cleaned
+        )
+        return if (!best.isNullOrBlank()) {
+            NameLookup.Hit(best)
         } else {
             NameLookup.NeedsProvider
         }
@@ -376,18 +439,17 @@ object ContactLookup {
         rows.firstOrNull { it.first != null }
 
     private fun match(context: Context, number: String): IndexEntry? {
-        val wanted = SyncBatchPlanner.digitsOnly(number)
+        val cleaned = ContactPhoneMatcher.normalizeDigits(number)
+        val wanted = ContactPhoneMatcher.asciiDigitsOnly(cleaned)
         if (wanted.length < MIN_MATCH_DIGITS) return null
         val wantedTail = wanted.substring(wanted.length - MIN_MATCH_DIGITS)
         val matches = tailEntries(context, wantedTail).orEmpty().filter {
-                // libphonenumber decides, using the number's own country plan:
-                // trunk prefixes (0, 8, 06, …) and country codes are handled by
-                // metadata, and a same-tail number from another country is
-                // rejected (the Swiss +41 vs Swedish 070 case, #444).
-                AddressIdentity.samePerson(it.number, number)
+            ContactPhoneMatcher.samePhoneByTailOrPrefix(
+                it.number,
+                cleaned,
+                regionMatch = AddressIdentity::samePerson
+            )
         }
-            // One contact can hold the number in several spellings; that is still
-            // one person, not an ambiguity.
             .distinctBy { it.id }
         if (matches.size != 1) return null
         val e = matches.first()

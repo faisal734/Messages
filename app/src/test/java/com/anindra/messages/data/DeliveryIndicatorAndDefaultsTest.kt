@@ -28,10 +28,15 @@ class DeliveryIndicatorAndDefaultsTest {
         assertEquals("failed", MessageDetails.statusFromProvider(type = 2, providerStatus = 64))
         // STATUS_COMPLETE = 0
         assertEquals("delivered", MessageDetails.statusFromProvider(type = 2, providerStatus = 0))
+        // MESSAGE_TYPE_OUTBOX = 4 and MESSAGE_TYPE_QUEUED = 6
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 4, providerStatus = -1))
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 6, providerStatus = -1))
         // STATUS_PENDING = 32
         assertEquals("sending", MessageDetails.statusFromProvider(type = 2, providerStatus = 32))
-        // STATUS_NONE = -1
+        // STATUS_NONE = -1 on MESSAGE_TYPE_SENT = 2
         assertEquals("sent", MessageDetails.statusFromProvider(type = 2, providerStatus = -1))
+        // Unknown provider types must never guess "sent"
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 99, providerStatus = -1))
     }
 
     @Test

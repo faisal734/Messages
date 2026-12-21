@@ -34,14 +34,7 @@ object SyncBatchPlanner {
         return maxTs > lo && minTs < hi
     }
 
-    fun digitsOnly(input: String): String {
-        val sb = StringBuilder(input.length)
-        for (i in input.indices) {
-            val c = input[i]
-            if (c.isDigit()) sb.append(c)
-        }
-        return sb.toString()
-    }
+    fun digitsOnly(input: String): String = ContactPhoneMatcher.asciiDigitsOnly(input)
 }
 
 /**

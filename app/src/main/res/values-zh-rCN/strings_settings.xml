@@ -160,7 +160,7 @@
     <string name="settings_merge_subtitle">保留当前消息并加入备份中的消息</string>
     <string name="settings_restore_title">还原（替换所有）</string>
     <string name="settings_restore_subtitle">移除当前消息并还原备份</string>
-    <string name="settings_delay_with_value">发送前等待 %s 秒</string>
+    <string name="settings_delay_with_value">发送前等待 %d 秒</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
     <string name="settings_theme_amoled">Amoled</string>
@@ -179,7 +179,7 @@
     <string name="convo_your_prefix">"我："</string>
     <string name="settings_restored_msg">已还原 %s 条消息。现有对话已保留。</string>
     <string name="settings_sim_default">默认（系统）</string>
-    <string name="settings_sim_label_format">%s（SIM %s）</string>
+    <string name="settings_sim_label_format">%1$s（SIM %2$s）</string>
     <string name="settings_backup_failed">备份失败</string>
     <string name="settings_save">保存</string>
     <string name="settings_import">导入</string>

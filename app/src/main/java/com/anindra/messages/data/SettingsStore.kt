@@ -101,6 +101,10 @@ class SettingsStore(context: Context) {
         const val KEY_REACTION_CLEANUP_DONE = "reaction_cleanup_done"
         const val KEY_NOTIFICATION_DISPLAY_MODE = "notification_display_mode"
         const val KEY_CONVO_NOTIF_MODE_PREFIX = "convo_notif_mode_"
+        const val KEY_CHAT_AUTO_DELETE_PREFIX = "convo_auto_delete_"
+        const val KEY_CHAT_AUTO_DELETE_IDS = "convo_auto_delete_ids"
+        const val KEY_MESSAGE_REMINDERS = "message_reminders"
+        const val KEY_CUSTOM_CATEGORIES = "custom_categories"
         const val KEY_EMOJI_BUTTON = "emoji_button_enabled"
         const val KEY_MMS_ENABLED = "mms_enabled"
         const val KEY_PERMANENT_DELETE = "permanent_delete_enabled"
@@ -121,18 +125,41 @@ class SettingsStore(context: Context) {
          * touched the setting, and an explicit choice always wins.
          */
         internal fun seedFontFor(freshInstall: Boolean, storedFont: String?): String? =
-            if (freshInstall && storedFont == null) FONT_DM_SANS else null
+            if (freshInstall && storedFont == null) FONT_CAIRO else null
 
         const val FONT_DM_SANS = "dm_sans"
         const val FONT_INTER = "inter"
         const val FONT_FIGTREE = "figtree"
         const val FONT_POPPINS = "poppins"
+        const val FONT_CAIRO = "cairo"
+        const val FONT_IBM_PLEX_ARABIC = "ibm_plex_arabic"
+        const val FONT_TAJAWAL = "tajawal"
         const val KEY_BLOCKED_KEYWORDS = "blocked_keywords"
         const val KEY_CHAT_ZOOM_PREFIX = "chat_zoom_"
         const val KEY_CHAT_STYLE_OUT_PREFIX = "chat_style_out_"
         const val KEY_CHAT_STYLE_IN_PREFIX = "chat_style_in_"
         const val KEY_CHAT_STYLE_ACCENT_PREFIX = "chat_style_accent_"
         const val KEY_CHAT_STYLE_SHAPE_PREFIX = "chat_style_shape_"
+        const val KEY_CHAT_STYLE_GRADIENT_PREFIX = "chat_style_grad_"
+        const val KEY_CHAT_WP_IMAGE_PREFIX = "chat_wp_img_"
+        const val KEY_CHAT_WP_PATTERN_PREFIX = "chat_wp_pat_"
+        const val KEY_CHAT_WP_DIM_PREFIX = "chat_wp_dim_"
+        const val KEY_CHAT_WP_BLUR_PREFIX = "chat_wp_blur_"
+        const val KEY_AVATAR_SHAPE = "avatar_shape"
+        const val KEY_LIST_DENSITY = "list_density"
+        const val KEY_PREVIEW_LINES = "preview_lines"
+        const val KEY_UNREAD_BADGE_STYLE = "unread_badge_style"
+        const val KEY_GRADIENT_BUBBLES = "gradient_bubbles"
+        const val KEY_FROSTED_BARS = "frosted_bars"
+        const val KEY_FLOATING_DATE_PILL = "floating_date_pill"
+        const val KEY_APP_ICON_STYLE = "app_icon_style"
+        const val KEY_NUMERAL_STYLE = "numeral_style"
+        const val NUMERAL_ENGLISH = "english"
+        const val NUMERAL_ARABIC = "arabic"
+        const val KEY_GLOBAL_WP_IMAGE = "global_wp_img"
+        const val KEY_GLOBAL_WP_PATTERN = "global_wp_pat"
+        const val KEY_GLOBAL_WP_DIM = "global_wp_dim"
+        const val KEY_GLOBAL_WP_BLUR = "global_wp_blur"
         const val KEY_BACKUP_TREE_URI = "backup_tree_uri"
         const val KEY_PERIODIC_BACKUP = "periodic_backup_enabled"
         const val KEY_PERIODIC_BACKUP_INTERVAL = "periodic_backup_interval"
@@ -268,6 +295,44 @@ class SettingsStore(context: Context) {
         edit.apply()
         _revision.value++
     }
+
+    fun chatAutoDeleteFor(conversationId: Long): ChatAutoDeleteConfig =
+        ChatAutoDeleteConfig.decode(prefs.getString(KEY_CHAT_AUTO_DELETE_PREFIX + conversationId, null))
+
+    fun setChatAutoDeleteFor(
+        conversationId: Long,
+        duration: ChatAutoDeleteDuration,
+        action: ChatAutoDeleteAction,
+        now: Long = System.currentTimeMillis()
+    ) {
+        val current = chatAutoDeleteFor(conversationId)
+        val updated = ChatAutoDeleteConfig.next(current, duration, action, now)
+        val ids = (prefs.getStringSet(KEY_CHAT_AUTO_DELETE_IDS, emptySet()) ?: emptySet()).toMutableSet()
+        val edit = prefs.edit()
+        if (!updated.isEnabled) {
+            edit.remove(KEY_CHAT_AUTO_DELETE_PREFIX + conversationId)
+            ids.remove(conversationId.toString())
+        } else {
+            edit.putString(KEY_CHAT_AUTO_DELETE_PREFIX + conversationId, updated.encode())
+            ids.add(conversationId.toString())
+        }
+        edit.putStringSet(KEY_CHAT_AUTO_DELETE_IDS, ids).apply()
+        _revision.value++
+    }
+
+    fun activeChatAutoDeleteConfigs(): Map<Long, ChatAutoDeleteConfig> {
+        val ids = prefs.getStringSet(KEY_CHAT_AUTO_DELETE_IDS, emptySet()) ?: emptySet()
+        if (ids.isEmpty()) return emptyMap()
+        val out = LinkedHashMap<Long, ChatAutoDeleteConfig>(ids.size)
+        for (rawId in ids) {
+            val id = rawId.toLongOrNull() ?: continue
+            val config = chatAutoDeleteFor(id)
+            if (config.isEnabled) out[id] = config
+        }
+        return out
+    }
+
+    fun hasActiveChatAutoDelete(): Boolean = activeChatAutoDeleteConfigs().isNotEmpty()
 
     var simSubscriptionId: Int
         get() = prefs.getInt(KEY_SIM_SUBSCRIPTION_ID, DEFAULTS_SIM_SUBSCRIPTION_ID)
@@ -583,8 +648,16 @@ class SettingsStore(context: Context) {
         }
 
     var fontFamily: String
-        get() = prefs.getString(KEY_FONT_FAMILY, FONT_SYSTEM) ?: FONT_SYSTEM
+        get() = prefs.getString(KEY_FONT_FAMILY, FONT_CAIRO) ?: FONT_CAIRO
         set(v) { prefs.edit().putString(KEY_FONT_FAMILY, v).apply(); _revision.value++ }
+
+    var numeralStyle: String
+        get() = prefs.getString(KEY_NUMERAL_STYLE, NUMERAL_ENGLISH) ?: NUMERAL_ENGLISH
+        set(v) {
+            val normalized = if (v == NUMERAL_ARABIC) NUMERAL_ARABIC else NUMERAL_ENGLISH
+            prefs.edit().putString(KEY_NUMERAL_STYLE, normalized).apply()
+            _revision.value++
+        }
 
     var blockedKeywords: Set<String>
         get() = prefs.getStringSet(KEY_BLOCKED_KEYWORDS, emptySet()) ?: emptySet()
@@ -659,7 +732,57 @@ class SettingsStore(context: Context) {
         prefs.edit().putFloat(chatZoomKey(conversationId), zoom).apply()
     }
 
-    /** Per-conversation bubble colors, accent, and shape overrides. */
+    /** Global appearance preferences. */
+    var avatarShape: AvatarShapeStyle
+        get() = AvatarShapeStyle.fromKey(prefs.getString(KEY_AVATAR_SHAPE, AvatarShapeStyle.CIRCLE.key))
+        set(v) { prefs.edit().putString(KEY_AVATAR_SHAPE, v.key).apply(); _revision.value++ }
+
+    var listDensity: ListDensity
+        get() = ListDensity.fromKey(prefs.getString(KEY_LIST_DENSITY, ListDensity.DEFAULT.key))
+        set(v) { prefs.edit().putString(KEY_LIST_DENSITY, v.key).apply(); _revision.value++ }
+
+    var previewLines: Int
+        get() = prefs.getInt(KEY_PREVIEW_LINES, 1).coerceIn(1, 2)
+        set(v) { prefs.edit().putInt(KEY_PREVIEW_LINES, v.coerceIn(1, 2)).apply(); _revision.value++ }
+
+    var unreadBadgeStyle: UnreadBadgeStyle
+        get() = UnreadBadgeStyle.fromKey(prefs.getString(KEY_UNREAD_BADGE_STYLE, UnreadBadgeStyle.CIRCLE.key))
+        set(v) { prefs.edit().putString(KEY_UNREAD_BADGE_STYLE, v.key).apply(); _revision.value++ }
+
+    var gradientBubblesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_GRADIENT_BUBBLES, false)
+        set(v) { prefs.edit().putBoolean(KEY_GRADIENT_BUBBLES, v).apply(); _revision.value++ }
+
+    var frostedBarsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FROSTED_BARS, false)
+        set(v) { prefs.edit().putBoolean(KEY_FROSTED_BARS, v).apply(); _revision.value++ }
+
+    var floatingDatePillEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FLOATING_DATE_PILL, true)
+        set(v) { prefs.edit().putBoolean(KEY_FLOATING_DATE_PILL, v).apply(); _revision.value++ }
+
+    var appIconStyle: AppIconStyle
+        get() = AppIconStyle.fromKey(prefs.getString(KEY_APP_ICON_STYLE, AppIconStyle.DEFAULT.key))
+        set(v) { prefs.edit().putString(KEY_APP_ICON_STYLE, v.key).apply(); _revision.value++ }
+
+    var globalWallpaper: WallpaperConfig
+        get() = WallpaperConfig(
+            imagePath = prefs.getString(KEY_GLOBAL_WP_IMAGE, "") ?: "",
+            pattern = WallpaperPattern.fromKey(prefs.getString(KEY_GLOBAL_WP_PATTERN, WallpaperPattern.NONE.key)),
+            dimPercent = prefs.getInt(KEY_GLOBAL_WP_DIM, 30).coerceIn(0, 85),
+            blurDp = prefs.getInt(KEY_GLOBAL_WP_BLUR, 0).coerceIn(0, 24)
+        )
+        set(v) {
+            prefs.edit()
+                .putString(KEY_GLOBAL_WP_IMAGE, v.imagePath)
+                .putString(KEY_GLOBAL_WP_PATTERN, v.pattern.key)
+                .putInt(KEY_GLOBAL_WP_DIM, v.dimPercent.coerceIn(0, 85))
+                .putInt(KEY_GLOBAL_WP_BLUR, v.blurDp.coerceIn(0, 24))
+                .apply()
+            _revision.value++
+        }
+
+    /** Per-conversation bubble colors, accent, shape, gradient, and wallpaper overrides. */
     fun chatStyleFor(conversationId: Long): ChatStyle = ChatStyle(
         outgoingKey = prefs.getString(KEY_CHAT_STYLE_OUT_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
             ?: ChatStyle.DEFAULT_KEY,
@@ -669,6 +792,15 @@ class SettingsStore(context: Context) {
             ?: ChatStyle.DEFAULT_KEY,
         shape = BubbleShapeStyle.fromKey(
             prefs.getString(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId, BubbleShapeStyle.ROUNDED.key)
+        ),
+        gradientBubbles = prefs.getBoolean(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId, false),
+        wallpaper = WallpaperConfig(
+            imagePath = prefs.getString(KEY_CHAT_WP_IMAGE_PREFIX + conversationId, "") ?: "",
+            pattern = WallpaperPattern.fromKey(
+                prefs.getString(KEY_CHAT_WP_PATTERN_PREFIX + conversationId, WallpaperPattern.NONE.key)
+            ),
+            dimPercent = prefs.getInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, 30).coerceIn(0, 85),
+            blurDp = prefs.getInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, 0).coerceIn(0, 24)
         )
     )
 
@@ -678,6 +810,11 @@ class SettingsStore(context: Context) {
             .putString(KEY_CHAT_STYLE_IN_PREFIX + conversationId, style.incomingKey)
             .putString(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId, style.accentKey)
             .putString(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId, style.shape.key)
+            .putBoolean(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId, style.gradientBubbles)
+            .putString(KEY_CHAT_WP_IMAGE_PREFIX + conversationId, style.wallpaper.imagePath)
+            .putString(KEY_CHAT_WP_PATTERN_PREFIX + conversationId, style.wallpaper.pattern.key)
+            .putInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, style.wallpaper.dimPercent.coerceIn(0, 85))
+            .putInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, style.wallpaper.blurDp.coerceIn(0, 24))
             .apply()
         _revision.value++
     }
@@ -688,12 +825,71 @@ class SettingsStore(context: Context) {
             .remove(KEY_CHAT_STYLE_IN_PREFIX + conversationId)
             .remove(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId)
             .remove(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId)
+            .remove(KEY_CHAT_WP_IMAGE_PREFIX + conversationId)
+            .remove(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
+            .remove(KEY_CHAT_WP_DIM_PREFIX + conversationId)
+            .remove(KEY_CHAT_WP_BLUR_PREFIX + conversationId)
             .apply()
         _revision.value++
     }
 
     /** True when [body] contains any blocked keyword (case-insensitive). */
     fun isKeywordBlocked(body: String): Boolean = KeywordFilter.isBlocked(body, blockedKeywords)
+
+    val messageReminders: List<MessageReminder>
+        get() = MessageRemindersCodec.decode(prefs.getString(KEY_MESSAGE_REMINDERS, null))
+
+    fun setMessageReminders(items: List<MessageReminder>) {
+        prefs.edit().putString(KEY_MESSAGE_REMINDERS, MessageRemindersCodec.encode(items)).apply()
+        _revision.value++
+    }
+
+    fun upsertMessageReminder(reminder: MessageReminder) {
+        val next = messageReminders.filterNot { it.messageId == reminder.messageId } + reminder
+        setMessageReminders(next)
+    }
+
+    fun removeMessageReminder(id: Long) {
+        setMessageReminders(messageReminders.filterNot { it.id == id })
+    }
+
+    fun reminderForMessage(messageId: Long): MessageReminder? =
+        messageReminders.firstOrNull { it.messageId == messageId && it.triggerAtMillis > System.currentTimeMillis() }
+
+    val customCategories: List<CustomCategory>
+        get() = CustomCategoriesCodec.decode(prefs.getString(KEY_CUSTOM_CATEGORIES, null))
+
+    fun setCustomCategories(items: List<CustomCategory>) {
+        prefs.edit().putString(KEY_CUSTOM_CATEGORIES, CustomCategoriesCodec.encode(items)).apply()
+        _revision.value++
+    }
+
+    fun saveCustomCategory(category: CustomCategory) {
+        val existing = customCategories
+        val updated = if (existing.any { it.id == category.id }) {
+            existing.map { if (it.id == category.id) category else it }
+        } else {
+            existing + category
+        }
+        setCustomCategories(updated)
+    }
+
+    fun deleteCustomCategory(id: String) {
+        setCustomCategories(customCategories.filterNot { it.id == id })
+    }
+
+    fun toggleConversationInCustomCategory(categoryId: String, conversationId: Long) {
+        val updated = customCategories.map { cat ->
+            if (cat.id != categoryId) cat
+            else {
+                val nextIds = if (conversationId in cat.convoIds) cat.convoIds - conversationId
+                else cat.convoIds + conversationId
+                cat.copy(convoIds = nextIds)
+            }
+        }
+        setCustomCategories(updated)
+    }
 }
 
 enum class NotificationDisplayMode(val storageValue: String) {

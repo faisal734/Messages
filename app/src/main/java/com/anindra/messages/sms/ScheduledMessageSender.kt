@@ -65,13 +65,15 @@ class ScheduledMessageSender : BroadcastReceiver() {
             val repo = (context.applicationContext as MessagesApplication).repository
             val stored = repo.sendText(repo.getOrCreateConversationBlocking(address), body)
             if (stored != null) {
-                try {
-                    SmsSender.send(
-                        context, stored.id, address, body, subId,
-                        repo.settings.deliveryReportsEnabled
-                    )
-                } catch (_: Exception) {
+                val handedOff = SmsSender.send(
+                    context, stored.id, address, body, subId,
+                    repo.settings.deliveryReportsEnabled
+                )
+                if (!handedOff) {
+                    val reason = SmsSendTracker.failureReasonOf(context, stored.id)
+                        ?: SendFailureReason.GENERIC
                     repo.markMessageStatusSuspend(stored.id, "failed")
+                    NotificationHelper.showSendFailed(context, address, stored.id, reason)
                 }
             }
         } finally {

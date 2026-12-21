@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">رد</string>
+    <string name="reply_label">رد على رسالة</string>
+    <string name="reply_excerpt_label">رد على جزء</string>
+    <string name="reply_cost_chars">+%d حرف</string>
+    <string name="reply_excerpt_dialog_title">الرد على جزء من الرسالة</string>
+    <string name="reply_excerpt_dialog_hint">ظلّل الجزء المطلوب فقط لتوفير رصيد الرسائل.</string>
+    <string name="reply_excerpt_preview">الاقتباس: %s</string>
+    <string name="reply_excerpt_action">رد على التحديد</string>
+    <string name="phone_action_call">اتصال</string>
+    <string name="phone_action_copy">نسخ الرقم</string>
+    <string name="phone_action_message">إرسال رسالة</string>
+    <string name="phone_action_save">إضافة لجهات الاتصال</string>
+    <string name="phone_action_copied">تم نسخ الرقم</string>
+    <string name="numeral_style_title">طريقة عرض الأرقام</string>
+    <string name="numeral_style_english">إنجليزية (123)</string>
+    <string name="numeral_style_arabic">عربية (١٢٣)</string>
+</resources>

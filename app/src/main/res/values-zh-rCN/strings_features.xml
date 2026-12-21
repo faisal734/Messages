@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">回复</string>
+    <string name="reply_label">正在回复</string>
+    <string name="reply_excerpt_label">回复部分内容</string>
+    <string name="reply_cost_chars">+%d 字符</string>
+    <string name="reply_excerpt_dialog_title">回复消息的一部分</string>
+    <string name="reply_excerpt_dialog_hint">仅选择要引用的词语以节省短信字符。</string>
+    <string name="reply_excerpt_preview">引用：%s</string>
+    <string name="reply_excerpt_action">回复所选内容</string>
+    <string name="phone_action_call">拨号</string>
+    <string name="phone_action_copy">复制号码</string>
+    <string name="phone_action_message">发送短信</string>
+    <string name="phone_action_save">添加到通讯录</string>
+    <string name="phone_action_copied">已复制号码</string>
+    <string name="numeral_style_title">数字显示</string>
+    <string name="numeral_style_english">英文 (123)</string>
+    <string name="numeral_style_arabic">阿拉伯数字 (١٢٣)</string>
+</resources>

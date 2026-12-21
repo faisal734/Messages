@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Call
@@ -206,9 +207,11 @@ onBack: () -> Unit,
         mutableStateOf(vm.settings.bubblesFor(conversationId))
     }
     var showNotifStyleDialog by remember { mutableStateOf(false) }
+    var showAutoDeleteDialog by remember { mutableStateOf(false) }
     var lockingPromptActive by remember { mutableStateOf(false) }
     val appNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayMode }
     val convoNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayModeFor(conversationId) }
+    val autoDeleteConfig = remember(bubbleRevision, conversationId) { vm.settings.chatAutoDeleteFor(conversationId) }
     val currentConvo = convo!!
     val isChatMuted = remember(currentConvo.mutedUntil) { MuteDuration.isMuted(currentConvo.mutedUntil) }
     val isChatLocked = currentConvo.isLocked
@@ -637,6 +640,13 @@ onBack: () -> Unit,
                             showNotifStyleDialog = true
                         }
                     )
+                    DetailCardRow(
+                        icon = Icons.Rounded.AutoDelete,
+                        title = stringResource(R.string.chat_auto_delete_title),
+                        subtitle = chatAutoDeleteSummary(autoDeleteConfig, context),
+                        drillIn = true,
+                        onClick = { showAutoDeleteDialog = true }
+                    )
                     // One control per chat (#421): the switch says whether the chat
                     // owns a channel of its own, and the label opens Android's page
                     // for it — off, silent, sound and vibration. The label is inert
@@ -827,6 +837,22 @@ onBack: () -> Unit,
                     ).show()
                 }
             }
+        )
+    }
+
+    if (showAutoDeleteDialog) {
+        ChatAutoDeleteDialog(
+            initial = autoDeleteConfig,
+            onSave = { duration, action ->
+                vm.setChatAutoDelete(conversationId, duration, action)
+                showAutoDeleteDialog = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.chat_auto_delete_saved),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onDismiss = { showAutoDeleteDialog = false }
         )
     }
 

@@ -459,7 +459,7 @@ internal fun schemeFor(
 @Composable
 fun MessagesTheme(
     mode: String = "system",   // system | light | dark | amoled | dynamic
-    font: String = SettingsStore.FONT_SYSTEM,
+    font: String = SettingsStore.FONT_CAIRO,
     a11y: A11yOptions = A11yOptions.DISABLED,
     content: @Composable () -> Unit
 ) {

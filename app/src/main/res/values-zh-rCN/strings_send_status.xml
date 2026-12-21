@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">发送失败</string>
+    <string name="send_fail_inline">失败 · %1$s</string>
+    <string name="send_fail_snackbar">消息发送失败：%1$s</string>
+    <string name="send_fail_notif_with_reason">无法发送至 %1$s：%2$s</string>
+    <string name="send_fail_retry_action">重试</string>
+
+    <string name="send_fail_reason_generic">运营商拒绝发送消息</string>
+    <string name="send_fail_reason_no_service">无移动网络</string>
+    <string name="send_fail_reason_radio_off">无线电已关闭</string>
+    <string name="send_fail_reason_airplane_mode">飞行模式已开启</string>
+    <string name="send_fail_reason_no_sim">未检测到 SIM 卡</string>
+    <string name="send_fail_reason_permission">需要短信权限</string>
+    <string name="send_fail_reason_invalid_address">电话号码无效</string>
+    <string name="send_fail_reason_limit_exceeded">已达到短信发送上限</string>
+    <string name="send_fail_reason_short_code">不允许发送至短号码</string>
+    <string name="send_fail_reason_fdn">已被固定拨号拦截</string>
+    <string name="send_fail_reason_null_pdu">消息编码错误</string>
+    <string name="send_fail_reason_timeout">未收到网络确认</string>
+    <string name="send_fail_reason_mms">彩信发送错误</string>
+</resources>

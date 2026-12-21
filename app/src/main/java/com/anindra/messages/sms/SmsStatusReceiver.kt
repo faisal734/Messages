@@ -20,6 +20,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val messageId = intent.getLongExtra(EXTRA_MESSAGE_ID, -1L)
+        val sendToken = intent.getLongExtra(EXTRA_SEND_TOKEN, 0L)
         val action = intent.action
         // getResultCode() is only valid on the receiver thread; snapshot before goAsync().
         val resultCodeSnapshot = resultCode
@@ -39,10 +40,44 @@ class SmsStatusReceiver : BroadcastReceiver() {
                     action == SystemMmsTransport.ACTION_SEND_SENT -> mms(
                         repo, context, intent, resultCodeSnapshot
                     )
-                    resultCodeSnapshot != Activity.RESULT_OK -> fail(repo, context, messageId)
-                    action == ACTION_SMS_DELIVERED ->
-                        delivered(repo, context, messageId)
-                    else -> sent(repo, messageId)
+                    action == ACTION_SMS_TIMEOUT -> {
+                        val outcome = SmsSendTracker.markTimedOut(context, messageId, sendToken)
+                        if (outcome == SmsSendTracker.Outcome.FAILED) {
+                            fail(repo, context, messageId, SendFailureReason.TIMEOUT)
+                        }
+                    }
+                    action == ACTION_SMS_DELIVERED -> {
+                        val outcome = SmsSendTracker.recordDelivered(
+                            context, messageId, sendToken, resultCodeSnapshot == Activity.RESULT_OK
+                        )
+                        when (outcome) {
+                            SmsSendTracker.Outcome.ALL_OK -> delivered(repo, context, messageId)
+                            SmsSendTracker.Outcome.FAILED -> fail(
+                                repo, context, messageId,
+                                SendFailureReason.fromSmsResultCode(resultCodeSnapshot)
+                            )
+                            else -> Unit
+                        }
+                    }
+                    else -> {
+                        val outcome = SmsSendTracker.recordSent(
+                            context, messageId, sendToken, resultCodeSnapshot == Activity.RESULT_OK
+                        )
+                        when (outcome) {
+                            SmsSendTracker.Outcome.ALL_OK -> {
+                                SmsSendTracker.cancelTimeout(context, messageId, sendToken)
+                                sent(repo, context, messageId)
+                            }
+                            SmsSendTracker.Outcome.FAILED -> {
+                                SmsSendTracker.cancelTimeout(context, messageId, sendToken)
+                                fail(
+                                    repo, context, messageId,
+                                    SendFailureReason.fromSmsResultCode(resultCodeSnapshot)
+                                )
+                            }
+                            else -> Unit
+                        }
+                    }
                 }
             } finally {
                 wakeLock.safeRelease()
@@ -66,8 +101,6 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val transactionId = intent.getStringExtra(SystemMmsTransport.EXTRA_TRANSACTION_ID)
         val httpStatus = intent.getIntExtra(android.telephony.SmsManager.EXTRA_MMS_HTTP_STATUS, 0)
         MmsTrace.i("MmsSend", "MMS send finished: code=$resultCode httpStatus=$httpStatus trId=$transactionId")
-        // The location is the PDU file's name inside the cache root; only the
-        // name is used, so an extra cannot point outside it.
         intent.getStringExtra(SystemMmsTransport.EXTRA_LOCATION)
             ?.let { File(context.cacheDir, File(it).name).delete() }
         if (transactionId == null) {
@@ -90,41 +123,58 @@ class SmsStatusReceiver : BroadcastReceiver() {
         } ?: MmsTrace.w("MmsSend", "no provider row for trId=$transactionId")
         val messageId = MmsPendingSends.take(context, transactionId) ?: return
         MmsTrace.i("MmsSend", "MMS result applied id=$messageId ok=$ok")
-        if (ok) repo.markMessageStatusSuspend(messageId, "sent")
-        else fail(repo, context, messageId)
+        if (ok) {
+            SmsSendTracker.clearFailureReason(context, messageId)
+            repo.markMessageStatusSuspend(messageId, "sent")
+            if (repo.settings.soundsEnabled) NotificationHelper.playSentSound(context, "mms")
+        } else {
+            val detail = if (httpStatus > 0) "HTTP $httpStatus" else ""
+            fail(repo, context, messageId, SendFailureReason.MMS_FAILED, detail)
+        }
     }
 
-    private suspend fun sent(repo: Repository, messageId: Long) {
-        // Fetch the row + parent conversation once, then run the two writes and
-        // (if applicable) the system provider write inside a single coroutine.
-        // Previously each step was its own suspending hop, which could hold
-        // the PendingResult across multiple executor round-trips and exceed
-        // the ~10s goAsync() timeout, leaving rows stuck in "sending".
+    private suspend fun sent(repo: Repository, context: Context, messageId: Long) {
+        // Guard against overwriting a row that was already marked failed by another part.
+        val existing = repo.messageByIdSuspend(messageId) ?: return
+        if (existing.status == "failed" || existing.status == "delivered") return
+        SmsSendTracker.clearFailureReason(context, messageId)
         repo.markMessageStatusSuspend(messageId, "sent")
-        val msg = repo.messageByIdSuspend(messageId) ?: return
-        if (msg.mediaType == "text") {
-            val convo = repo.conversationByIdSuspend(msg.conversationId) ?: return
-            repo.writeSentToSystem(convo.address, msg.body, msg.subId)
+        if (repo.settings.soundsEnabled) NotificationHelper.playSentSound(context)
+        if (existing.mediaType == "text") {
+            val convo = repo.conversationByIdSuspend(existing.conversationId) ?: return
+            repo.writeSentToSystem(convo.address, existing.body, existing.subId, messageId)
         }
     }
 
     private suspend fun delivered(repo: Repository, context: Context, messageId: Long) {
+        val existing = repo.messageByIdSuspend(messageId) ?: return
+        if (existing.status == "failed") return
+        SmsSendTracker.clearFailureReason(context, messageId)
         repo.markMessageStatusSuspend(messageId, "delivered")
-        val msg = repo.messageByIdSuspend(messageId) ?: return
-        val convo = repo.conversationByIdSuspend(msg.conversationId) ?: return
+        val convo = repo.conversationByIdSuspend(existing.conversationId) ?: return
         NotificationHelper.showDelivered(context, convo.address, messageId)
     }
 
-    private suspend fun fail(repo: Repository, context: Context, messageId: Long) {
+    private suspend fun fail(
+        repo: Repository,
+        context: Context,
+        messageId: Long,
+        reason: SendFailureReason,
+        detail: String = ""
+    ) {
+        SmsSendTracker.recordFailureReason(context, messageId, reason, detail)
         repo.markMessageStatusSuspend(messageId, "failed")
         val msg = repo.messageByIdSuspend(messageId) ?: return
         val convo = repo.conversationByIdSuspend(msg.conversationId) ?: return
-        NotificationHelper.showSendFailed(context, convo.address)
+        NotificationHelper.showSendFailed(context, convo.address, messageId, reason)
     }
 
     companion object {
         const val ACTION_SMS_SENT = "com.anindra.messages.SMS_SENT"
         const val ACTION_SMS_DELIVERED = "com.anindra.messages.SMS_DELIVERED"
+        const val ACTION_SMS_TIMEOUT = "com.anindra.messages.SMS_TIMEOUT"
         const val EXTRA_MESSAGE_ID = "mid"
+        const val EXTRA_SEND_TOKEN = "send_token"
+        const val EXTRA_PART_INDEX = "part_idx"
     }
 }

@@ -179,7 +179,7 @@
     <string name="convo_your_prefix">"شما: "</string>
     <string name="settings_restored_msg">%s پیام بازیابی شد. گفتگوهای موجود حفظ شدند.</string>
     <string name="settings_sim_default">پیش‌فرض (سیستم)</string>
-    <string name="settings_sim_label_format">%s (سیم‌کارت %s)</string>
+    <string name="settings_sim_label_format">%1$s (سیم‌کارت %2$s)</string>
     <string name="settings_backup_failed">پشتیبان‌گیری ناموفق بود</string>
     <string name="settings_save">ذخیره</string>
     <string name="settings_import">وارد کردن</string>

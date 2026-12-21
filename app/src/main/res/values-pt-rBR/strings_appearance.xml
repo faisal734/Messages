@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">Personalizar aparência</string>
+    <string name="appearance_customize_subtitle">Fontes, papéis de parede, degradês, densidade, avatares, ícones</string>
+    <string name="appearance_preview_sample">Olá! Como você está?</string>
+
+    <string name="appearance_wallpaper_title">Papel de parede do chat</string>
+    <string name="appearance_wallpaper_pick">Escolher foto</string>
+    <string name="appearance_wallpaper_clear">Limpar</string>
+    <string name="appearance_wallpaper_dim">Escurecimento: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">Desfoque: %1$d dp</string>
+
+    <string name="appearance_pattern_none">Nenhum</string>
+    <string name="appearance_pattern_dots">Pontos</string>
+    <string name="appearance_pattern_grid">Grade</string>
+    <string name="appearance_pattern_diagonal">Diagonal</string>
+    <string name="appearance_pattern_diamonds">Losangos</string>
+
+    <string name="appearance_gradient_bubbles">Balões com degradê</string>
+    <string name="appearance_frosted_bars">Barras superior e inferior foscas</string>
+    <string name="appearance_floating_date">Data flutuante ao rolar</string>
+
+    <string name="appearance_density_title">Densidade da lista</string>
+    <string name="appearance_density_compact">Compacta</string>
+    <string name="appearance_density_default">Padrão</string>
+    <string name="appearance_density_cozy">Confortável</string>
+
+    <string name="appearance_preview_lines_title">Linhas de prévia</string>
+    <string name="appearance_preview_lines_count">%1$d linhas</string>
+
+    <string name="appearance_avatar_shape_title">Formato do avatar</string>
+    <string name="appearance_avatar_circle">Círculo</string>
+    <string name="appearance_avatar_squircle">Superelipse</string>
+    <string name="appearance_avatar_rounded">Arredondado</string>
+    <string name="appearance_avatar_hexagon">Hexágono</string>
+
+    <string name="appearance_badge_style_title">Estilo do selo não lido</string>
+    <string name="appearance_badge_pill">Pílula</string>
+    <string name="appearance_badge_circle">Círculo</string>
+    <string name="appearance_badge_dot">Ponto</string>
+    <string name="appearance_badge_outlined">Contorno</string>
+
+    <string name="appearance_app_icon_title">Ícone do app</string>
+    <string name="appearance_icon_default">Clássico</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">Pastel</string>
+    <string name="appearance_icon_mono">Mono</string>
+</resources>

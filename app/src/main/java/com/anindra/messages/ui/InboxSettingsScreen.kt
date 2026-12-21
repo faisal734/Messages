@@ -76,6 +76,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.anindra.messages.data.CategoryRule
+import com.anindra.messages.data.CustomCategory
 import com.anindra.messages.data.InboxCategory
 import com.anindra.messages.data.InboxCategoryRules
 import com.anindra.messages.data.RuleKind
@@ -546,7 +547,10 @@ internal fun InboxCategoryRulesScreen(
     val revision by vm.settings.revision.collectAsState()
     val rules by vm.categoryRules.collectAsState()
     var categories by remember(revision) { mutableStateOf(vm.settings.inboxCategoriesEnabled) }
+    val customCategories = remember(revision) { vm.settings.customCategories }
     var adding by remember { mutableStateOf(false) }
+    var editingCustomCat by remember { mutableStateOf<CustomCategory?>(null) }
+    var creatingCustomCat by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Scaffold(
@@ -592,6 +596,42 @@ internal fun InboxCategoryRulesScreen(
                 )
             }
             Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
+            SettingsSectionHeader(stringResource(R.string.custom_cat_section_title))
+            SettingsGroup {
+                customCategories.forEach { cat ->
+                    SettingsRow(
+                        position = RowPosition.FIRST,
+                        title = cat.name,
+                        subtitle = buildString {
+                            val parts = buildList {
+                                if (cat.keywords.isNotEmpty()) add(cat.keywords.joinToString(", "))
+                                if (cat.senders.isNotEmpty()) add(cat.senders.joinToString(", "))
+                            }
+                            append(parts.joinToString(" • ").ifBlank {
+                                stringResource(R.string.custom_cat_manual_only)
+                            })
+                        },
+                        leadingIcon = customCategoryIcon(cat.iconKey),
+                        onClick = { editingCustomCat = cat },
+                        trailing = {
+                            IconButton(onClick = {
+                                if (vm.selectedCustomCategoryId == cat.id) vm.selectedCustomCategoryId = null
+                                vm.settings.deleteCustomCategory(cat.id)
+                            }) {
+                                Icon(Icons.Rounded.Close, stringResource(R.string.access_delete))
+                            }
+                        }
+                    )
+                }
+                SettingsRow(
+                    position = if (customCategories.isEmpty()) RowPosition.SINGLE else RowPosition.LAST,
+                    title = stringResource(R.string.custom_cat_create_title),
+                    leadingIcon = Icons.Rounded.Add,
+                    onClick = { creatingCustomCat = true },
+                    showChevron = true
+                )
+            }
+            Spacer(Modifier.height(SettingsLayout.GROUP_GAP))
             // Nothing is drawn until the table has been read once: an empty
             // "no rules yet" under every tab was mistaken for rules going missing.
             val sections = remember(rules) {
@@ -608,6 +648,24 @@ internal fun InboxCategoryRulesScreen(
                 if (index != sections.lastIndex) Spacer(Modifier.height(12.dp))
             }
             SettingsFooter(stringResource(R.string.settings_inbox_rules_footer))
+        }
+    }
+
+    if (creatingCustomCat || editingCustomCat != null) {
+        ModalBottomSheet(
+            onDismissRequest = { creatingCustomCat = false; editingCustomCat = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            CustomCategoryForm(
+                existing = editingCustomCat,
+                onCancel = { creatingCustomCat = false; editingCustomCat = null },
+                onSave = { saved ->
+                    vm.settings.saveCustomCategory(saved)
+                    creatingCustomCat = false
+                    editingCustomCat = null
+                }
+            )
         }
     }
 

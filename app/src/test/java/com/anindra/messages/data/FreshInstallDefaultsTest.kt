@@ -27,9 +27,9 @@ class FreshInstallDefaultsTest {
     private val store get() = read("src/main/java/com/anindra/messages/data/SettingsStore.kt")
 
     @Test
-    fun aFreshInstallWithoutAStoredChoiceIsSeededWithDmSans() {
+    fun aFreshInstallWithoutAStoredChoiceIsSeededWithCairo() {
         assertEquals(
-            SettingsStore.FONT_DM_SANS,
+            SettingsStore.FONT_CAIRO,
             SettingsStore.seedFontFor(freshInstall = true, storedFont = null)
         )
     }
@@ -77,10 +77,10 @@ class FreshInstallDefaultsTest {
     }
 
     @Test
-    fun theFontFallbackStaysSystemSoOnlyTheSeedChangesTheDefault() {
+    fun theFontFallbackIsCairo() {
         assertTrue(
-            "unseeded reads must keep the old fallback; the seed is what moves a new user",
-            store.contains("prefs.getString(KEY_FONT_FAMILY, FONT_SYSTEM)")
+            "unseeded reads must default to Cairo",
+            store.contains("prefs.getString(KEY_FONT_FAMILY, FONT_CAIRO)")
         )
     }
 
@@ -91,10 +91,13 @@ class FreshInstallDefaultsTest {
             SettingsStore.FONT_DM_SANS,
             SettingsStore.FONT_INTER,
             SettingsStore.FONT_FIGTREE,
-            SettingsStore.FONT_POPPINS
+            SettingsStore.FONT_POPPINS,
+            SettingsStore.FONT_CAIRO,
+            SettingsStore.FONT_IBM_PLEX_ARABIC,
+            SettingsStore.FONT_TAJAWAL
         ).forEach { key ->
             assertTrue("font option '$key' must stay selectable", key.isNotEmpty())
         }
-        assertEquals(5, AppFonts.options.size)
+        assertEquals(8, AppFonts.options.size)
     }
 }

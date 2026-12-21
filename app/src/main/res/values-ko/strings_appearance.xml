@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">모양 사용자화</string>
+    <string name="appearance_customize_subtitle">글꼴, 배경화면, 그라데이션, 밀도, 아바타, 아이콘</string>
+    <string name="appearance_preview_sample">안녕하세요! 잘 지내세요?</string>
+
+    <string name="appearance_wallpaper_title">채팅 배경화면</string>
+    <string name="appearance_wallpaper_pick">사진 선택</string>
+    <string name="appearance_wallpaper_clear">지우기</string>
+    <string name="appearance_wallpaper_dim">어둡게: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">흐림: %1$d dp</string>
+
+    <string name="appearance_pattern_none">없음</string>
+    <string name="appearance_pattern_dots">점</string>
+    <string name="appearance_pattern_grid">격자</string>
+    <string name="appearance_pattern_diagonal">대각선</string>
+    <string name="appearance_pattern_diamonds">다이아몬드</string>
+
+    <string name="appearance_gradient_bubbles">그라데이션 말풍선</string>
+    <string name="appearance_frosted_bars">반투명 상단 및 하단 바</string>
+    <string name="appearance_floating_date">스크롤 시 플로팅 날짜</string>
+
+    <string name="appearance_density_title">대화 목록 밀도</string>
+    <string name="appearance_density_compact">좁게</string>
+    <string name="appearance_density_default">기본</string>
+    <string name="appearance_density_cozy">넓게</string>
+
+    <string name="appearance_preview_lines_title">미리보기 줄 수</string>
+    <string name="appearance_preview_lines_count">%1$d줄</string>
+
+    <string name="appearance_avatar_shape_title">아바타 모양</string>
+    <string name="appearance_avatar_circle">원형</string>
+    <string name="appearance_avatar_squircle">스쿼클</string>
+    <string name="appearance_avatar_rounded">둥근 사각형</string>
+    <string name="appearance_avatar_hexagon">육각형</string>
+
+    <string name="appearance_badge_style_title">읽지 않음 배지 스타일</string>
+    <string name="appearance_badge_pill">알약</string>
+    <string name="appearance_badge_circle">원형</string>
+    <string name="appearance_badge_dot">점</string>
+    <string name="appearance_badge_outlined">외곽선</string>
+
+    <string name="appearance_app_icon_title">앱 아이콘</string>
+    <string name="appearance_icon_default">클래식</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">파스텔</string>
+    <string name="appearance_icon_mono">모노</string>
+</resources>

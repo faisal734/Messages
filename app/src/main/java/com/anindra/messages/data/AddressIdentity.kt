@@ -40,21 +40,27 @@ object AddressIdentity {
      *  comparison as a last resort. */
     fun samePerson(a: String, b: String): Boolean {
         if (a == b) return true
-        if (a.any { it.isLetter() } || b.any { it.isLetter() }) {
-            return a.trim().equals(b.trim(), ignoreCase = true)
+        val na = ContactPhoneMatcher.normalizeDigits(a)
+        val nb = ContactPhoneMatcher.normalizeDigits(b)
+        if (na == nb) return true
+        if (na.any { it.isLetter() } || nb.any { it.isLetter() }) {
+            return na.equals(nb, ignoreCase = true)
         }
-        val da = a.filter { it.isDigit() }
-        val db = b.filter { it.isDigit() }
+        val da = ContactPhoneMatcher.asciiDigitsOnly(na)
+        val db = ContactPhoneMatcher.asciiDigitsOnly(nb)
         if (da.isEmpty() || db.isEmpty()) return false
         if (da == db) return true
+        val sa = ContactPhoneMatcher.stripInternationalPrefix(da)
+        val sb = ContactPhoneMatcher.stripInternationalPrefix(db)
+        if (sa == sb) return true
         // Cheap digit-run checks first: they settle the common cases without
         // touching libphonenumber.
-        val diff = da.length - db.length
-        if (diff in 1..3 && da.drop(diff) == db) return true
-        val rev = db.length - da.length
-        if (rev in 1..3 && db.drop(rev) == da) return true
+        val diff = sa.length - sb.length
+        if (diff in 1..3 && sa.drop(diff) == sb) return true
+        val rev = sb.length - sa.length
+        if (rev in 1..3 && sb.drop(rev) == sa) return true
         // Only now pay for the country-plan comparison.
-        return sameNumberAcrossRegions(a, b)
+        return sameNumberAcrossRegions(na, nb)
     }
 
     /** True when one spelling is E.164 and the other is a national form that
@@ -129,15 +135,13 @@ object AddressIdentity {
      *  three digit runs below miss — the same last-seven rule contact lookup
      *  already uses, rather than a second copy of it here. */
     fun matchesNumber(address: String, query: String): Boolean {
-        if (address.any { it.isLetter() }) return false
-        val q = query.filter { it.isDigit() }
+        if (ContactPhoneMatcher.isAlphanumericSender(address)) return false
+        val q = ContactPhoneMatcher.asciiDigitsOnly(query)
         if (q.length < MIN_SEARCH_DIGITS) return false
-        val a = address.filter { it.isDigit() }
+        val a = ContactPhoneMatcher.asciiDigitsOnly(address)
         if (a.isEmpty()) return false
         if (a.contains(q)) return true
         nationalSpellings(a).forEach { if (it.contains(q)) return true }
-        // Reverse direction, only once the address carries enough digits to be a
-        // real number rather than something reduced below significance.
         if (a.length >= ContactLookup.MIN_MATCH_DIGITS && q.endsWith(a)) return true
         return ContactLookup.compareDigits(a, q)
     }

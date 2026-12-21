@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">返信</string>
+    <string name="reply_label">返信先</string>
+    <string name="reply_excerpt_label">一部に返信</string>
+    <string name="reply_cost_chars">+%d文字</string>
+    <string name="reply_excerpt_dialog_title">メッセージの一部に返信</string>
+    <string name="reply_excerpt_dialog_hint">SMS文字数を節約するため、必要な語句だけ選択してください。</string>
+    <string name="reply_excerpt_preview">引用: %s</string>
+    <string name="reply_excerpt_action">選択範囲に返信</string>
+    <string name="phone_action_call">発信</string>
+    <string name="phone_action_copy">番号をコピー</string>
+    <string name="phone_action_message">メッセージを送信</string>
+    <string name="phone_action_save">連絡先に追加</string>
+    <string name="phone_action_copied">番号をコピーしました</string>
+    <string name="numeral_style_title">数字の表示</string>
+    <string name="numeral_style_english">英語 (123)</string>
+    <string name="numeral_style_arabic">アラビア数字 (١٢٣)</string>
+</resources>

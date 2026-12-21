@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">Dostosuj wygląd</string>
+    <string name="appearance_customize_subtitle">Czcionki, tapety, gradienty, gęstość, awatary, ikony</string>
+    <string name="appearance_preview_sample">Cześć! Jak się masz?</string>
+
+    <string name="appearance_wallpaper_title">Tapeta czatu</string>
+    <string name="appearance_wallpaper_pick">Wybierz zdjęcie</string>
+    <string name="appearance_wallpaper_clear">Wyczyść</string>
+    <string name="appearance_wallpaper_dim">Przyciemnienie: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">Rozmycie: %1$d dp</string>
+
+    <string name="appearance_pattern_none">Brak</string>
+    <string name="appearance_pattern_dots">Kropki</string>
+    <string name="appearance_pattern_grid">Siatka</string>
+    <string name="appearance_pattern_diagonal">Ukosy</string>
+    <string name="appearance_pattern_diamonds">Romby</string>
+
+    <string name="appearance_gradient_bubbles">Gradientowe dymki</string>
+    <string name="appearance_frosted_bars">Półprzezroczysty górny i dolny pasek</string>
+    <string name="appearance_floating_date">Pływająca data podczas przewijania</string>
+
+    <string name="appearance_density_title">Gęstość listy rozmów</string>
+    <string name="appearance_density_compact">Kompaktowa</string>
+    <string name="appearance_density_default">Domyślna</string>
+    <string name="appearance_density_cozy">Wygodna</string>
+
+    <string name="appearance_preview_lines_title">Liczba wierszy podglądu</string>
+    <string name="appearance_preview_lines_count">%1$d wiersze</string>
+
+    <string name="appearance_avatar_shape_title">Kształt awatara</string>
+    <string name="appearance_avatar_circle">Koło</string>
+    <string name="appearance_avatar_squircle">Superelipsa</string>
+    <string name="appearance_avatar_rounded">Zaokrąglony</string>
+    <string name="appearance_avatar_hexagon">Sześciokąt</string>
+
+    <string name="appearance_badge_style_title">Styl plakietki nieprzeczytanych</string>
+    <string name="appearance_badge_pill">Pigułka</string>
+    <string name="appearance_badge_circle">Koło</string>
+    <string name="appearance_badge_dot">Kropka</string>
+    <string name="appearance_badge_outlined">Obrys</string>
+
+    <string name="appearance_app_icon_title">Ikona aplikacji</string>
+    <string name="appearance_icon_default">Klasyczna</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">Pastelowa</string>
+    <string name="appearance_icon_mono">Mono</string>
+</resources>

@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.provider.Telephony
 import android.app.role.RoleManager
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -71,6 +72,9 @@ import com.anindra.messages.ui.theme.motionTween
 import com.anindra.messages.R
 import androidx.compose.ui.res.stringResource
 import com.anindra.messages.data.BlockedMessage
+import com.anindra.messages.data.ChatAutoDeleteAction
+import com.anindra.messages.data.ChatAutoDeleteDuration
+import com.anindra.messages.data.ChatAutoDeleteScheduler
 import com.anindra.messages.data.DownloadsStore
 import com.anindra.messages.data.MmsSupport
 import com.anindra.messages.data.TrashedMessage
@@ -89,7 +93,16 @@ import com.anindra.messages.ui.NotificationSettingsScreen
 import com.anindra.messages.ui.AutoDeleteSettingsScreen
 import com.anindra.messages.ui.LinkSettingsScreen
 import com.anindra.messages.ui.InboxSettingsScreen
+import com.anindra.messages.ui.LocalAvatarShape
+import com.anindra.messages.ui.LocalNumeralStyle
+import com.anindra.messages.ui.LocalFloatingDatePill
+import com.anindra.messages.ui.LocalFrostedBars
+import com.anindra.messages.ui.LocalGradientBubbles
+import com.anindra.messages.ui.LocalListDensity
+import com.anindra.messages.ui.LocalPreviewLines
 import com.anindra.messages.ui.LocalSettingsJump
+import com.anindra.messages.ui.LocalUnreadBadgeStyle
+import com.anindra.messages.ui.LocalWallpaperConfig
 import com.anindra.messages.ui.SettingsJump
 import com.anindra.messages.ui.InboxCategoryRulesScreen
 import com.anindra.messages.ui.ScheduledMessagesScreen
@@ -292,6 +305,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Which tab the inbox is showing; null is "All". Session state, like the
      *  reveal above. */
     var inboxCategory: com.anindra.messages.data.InboxCategory? by mutableStateOf(null)
+
+    /** Active user-created custom category id, or null when viewing built-in tabs. */
+    var selectedCustomCategoryId: String? by mutableStateOf(null)
 
     /**
      * Gives every thread without a tab one, and stores it. Called as the list
@@ -677,6 +693,89 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         scope.launch { dispatchText(conversationId, body, subId) }
     }
 
+    /** Active delayed outgoing messages keyed by conversationId. Owned by the
+     *  ViewModel so navigating out of a chat never cancels a queued send. */
+    val delayedSends = MutableStateFlow<Map<Long, com.anindra.messages.data.DelayedSendItem>>(emptyMap())
+    private val delayedSendJobs = mutableMapOf<Long, kotlinx.coroutines.Job>()
+
+    fun queueDelayedSend(conversationId: Long, body: String, subId: Int, delaySeconds: Int) {
+        val text = body.trim()
+        if (text.isEmpty()) return
+        // Flush any existing pending message for this chat immediately before queueing the new one.
+        delayedSends.value[conversationId]?.let { previous ->
+            delayedSendJobs.remove(conversationId)?.cancel()
+            delayedSends.value = delayedSends.value - conversationId
+            send(previous.conversationId, previous.body, previous.subId)
+        }
+        val seconds = delaySeconds.coerceAtLeast(1)
+        delayedSends.value = delayedSends.value + (
+            conversationId to com.anindra.messages.data.DelayedSendItem(
+                conversationId = conversationId,
+                body = text,
+                subId = subId,
+                totalSeconds = seconds,
+                remainingSeconds = seconds
+            )
+        )
+        delayedSendJobs[conversationId] = scope.launch {
+            var remaining = seconds
+            while (remaining > 0) {
+                kotlinx.coroutines.delay(1000L)
+                remaining--
+                val cur = delayedSends.value[conversationId] ?: return@launch
+                delayedSends.value = delayedSends.value + (conversationId to cur.copy(remainingSeconds = remaining))
+            }
+            val item = delayedSends.value[conversationId] ?: return@launch
+            delayedSendJobs.remove(conversationId)
+            delayedSends.value = delayedSends.value - conversationId
+            dispatchText(item.conversationId, item.body, item.subId)
+        }
+    }
+
+    fun sendDelayedNow(conversationId: Long) {
+        val item = delayedSends.value[conversationId] ?: return
+        delayedSendJobs.remove(conversationId)?.cancel()
+        delayedSends.value = delayedSends.value - conversationId
+        send(item.conversationId, item.body, item.subId)
+    }
+
+    fun cancelDelayedSend(conversationId: Long): String? {
+        val item = delayedSends.value[conversationId] ?: return null
+        delayedSendJobs.remove(conversationId)?.cancel()
+        delayedSends.value = delayedSends.value - conversationId
+        return item.body
+    }
+
+    fun scheduleMessageReminder(
+        conversationId: Long,
+        messageId: Long,
+        address: String,
+        senderName: String,
+        snippet: String,
+        triggerAtMillis: Long
+    ) {
+        val reminder = com.anindra.messages.data.MessageReminder(
+            id = System.currentTimeMillis(),
+            conversationId = conversationId,
+            messageId = messageId,
+            address = address,
+            senderName = senderName,
+            snippet = snippet,
+            triggerAtMillis = triggerAtMillis
+        )
+        settings.reminderForMessage(messageId)?.let { old ->
+            com.anindra.messages.sms.MessageReminderReceiver.cancel(getApplication(), old.id)
+        }
+        settings.upsertMessageReminder(reminder)
+        com.anindra.messages.sms.MessageReminderReceiver.schedule(getApplication(), reminder)
+    }
+
+    fun cancelMessageReminder(messageId: Long) {
+        val existing = settings.messageReminders.firstOrNull { it.messageId == messageId } ?: return
+        com.anindra.messages.sms.MessageReminderReceiver.cancel(getApplication(), existing.id)
+        settings.removeMessageReminder(existing.id)
+    }
+
     /**
      * Store a message and hand it to the radio. Everything that puts a row on the
      * wire goes through here: a forwarded message that only got stored stayed
@@ -700,31 +799,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             SmsSender.groupMmsEnabled(getApplication(), subId)
         ) {
             val stored = repo.sendTextAsMms(conversationId, body, subId) ?: return
-            if (settings.soundsEnabled) NotificationHelper.playSentSound(getApplication())
             val handedOff = SmsSender.sendMms(
                 getApplication(), listOf(stored.id), recipients, emptyList(), subId, body
             )
             if (!handedOff) {
+                val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(getApplication(), stored.id)
+                    ?: com.anindra.messages.sms.SendFailureReason.MMS_FAILED
+                com.anindra.messages.sms.SmsSendTracker.recordFailureReason(getApplication(), stored.id, reason)
                 repo.markMessageStatusSuspend(stored.id, "failed")
-                NotificationHelper.showSendFailed(getApplication(), convo.address)
+                NotificationHelper.showSendFailed(getApplication(), convo.address, stored.id, reason)
             }
             return
         }
         val stored = repo.sendText(conversationId, body, subId) ?: return
-        if (settings.soundsEnabled) NotificationHelper.playSentSound(getApplication())
-        // A group is one stored message sent once per recipient. The row is
-        // marked failed only when every hand-off failed, since a partial
-        // send is still a send.
-        val results = recipients.map { address ->
-            SmsSender.send(
-                getApplication(), stored.id, address, body,
-                subId, settings.deliveryReportsEnabled
-            )
-        }
-        // accepted by framework; SmsStatusReceiver confirms sent/failed.
-        if (results.isNotEmpty() && results.none { it }) {
+        val handedOff = SmsSender.sendToRecipients(
+            getApplication(), stored.id, recipients, body,
+            subId, settings.deliveryReportsEnabled
+        )
+        // Sent sound plays and status flips to "sent" ONLY after real radio confirmation.
+        if (!handedOff) {
+            val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(getApplication(), stored.id)
+                ?: com.anindra.messages.sms.SendFailureReason.GENERIC
             repo.markMessageStatusSuspend(stored.id, "failed")
-            NotificationHelper.showSendFailed(getApplication(), convo.address)
+            NotificationHelper.showSendFailed(getApplication(), convo.address, stored.id, reason)
         }
     }
 
@@ -807,9 +904,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // The rows exist now, so the composer may stop holding the pictures
             // and their caption; the hand-off below only decides the status.
             onStored(stored.size)
-            if (settings.soundsEnabled) {
-                NotificationHelper.playSentSound(getApplication(), "mms")
-            }
             // A group MMS addresses every member in one PDU, unlike SMS which
             // is sent once per person.
             val recipients = repo.conversationRecipients(conversationId)
@@ -821,8 +915,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 kinds.map { MmsSupport.outgoingMime(it) }
             )
             if (!handedOff) {
-                stored.forEach { repo.markMessageStatusSuspend(it.id, "failed") }
-                NotificationHelper.showSendFailed(getApplication(), convo.address)
+                val reason = com.anindra.messages.sms.SendFailureReason.MMS_FAILED
+                stored.forEach {
+                    com.anindra.messages.sms.SmsSendTracker.recordFailureReason(getApplication(), it.id, reason)
+                    repo.markMessageStatusSuspend(it.id, "failed")
+                }
+                NotificationHelper.showSendFailed(getApplication(), convo.address, stored.first().id, reason)
             }
         }
     }
@@ -913,14 +1011,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 return@launch
             }
+            com.anindra.messages.sms.SmsSendTracker.cancelCurrentTimeout(getApplication(), messageId)
+            com.anindra.messages.sms.SmsSendTracker.clearFailureReason(getApplication(), messageId)
             repo.markMessageStatusSuspend(messageId, "sending")
             val recipients = repo.conversationRecipients(msg.conversationId)
                 .filter { isPhoneNumber(it) }
                 .ifEmpty { listOf(convo.address) }
             val handedOff = when {
-                // A group text was stored as one group MMS; retrying it as N SMS
-                // would put it back on the wire as the broadcast it is not
-                // (#448).
                 msg.mediaType == "text" && msg.transport == MmsSupport.TRANSPORT_MMS &&
                     recipients.size > 1 ->
                     SmsSender.sendMms(
@@ -928,8 +1025,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 msg.mediaType.let { it == "image" || it == "audio" } &&
                     msg.mediaUri.isNotBlank() -> {
-                    // A multi-picture message failed as a whole, so retrying one
-                    // row of it has to resend every row (#364).
                     val album = if (msg.sysId > 0) repo.messagesBySysId(msg.sysId) else emptyList()
                     val rows = album.filter { it.mediaUri.isNotBlank() }.ifEmpty { listOf(msg) }
                     SmsSender.sendMms(
@@ -940,16 +1035,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 else -> {
-                    val results = recipients.map { address ->
-                        SmsSender.send(
-                            getApplication(), messageId, address, msg.body,
-                            simId, settings.deliveryReportsEnabled
-                        )
-                    }
-                    results.isNotEmpty() && results.any { it }
+                    SmsSender.sendToRecipients(
+                        getApplication(), messageId, recipients, msg.body,
+                        simId, settings.deliveryReportsEnabled
+                    )
                 }
             }
-            if (!handedOff) repo.markMessageStatusSuspend(messageId, "failed")
+            if (!handedOff) {
+                val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(getApplication(), messageId)
+                    ?: if (msg.transport == MmsSupport.TRANSPORT_MMS) {
+                        com.anindra.messages.sms.SendFailureReason.MMS_FAILED
+                    } else {
+                        com.anindra.messages.sms.SendFailureReason.GENERIC
+                    }
+                com.anindra.messages.sms.SmsSendTracker.recordFailureReason(getApplication(), messageId, reason)
+                repo.markMessageStatusSuspend(messageId, "failed")
+                NotificationHelper.showSendFailed(getApplication(), convo.address, messageId, reason)
+            }
         }
     }
 
@@ -1245,6 +1347,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun purgeExpiredChatMessages() {
+        scope.launch(Dispatchers.IO) { repo.purgeExpiredChatMessages() }
+    }
+
+    fun setChatAutoDelete(
+        conversationId: Long,
+        duration: ChatAutoDeleteDuration,
+        action: ChatAutoDeleteAction
+    ) {
+        settings.setChatAutoDeleteFor(conversationId, duration, action)
+        ChatAutoDeleteScheduler.sync(getApplication(), settings.hasActiveChatAutoDelete())
+    }
+
     fun archiveConversation(id: Long) = scope.launch {
         repo.setArchivedSuspend(id, true)
         if (!settings.archiveInboundChoiceAsked) {
@@ -1419,8 +1534,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  the provider, so the sys_id cascade has nothing to follow. */
     private suspend fun handOff(rowIds: List<Long>, address: String, send: () -> Boolean) {
         if (send()) return
-        rowIds.forEach { repo.markMessageStatusSuspend(it, "failed") }
-        NotificationHelper.showSendFailed(getApplication(), address)
+        val firstId = rowIds.firstOrNull() ?: -1L
+        val reason = if (firstId > 0L) {
+            com.anindra.messages.sms.SmsSendTracker.failureReasonOf(getApplication(), firstId)
+                ?: com.anindra.messages.sms.SendFailureReason.GENERIC
+        } else {
+            com.anindra.messages.sms.SendFailureReason.GENERIC
+        }
+        rowIds.forEach {
+            com.anindra.messages.sms.SmsSendTracker.recordFailureReason(getApplication(), it, reason)
+            repo.markMessageStatusSuspend(it, "failed")
+        }
+        NotificationHelper.showSendFailed(getApplication(), address, firstId, reason)
     }
 
     fun scheduledMessages() = repo.scheduledMessages()
@@ -1640,8 +1765,9 @@ open class MainActivity : FragmentActivity() {
                 // not cached any more, but the successful reads before the
                 // grant still stored "no photo" for every row. Drop them so the
                 // grant is visible without a restart.
-                (application as com.anindra.messages.MessagesApplication)
-                    .repository.invalidateContactNames()
+                val repo = (application as com.anindra.messages.MessagesApplication).repository
+                repo.invalidateContactNames()
+                repo.refreshContactNames()
                 androidx.lifecycle.ViewModelProvider(this)[AppViewModel::class.java].reloadContacts()
             }
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -1677,6 +1803,7 @@ open class MainActivity : FragmentActivity() {
     /** The people picked in the group picker, carried into the naming step. */
     private var namingAddresses by androidx.compose.runtime.mutableStateOf(listOf<String>())
     private var pendingOpenAddress by androidx.compose.runtime.mutableStateOf<String?>(null)
+    private var pendingOpenMessageId by androidx.compose.runtime.mutableStateOf<Long?>(null)
     private var pendingOpenConversationId by androidx.compose.runtime.mutableStateOf<Long?>(null)
     private var pendingShareBody by androidx.compose.runtime.mutableStateOf("")
     private var pendingShareMedia by androidx.compose.runtime.mutableStateOf<List<Uri>>(emptyList())
@@ -1914,8 +2041,11 @@ open class MainActivity : FragmentActivity() {
                                 )
                                 Spacer(Modifier.height(32.dp))
                                 Button(onClick = {
-                                    val lockIntent = Intent(Settings.ACTION_BIOMETRIC_ENROLL)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    val lockIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        Intent(Settings.ACTION_BIOMETRIC_ENROLL)
+                                    } else {
+                                        Intent(Settings.ACTION_SECURITY_SETTINGS)
+                                    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     try {
                                         startActivity(lockIntent)
                                     } catch (_: android.content.ActivityNotFoundException) {
@@ -1939,6 +2069,27 @@ open class MainActivity : FragmentActivity() {
             font = vm.fontFamily,
             a11y = vm.a11y,
         ) {
+                val appSettingsRev by vm.settings.revision.collectAsState()
+                val avatarShape = remember(appSettingsRev) { vm.settings.avatarShape }
+                val listDensity = remember(appSettingsRev) { vm.settings.listDensity }
+                val previewLines = remember(appSettingsRev) { vm.settings.previewLines }
+                val badgeStyle = remember(appSettingsRev) { vm.settings.unreadBadgeStyle }
+                val gradientBubbles = remember(appSettingsRev) { vm.settings.gradientBubblesEnabled }
+                val frostedBars = remember(appSettingsRev) { vm.settings.frostedBarsEnabled }
+                val floatingDatePill = remember(appSettingsRev) { vm.settings.floatingDatePillEnabled }
+                val globalWallpaper = remember(appSettingsRev) { vm.settings.globalWallpaper }
+                val numeralStyle = remember(appSettingsRev) { vm.settings.numeralStyle }
+                CompositionLocalProvider(
+                    LocalAvatarShape provides avatarShape,
+                    LocalListDensity provides listDensity,
+                    LocalPreviewLines provides previewLines,
+                    LocalUnreadBadgeStyle provides badgeStyle,
+                    LocalGradientBubbles provides gradientBubbles,
+                    LocalFrostedBars provides frostedBars,
+                    LocalFloatingDatePill provides floatingDatePill,
+                    LocalWallpaperConfig provides globalWallpaper,
+                    LocalNumeralStyle provides numeralStyle
+                ) {
                 // The home-list query that opened the chat, so the chat can
                 // highlight and scroll to the matching message. Null for every
                 // other way into a chat (new, scheduled, spam, intent).
@@ -2015,11 +2166,14 @@ open class MainActivity : FragmentActivity() {
                         val cid = repo.conversationIdForAddress(addr) ?: repo.getOrCreateConversationBlocking(addr)
                         cid to (cid > 0 && repo.isConversationLockedBlocking(cid))
                     }
+                    val focusId = pendingOpenMessageId
                     pendingOpenAddress = null
+                    pendingOpenMessageId = null
                     val enterChat = {
                         chatId = id
                         chatSearchQuery = null
-                        chatFocusMessageId = null
+                        chatFocusMessageId = focusId
+                        if (focusId != null) chatFocusToken++
                         navRoute = if (id > 0) "chat" else "list"
                         if (id > 0 && isBubbleLaunch(intent)) {
                             bubbleConversationId = id
@@ -2644,6 +2798,7 @@ open class MainActivity : FragmentActivity() {
                         routePane(Modifier.fillMaxSize())
                     }
                 }
+                }
             }
         }
     }
@@ -2680,6 +2835,11 @@ open class MainActivity : FragmentActivity() {
         super.onResume()
         com.anindra.messages.sms.ForegroundTracker.setAppForeground(true)
         val repo = (application as MessagesApplication).repository
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                com.anindra.messages.sms.SmsSendTracker.expireStaleSending(this@MainActivity, repo)
+            }
+        }
         val hasReadSms =
             checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
         // import right away once SMS access appears (default-app role, dialog)
@@ -2692,15 +2852,22 @@ open class MainActivity : FragmentActivity() {
             com.anindra.messages.sms.NotificationHelper.reconcileAsync(this)
         }
         val now = System.currentTimeMillis()
+        val hasReadContacts =
+            checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         if (hasReadSms) {
             // Idempotent; runs outside the 5-minute gate so granting READ_SMS
             // after an earlier denied onResume still attaches the observer.
             repo.observeProviderChanges()
             if (now - lastResumeTime > 5 * 60_000L) {
                 repo.syncFromSystem()
-                repo.refreshContactNames()
                 lastResumeTime = now
             }
+        }
+        if (hasReadContacts) {
+            // Refresh contact names on resume outside the 5-minute SMS gate so
+            // granting READ_CONTACTS or saving a contact in another app updates
+            // phone-number threads right away.
+            repo.refreshContactNames()
         }
         // Registered outside the 5-minute gate: a contact edited while the app is
         // in front must reach the list without a resume, which is what #317 is
@@ -3092,6 +3259,8 @@ open class MainActivity : FragmentActivity() {
             return
         }
         intent.getStringExtra("open_conversation_address")?.let {
+            val targetMsgId = intent.getLongExtra("open_message_id", -1L)
+            pendingOpenMessageId = if (targetMsgId > 0L) targetMsgId else null
             pendingOpenAddress = it
             // The bubble's own notification is the bubble: dismissing it here
             // would close the window this activity was launched into.

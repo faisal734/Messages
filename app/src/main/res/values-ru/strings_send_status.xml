@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">Ошибка отправки</string>
+    <string name="send_fail_inline">Не отправлено · %1$s</string>
+    <string name="send_fail_snackbar">Не удалось отправить сообщение: %1$s</string>
+    <string name="send_fail_notif_with_reason">Не удалось отправить на %1$s: %2$s</string>
+    <string name="send_fail_retry_action">Повторить</string>
+
+    <string name="send_fail_reason_generic">Оператор отклонил сообщение</string>
+    <string name="send_fail_reason_no_service">Нет мобильной сети</string>
+    <string name="send_fail_reason_radio_off">Радиомодуль выключен</string>
+    <string name="send_fail_reason_airplane_mode">Включён режим полёта</string>
+    <string name="send_fail_reason_no_sim">SIM-карта не обнаружена</string>
+    <string name="send_fail_reason_permission">Требуется разрешение на SMS</string>
+    <string name="send_fail_reason_invalid_address">Неверный номер телефона</string>
+    <string name="send_fail_reason_limit_exceeded">Достигнут лимит отправки SMS</string>
+    <string name="send_fail_reason_short_code">Короткий номер запрещён</string>
+    <string name="send_fail_reason_fdn">Заблокировано фиксированным набором</string>
+    <string name="send_fail_reason_null_pdu">Ошибка кодирования сообщения</string>
+    <string name="send_fail_reason_timeout">Нет подтверждения от сети</string>
+    <string name="send_fail_reason_mms">Ошибка отправки MMS</string>
+</resources>

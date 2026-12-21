@@ -16,9 +16,13 @@ object ContactRoster {
         val out = mutableListOf<Contact>()
         val seen = HashSet<String>()
         for (row in rows) {
-            val name = row.name ?: continue
-            val number = row.number ?: continue
-            if (seen.add(number.filter { it.isDigit() })) {
+            val name = row.name?.let(com.anindra.messages.data.ContactPhoneMatcher::stripBidiAndSpaces)
+                ?.takeIf { it.isNotEmpty() } ?: continue
+            val number = row.number?.let(com.anindra.messages.data.ContactPhoneMatcher::stripBidiAndSpaces)
+                ?.takeIf { it.isNotEmpty() } ?: continue
+            val key = com.anindra.messages.data.ContactPhoneMatcher.asciiDigitsOnly(number)
+                .ifEmpty { number }
+            if (seen.add(key)) {
                 out += Contact(name, number, row.workProfile)
             }
         }

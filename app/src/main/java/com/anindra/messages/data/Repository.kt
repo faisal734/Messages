@@ -960,6 +960,12 @@ class Repository(private val context: Context) {
             }
             filters?.let {
                 if (it.hasAttachment) clauses += "media_uri != ''"
+                if (it.hasLink) clauses += "(LOWER(body) LIKE '%http://%' OR LOWER(body) LIKE '%https://%' OR LOWER(body) LIKE '%www.%')"
+                when (it.direction) {
+                    SearchFilters.Direction.SENT -> clauses += "is_me=1"
+                    SearchFilters.Direction.RECEIVED -> clauses += "is_me=0"
+                    null -> Unit
+                }
                 it.beforeEndMillis?.let { end -> clauses += "timestamp <= ?"; args += end.toString() }
                 it.afterStartMillis?.let { start -> clauses += "timestamp >= ?"; args += start.toString() }
             }
@@ -2858,7 +2864,7 @@ class Repository(private val context: Context) {
         return touchedConvos.isNotEmpty()
     }
 
-    fun markMessageStatusSuspend(messageId: Long, status: String) {
+    fun markMessageStatusSuspend(messageId: Long, status: String, deliveredAtMs: Long = System.currentTimeMillis()) {
         // An album is several rows behind one provider MMS, and the status
         // broadcast names the one row that was remembered. Updating every row
         // that shares its sys_id keeps the bubble's status line truthful.
@@ -2866,8 +2872,9 @@ class Repository(private val context: Context) {
         if (status == "delivered") {
             db.writableDatabase.execSQL(
                 "UPDATE messages SET status=?, delivered_at=? WHERE $idsClause",
-                arrayOf<Any?>(status, System.currentTimeMillis(), messageId, messageId)
+                arrayOf<Any?>(status, deliveredAtMs, messageId, messageId)
             )
+            markDeliveredInProvider(messageId, deliveredAtMs)
         } else {
             db.writableDatabase.execSQL(
                 "UPDATE messages SET status=? WHERE $idsClause",
@@ -2875,6 +2882,70 @@ class Repository(private val context: Context) {
             )
         }
         notifyChanged()
+    }
+
+    /**
+     * Writes `STATUS_COMPLETE` (and `DATE_SENT` when empty) to the Android SMS
+     * provider for an outgoing SMS so delivery status persists across app
+     * reinstalls and re-imports. Failures are ignored safely (e.g. non-default role).
+     */
+    private fun markDeliveredInProvider(messageId: Long, deliveredAtMs: Long) {
+        try {
+            val sysId = db.readableDatabase.rawQuery(
+                "SELECT sys_id, transport FROM messages WHERE id=?",
+                arrayOf(messageId.toString())
+            ).use { c ->
+                if (c.moveToFirst() && c.getString(1) == MmsSupport.TRANSPORT_SMS) c.getLong(0) else 0L
+            }
+            if (sysId <= 0L) return
+            val uri = android.content.ContentUris.withAppendedId(
+                android.provider.Telephony.Sms.CONTENT_URI,
+                sysId
+            )
+            val existingDateSent = context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.Telephony.Sms.DATE_SENT),
+                null, null, null
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L } ?: 0L
+            val cv = ContentValues().apply {
+                put(android.provider.Telephony.Sms.STATUS, android.provider.Telephony.Sms.STATUS_COMPLETE)
+                if (existingDateSent <= 0L && deliveredAtMs > 0L) {
+                    put(android.provider.Telephony.Sms.DATE_SENT, deliveredAtMs)
+                }
+            }
+            context.contentResolver.update(uri, cv, null, null)
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Returns outgoing messages still waiting for radio confirmation since before [cutoffMs]. */
+    fun sendingMessagesOlderThan(cutoffMs: Long): List<Message> {
+        val out = mutableListOf<Message>()
+        db.readableDatabase.rawQuery(
+            """SELECT id, conversation_id, body, timestamp, is_me, status, media_type, media_uri, sys_id, transport, sub_id
+               FROM messages
+               WHERE is_me=1 AND deleted_at=0 AND status='sending' AND timestamp < ?""",
+            arrayOf(cutoffMs.toString())
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    Message(
+                        id = c.getLong(0),
+                        conversationId = c.getLong(1),
+                        body = c.getString(2).orEmpty(),
+                        timestamp = c.getLong(3),
+                        isMe = c.getInt(4) == 1,
+                        status = c.getString(5).orEmpty(),
+                        mediaType = c.getString(6).orEmpty(),
+                        mediaUri = c.getString(7).orEmpty(),
+                        sysId = c.getLong(8),
+                        transport = c.getString(9).orEmpty(),
+                        subId = c.getInt(10)
+                    )
+                )
+            }
+        }
+        return out
     }
 
     fun pinnedConversations(): Flow<List<Conversation>> = observe {
@@ -3007,6 +3078,127 @@ class Repository(private val context: Context) {
             notifyChanged()
         }
         return ids.size
+    }
+
+    /**
+     * Best-effort removal of specific permanently-deleted messages from the system
+     * SMS/MMS provider so a subsequent [syncFromSystem] does not re-import them.
+     */
+    private fun purgeProviderMessagesForMessageIds(messageIds: List<Long>) {
+        try {
+            if (messageIds.isEmpty()) return
+            data class Purge(val transport: String, val sysId: Long)
+            val ids = mutableSetOf<Purge>()
+            messageIds.chunked(200).forEach { chunk ->
+                val ph = chunk.joinToString(",") { "?" }
+                val args = chunk.map { it.toString() }.toTypedArray()
+                db.readableDatabase.rawQuery(
+                    "SELECT transport, sys_id FROM message_provider_ids WHERE message_id IN ($ph)",
+                    args
+                ).use { c -> while (c.moveToNext()) ids.add(Purge(c.getString(0), c.getLong(1))) }
+                db.readableDatabase.rawQuery(
+                    "SELECT transport, sys_id FROM messages WHERE id IN ($ph) AND sys_id>0",
+                    args
+                ).use { c -> while (c.moveToNext()) ids.add(Purge(c.getString(0), c.getLong(1))) }
+            }
+            ids.groupBy { it.transport }.forEach { (transport, rows) ->
+                val uri = MmsSupport.providerUri(transport)?.let(android.net.Uri::parse) ?: return@forEach
+                rows.map { it.sysId }.chunked(200).forEach { chunk ->
+                    val ph = chunk.joinToString(",") { "?" }
+                    context.contentResolver.delete(
+                        uri,
+                        "_id IN ($ph)",
+                        chunk.map { it.toString() }.toTypedArray()
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("RepoSync", "Message provider purge skipped: ${e.message}")
+        }
+    }
+
+    /**
+     * Deletes expired new messages according to each conversation's custom auto-delete rule.
+     * Skips starred and locked messages and leaves any message older than `enabledAt` untouched.
+     */
+    fun purgeExpiredChatMessages(now: Long = System.currentTimeMillis()): Int {
+        val configs = settings.activeChatAutoDeleteConfigs()
+        if (configs.isEmpty()) return 0
+        var totalRemoved = 0
+        val affectedConvos = mutableSetOf<Long>()
+
+        for ((conversationId, config) in configs) {
+            val cutoff = config.maxExpiredTimestamp(now) ?: continue
+            val expiredIds = mutableListOf<Long>()
+            db.readableDatabase.rawQuery(
+                """SELECT id FROM messages
+                   WHERE conversation_id=? AND deleted_at=0 AND starred=0 AND locked=0
+                     AND timestamp>=? AND timestamp<=?""",
+                arrayOf(conversationId.toString(), config.enabledAt.toString(), cutoff.toString())
+            ).use { c ->
+                while (c.moveToNext()) expiredIds.add(c.getLong(0))
+            }
+            if (expiredIds.isEmpty()) continue
+
+            if (config.action == ChatAutoDeleteAction.PERMANENT) {
+                purgeProviderMessagesForMessageIds(expiredIds)
+                db.writableDatabase.beginTransaction()
+                try {
+                    expiredIds.chunked(200).forEach { chunk ->
+                        val ph = chunk.joinToString(",") { "?" }
+                        val args = chunk.map { it.toString() }.toTypedArray()
+                        db.writableDatabase.execSQL(
+                            "DELETE FROM message_provider_ids WHERE message_id IN ($ph)",
+                            args
+                        )
+                        db.writableDatabase.execSQL(
+                            "DELETE FROM messages WHERE id IN ($ph)",
+                            args
+                        )
+                    }
+                    db.writableDatabase.setTransactionSuccessful()
+                } finally {
+                    db.writableDatabase.endTransaction()
+                }
+            } else {
+                db.writableDatabase.beginTransaction()
+                try {
+                    expiredIds.chunked(200).forEach { chunk ->
+                        val ph = chunk.joinToString(",") { "?" }
+                        val args = Array<Any>(chunk.size + 1) { i ->
+                            if (i == 0) now else chunk[i - 1]
+                        }
+                        db.writableDatabase.execSQL(
+                            "UPDATE messages SET deleted_at=? WHERE id IN ($ph)",
+                            args
+                        )
+                    }
+                    db.writableDatabase.setTransactionSuccessful()
+                } finally {
+                    db.writableDatabase.endTransaction()
+                }
+            }
+
+            affectedConvos.add(conversationId)
+            totalRemoved += expiredIds.size
+        }
+
+        if (affectedConvos.isNotEmpty()) {
+            for (convoId in affectedConvos) {
+                refreshConversationSnippetFor(convoId)
+                db.writableDatabase.execSQL(
+                    """UPDATE conversations
+                       SET unread_count = MIN(
+                           unread_count,
+                           (SELECT COUNT(*) FROM messages WHERE conversation_id=? AND deleted_at=0 AND is_me=0)
+                       )
+                       WHERE id=?""",
+                    arrayOf(convoId.toString(), convoId.toString())
+                )
+            }
+            notifyChanged()
+        }
+        return totalRemoved
     }
 
     /** The user's filing rules, oldest first — the order they are applied in. */
@@ -4837,35 +5029,100 @@ class Repository(private val context: Context) {
     }
 
     private fun lookupContactName(address: String): String? {
-        if (address.isBlank() || address.any { it.isLetter() } || !hasContactsPermission()) return null
-        when (val resolved = ContactLookup.resolveNameFromIndex(context, address)) {
-            is ContactLookup.NameLookup.Hit -> resolved.name?.let { return it }
-            ContactLookup.NameLookup.NeedsProvider -> {
-                queryPhoneLookup(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, address, null)
-                    ?.let { return it }
+        val cleaned = ContactPhoneMatcher.normalizeDigits(address)
+        if (cleaned.isBlank() || ContactPhoneMatcher.isAlphanumericSender(cleaned) || !hasContactsPermission()) {
+            return null
+        }
+        when (val resolved = ContactLookup.resolveNameFromIndex(context, cleaned)) {
+            is ContactLookup.NameLookup.Hit -> {
+                val hitName = resolved.name
+                if (!hitName.isNullOrBlank() && !ContactPhoneMatcher.isPhoneLikeName(hitName, cleaned)) {
+                    return hitName
+                }
             }
+            ContactLookup.NameLookup.NeedsProvider -> Unit
+        }
+        val candidates = ContactPhoneMatcher.queryCandidates(cleaned)
+        for (candidate in candidates) {
+            queryPhoneLookup(
+                android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                candidate,
+                null,
+                cleaned
+            )?.let { return it }
         }
         val dirs = enterpriseDirectoryIds()
         if (dirs.isEmpty()) return null
         return dirs.firstNotNullOfOrNull { dir ->
-            queryPhoneLookup(
-                android.provider.ContactsContract.PhoneLookup.ENTERPRISE_CONTENT_FILTER_URI,
-                address, dir
-            )
+            candidates.firstNotNullOfOrNull { candidate ->
+                queryPhoneLookup(
+                    android.provider.ContactsContract.PhoneLookup.ENTERPRISE_CONTENT_FILTER_URI,
+                    candidate,
+                    dir,
+                    cleaned
+                )
+            }
         }
     }
 
-    private fun queryPhoneLookup(base: android.net.Uri, address: String, directoryId: Long?): String? {
+    private fun queryPhoneLookup(
+        base: android.net.Uri,
+        query: String,
+        directoryId: Long?,
+        originalAddress: String
+    ): String? {
         return try {
-            var uri = android.net.Uri.withAppendedPath(base, android.net.Uri.encode(address))
+            var uri = android.net.Uri.withAppendedPath(base, android.net.Uri.encode(query))
             if (directoryId != null) {
                 uri = uri.buildUpon().appendQueryParameter("directory", directoryId.toString()).build()
             }
             context.contentResolver.query(
                 uri,
-                arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME),
+                arrayOf(
+                    android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME,
+                    android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME_PRIMARY
+                ),
                 null, null, null
-            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            )?.use { c ->
+                val nameIdx = c.getColumnIndex(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME)
+                val primaryIdx = c.getColumnIndex(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME_PRIMARY)
+                var fallback: String? = null
+                while (c.moveToNext()) {
+                    val primary = if (primaryIdx >= 0) c.getString(primaryIdx) else null
+                    val display = if (nameIdx >= 0) c.getString(nameIdx) else null
+                    val candidate = listOfNotNull(primary, display)
+                        .map(ContactPhoneMatcher::stripBidiAndSpaces)
+                        .firstOrNull { it.isNotEmpty() }
+                        ?: continue
+                    if (!ContactPhoneMatcher.isPhoneLikeName(candidate, originalAddress)) {
+                        return candidate
+                    }
+                    if (fallback == null) fallback = candidate
+                }
+                fallback
+            }
+        } catch (_: IllegalArgumentException) {
+            try {
+                var uri = android.net.Uri.withAppendedPath(base, android.net.Uri.encode(query))
+                if (directoryId != null) {
+                    uri = uri.buildUpon().appendQueryParameter("directory", directoryId.toString()).build()
+                }
+                context.contentResolver.query(
+                    uri,
+                    arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME),
+                    null, null, null
+                )?.use { c ->
+                    while (c.moveToNext()) {
+                        val name = c.getString(0)?.let(ContactPhoneMatcher::stripBidiAndSpaces)
+                        if (!name.isNullOrEmpty() && !ContactPhoneMatcher.isPhoneLikeName(name, originalAddress)) {
+                            return name
+                        }
+                    }
+                    null
+                }
+            } catch (_: Exception) {
+                null
+            }
         } catch (_: Exception) {
             null
         }
@@ -6012,6 +6269,9 @@ class Repository(private val context: Context) {
                 if (settings.autoDeleteOtpEnabled && purgeOldOtpMessages() > 0) {
                     changed = true
                 }
+                if (purgeExpiredChatMessages() > 0) {
+                    changed = true
+                }
 
                 if (stale) {
                     refreshConversationSnippets()
@@ -6835,7 +7095,7 @@ class Repository(private val context: Context) {
 
     /** Writes an outgoing SMS into the system Sent box (required when default app)
      *  and links the new provider id to our local row, preventing re-import dups. */
-    fun writeSentToSystem(address: String, body: String, subId: Int = -1) {
+    fun writeSentToSystem(address: String, body: String, subId: Int = -1, messageId: Long = -1L) {
         try {
             val now = System.currentTimeMillis()
             val cv = ContentValues().apply {
@@ -6854,17 +7114,21 @@ class Repository(private val context: Context) {
                 android.provider.Telephony.Sms.Sent.CONTENT_URI, cv
             )?.lastPathSegment?.toLongOrNull() ?: -1L
             if (sysId > 0) {
-                // Pick the message we just created: same body+is_me+sys_id=0, most recent
-                // for that conversation. The (conversation_id, timestamp DESC) index
-                // makes this O(log n) rather than a full messages scan with ABS().
-                val convoId = conversationIdForAddress(address) ?: return
-                db.writableDatabase.execSQL(
-                    """UPDATE messages SET sys_id=? WHERE id=(
-                       SELECT id FROM messages
-                       WHERE conversation_id=? AND transport='sms' AND media_type='text' AND sys_id=0 AND body=? AND is_me=1
-                       ORDER BY timestamp DESC LIMIT 1)""",
-                    arrayOf(sysId.toString(), convoId.toString(), body)
-                )
+                if (messageId > 0L) {
+                    db.writableDatabase.execSQL(
+                        "UPDATE messages SET sys_id=? WHERE id=? AND sys_id=0",
+                        arrayOf(sysId.toString(), messageId.toString())
+                    )
+                } else {
+                    val convoId = conversationIdForAddress(address) ?: return
+                    db.writableDatabase.execSQL(
+                        """UPDATE messages SET sys_id=? WHERE id=(
+                           SELECT id FROM messages
+                           WHERE conversation_id=? AND transport='sms' AND media_type='text' AND sys_id=0 AND body=? AND is_me=1
+                           ORDER BY timestamp DESC LIMIT 1)""",
+                        arrayOf(sysId.toString(), convoId.toString(), body)
+                    )
+                }
             }
         } catch (_: Exception) {
         }
@@ -6930,15 +7194,20 @@ class Repository(private val context: Context) {
                         put(android.provider.Telephony.Sms.DATE, c.getLong(3))
                         put(android.provider.Telephony.Sms.READ, 1)
                         put(android.provider.Telephony.Sms.SEEN, 1)
-                        put(
-                            android.provider.Telephony.Sms.TYPE,
-                            if (isMe) android.provider.Telephony.Sms.MESSAGE_TYPE_SENT
-                            else android.provider.Telephony.Sms.MESSAGE_TYPE_INBOX
-                        )
-                        val pStatus = when (c.getString(5)) {
+                        val rawStatus = c.getString(5)
+                        val smsType = if (!isMe) {
+                            android.provider.Telephony.Sms.MESSAGE_TYPE_INBOX
+                        } else when (rawStatus) {
+                            "failed" -> android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED
+                            "sending" -> android.provider.Telephony.Sms.MESSAGE_TYPE_OUTBOX
+                            else -> android.provider.Telephony.Sms.MESSAGE_TYPE_SENT
+                        }
+                        put(android.provider.Telephony.Sms.TYPE, smsType)
+                        val pStatus = when (rawStatus) {
                             "failed" -> android.provider.Telephony.Sms.STATUS_FAILED
-                            "sent", "delivered" -> android.provider.Telephony.Sms.STATUS_COMPLETE
-                            else -> 0
+                            "sending" -> android.provider.Telephony.Sms.STATUS_PENDING
+                            "delivered" -> android.provider.Telephony.Sms.STATUS_COMPLETE
+                            else -> android.provider.Telephony.Sms.STATUS_NONE
                         }
                         put(android.provider.Telephony.Sms.STATUS, pStatus)
                         val subId = c.getInt(6)

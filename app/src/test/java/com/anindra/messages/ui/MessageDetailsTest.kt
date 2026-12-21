@@ -68,4 +68,24 @@ class MessageDetailsTest {
         assertEquals(MessageDetails.Meta.KIND, MessageDetails.meta("received", deliveryReports = true))
         assertEquals(MessageDetails.Meta.KIND, MessageDetails.meta("", deliveryReports = true))
     }
+
+    @Test
+    fun deliveryDetailStateDistinguishesExactMissingAndNotDelivered() {
+        assertEquals(
+            MessageDetails.DeliveryDetailState.Exact(1_700_000_000_500L),
+            MessageDetails.deliveryDetailState(msg("delivered", deliveredAt = 1_700_000_000_500L))
+        )
+        assertEquals(
+            MessageDetails.DeliveryDetailState.DeliveredNoTime,
+            MessageDetails.deliveryDetailState(msg("delivered", deliveredAt = 0L))
+        )
+        assertEquals(
+            MessageDetails.DeliveryDetailState.None,
+            MessageDetails.deliveryDetailState(msg("sent", deliveredAt = 1_700_000_000_500L))
+        )
+        assertEquals(
+            MessageDetails.DeliveryDetailState.None,
+            MessageDetails.deliveryDetailState(msg("failed", deliveredAt = 0L))
+        )
+    }
 }

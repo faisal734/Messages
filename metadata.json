@@ -1,0 +1,5 @@
+{
+  "name": "Messages",
+  "description": "Offline SMS and MMS messaging app for Android built with Kotlin, Jetpack Compose, and Material 3.",
+  "requestFramePermissions": []
+}

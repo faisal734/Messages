@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">जवाब दें</string>
+    <string name="reply_label">जवाब</string>
+    <string name="reply_excerpt_label">अंश का जवाब</string>
+    <string name="reply_cost_chars">+%d अक्षर</string>
+    <string name="reply_excerpt_dialog_title">संदेश के हिस्से का जवाब दें</string>
+    <string name="reply_excerpt_dialog_hint">SMS अक्षर बचाने के लिए केवल ज़रूरी शब्द चुनें।</string>
+    <string name="reply_excerpt_preview">उद्धरण: %s</string>
+    <string name="reply_excerpt_action">चयन का जवाब दें</string>
+    <string name="phone_action_call">कॉल करें</string>
+    <string name="phone_action_copy">नंबर कॉपी करें</string>
+    <string name="phone_action_message">संदेश भेजें</string>
+    <string name="phone_action_save">संपर्कों में जोड़ें</string>
+    <string name="phone_action_copied">नंबर कॉपी हुआ</string>
+    <string name="numeral_style_title">अंकों का रूप</string>
+    <string name="numeral_style_english">अंग्रेज़ी (123)</string>
+    <string name="numeral_style_arabic">अरबी (١٢٣)</string>
+</resources>

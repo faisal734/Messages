@@ -87,13 +87,17 @@ data class ChatStyle(
     val outgoingKey: String = DEFAULT_KEY,
     val incomingKey: String = DEFAULT_KEY,
     val accentKey: String = DEFAULT_KEY,
-    val shape: BubbleShapeStyle = BubbleShapeStyle.ROUNDED
+    val shape: BubbleShapeStyle = BubbleShapeStyle.ROUNDED,
+    val gradientBubbles: Boolean = false,
+    val wallpaper: WallpaperConfig = WallpaperConfig()
 ) {
     val isDefault: Boolean
         get() = outgoingKey == DEFAULT_KEY &&
             incomingKey == DEFAULT_KEY &&
             accentKey == DEFAULT_KEY &&
-            shape == BubbleShapeStyle.ROUNDED
+            shape == BubbleShapeStyle.ROUNDED &&
+            !gradientBubbles &&
+            !wallpaper.hasVisual
 
     val outgoingArgb: Long?
         get() = ChatStylePalette.outgoingColor(outgoingKey)

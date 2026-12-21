@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -354,10 +355,11 @@ fun PersonAvatar(
         com.anindra.messages.data.ContactPhotoStore.put(context, key, resolved)
         value = resolved
     }
+    val avatarShape = LocalAvatarShape.current.toComposeShape()
     Box(
         modifier = modifier
             .size(size)
-            .background(fill, CircleShape),
+            .background(fill, avatarShape),
         contentAlignment = Alignment.Center
     ) {
         val version = com.anindra.messages.data.ContactPhotoStore.versionOf(photo)
@@ -368,7 +370,7 @@ fun PersonAvatar(
                 model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size).clip(CircleShape)
+                modifier = Modifier.size(size).clip(avatarShape)
             )
         } else if (initials != null) {
             val density = LocalDensity.current
@@ -494,6 +496,9 @@ val LocalNowTick = compositionLocalOf { System.currentTimeMillis() }
  *  "Scheduled: …" conversation-list preview. Empty when nothing is queued. */
 val LocalScheduledPreview = compositionLocalOf<Map<Long, String>> { emptyMap() }
 
+/** Conversation IDs with an active per-chat auto-delete timer for new messages. */
+val LocalAutoDeleteConvoIds = compositionLocalOf<Set<Long>> { emptySet() }
+
 fun formatListTime(
     ts: Long,
     now: Long = System.currentTimeMillis(),
@@ -537,19 +542,66 @@ private fun isYesterday(ts: Long): Boolean =
 
 @Composable
 fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(20.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.compose.material3.Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-        )
+    val style = LocalUnreadBadgeStyle.current
+    val cs = MaterialTheme.colorScheme
+    when (style) {
+        com.anindra.messages.data.UnreadBadgeStyle.DOT -> {
+            Box(
+                modifier = modifier
+                    .size(10.dp)
+                    .background(cs.primary, CircleShape)
+                    .clearAndSetSemantics {}
+            )
+        }
+        com.anindra.messages.data.UnreadBadgeStyle.OUTLINED -> {
+            Box(
+                modifier = modifier
+                    .background(Color.Transparent, CircleShape)
+                    .border(1.5.dp, cs.primary, CircleShape)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .clearAndSetSemantics {},
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Text(
+                    text = (if (count > 99) "99+" else count.toString()).inAppNumerals(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.primary,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                )
+            }
+        }
+        com.anindra.messages.data.UnreadBadgeStyle.PILL -> {
+            Box(
+                modifier = modifier
+                    .background(cs.primary, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                    .clearAndSetSemantics {},
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Text(
+                    text = (if (count > 99) "99+" else count.toString()).inAppNumerals(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onPrimary,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                )
+            }
+        }
+        com.anindra.messages.data.UnreadBadgeStyle.CIRCLE -> {
+            Box(
+                modifier = modifier
+                    .size(20.dp)
+                    .background(cs.primary, CircleShape)
+                    .clearAndSetSemantics {},
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Text(
+                    text = if (count > 99) "99+" else count.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onPrimary,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 

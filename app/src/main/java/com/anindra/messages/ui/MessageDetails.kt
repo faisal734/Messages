@@ -32,6 +32,19 @@ object MessageDetails {
     fun deliveredAt(message: Message): Long? =
         message.deliveredAt.takeIf { status(message.status) == Status.DELIVERED && it > 0 }
 
+    sealed class DeliveryDetailState {
+        data class Exact(val timestamp: Long) : DeliveryDetailState()
+        data object DeliveredNoTime : DeliveryDetailState()
+        data object None : DeliveryDetailState()
+    }
+
+    /** Classifies the delivery details line honestly without inventing missing timestamps. */
+    fun deliveryDetailState(message: Message): DeliveryDetailState = when {
+        status(message.status) != Status.DELIVERED -> DeliveryDetailState.None
+        message.deliveredAt > 0L -> DeliveryDetailState.Exact(message.deliveredAt)
+        else -> DeliveryDetailState.DeliveredNoTime
+    }
+
     /** Best-known send time in epoch millis: provider DATE_SENT when available,
      *  or the row's own timestamp for outgoing messages. Null when unknown on incoming. */
     fun sentTimestamp(message: Message): Long? = when {
@@ -49,9 +62,10 @@ object MessageDetails {
     fun statusFromProvider(type: Int, providerStatus: Int): String = when {
         type == 1 -> "received"
         type == 5 || providerStatus == 64 -> "failed"
+        type == 4 || type == 6 || providerStatus == 32 -> "sending"
         providerStatus == 0 -> "delivered"
-        providerStatus == 32 -> "sending"
-        else -> "sent"
+        type == 2 -> "sent"
+        else -> "sending"
     }
 
     fun kindLabel(kind: Kind): String = when (kind) {

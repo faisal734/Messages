@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">전송 실패</string>
+    <string name="send_fail_inline">실패 · %1$s</string>
+    <string name="send_fail_snackbar">메시지 전송에 실패했습니다: %1$s</string>
+    <string name="send_fail_notif_with_reason">%1$s님에게 전송 실패: %2$s</string>
+    <string name="send_fail_retry_action">다시 보내기</string>
+
+    <string name="send_fail_reason_generic">통신사가 메시지를 거부했습니다</string>
+    <string name="send_fail_reason_no_service">모바일 네트워크 없음</string>
+    <string name="send_fail_reason_radio_off">무선 통신이 꺼져 있습니다</string>
+    <string name="send_fail_reason_airplane_mode">비행기 모드가 켜져 있습니다</string>
+    <string name="send_fail_reason_no_sim">SIM 카드를 찾을 수 없습니다</string>
+    <string name="send_fail_reason_permission">SMS 권한이 필요합니다</string>
+    <string name="send_fail_reason_invalid_address">잘못된 전화번호입니다</string>
+    <string name="send_fail_reason_limit_exceeded">SMS 전송 한도에 도달했습니다</string>
+    <string name="send_fail_reason_short_code">단축 번호는 허용되지 않습니다</string>
+    <string name="send_fail_reason_fdn">고정 다이얼 번호에 의해 차단됨</string>
+    <string name="send_fail_reason_null_pdu">메시지 인코딩 오류</string>
+    <string name="send_fail_reason_timeout">네트워크 확인이 도착하지 않았습니다</string>
+    <string name="send_fail_reason_mms">MMS 전송 오류</string>
+</resources>

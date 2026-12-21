@@ -179,7 +179,7 @@
     <string name="convo_your_prefix">"Tú: "</string>
     <string name="settings_restored_msg">Restaurados %s mensajes. Conversaciones existentes conservadas.</string>
     <string name="settings_sim_default">Predeterminada (Sistema)</string>
-    <string name="settings_sim_label_format">%s (SIM %s)</string>
+    <string name="settings_sim_label_format">%1$s (SIM %2$s)</string>
     <string name="settings_backup_failed">Error al guardar la copia de seguridad</string>
     <string name="settings_save">Guardar</string>
     <string name="settings_import">Importar</string>

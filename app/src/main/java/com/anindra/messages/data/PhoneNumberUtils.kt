@@ -108,9 +108,9 @@ object PhoneNumberUtils {
 
     private fun digitRun(input: String): Int? {
         var digits = 0
-        for (c in input) {
+        for (c in ContactPhoneMatcher.normalizeDigits(input)) {
             when {
-                c.isDigit() -> digits++
+                c in '0'..'9' -> digits++
                 c.isLetter() -> return null
             }
         }
@@ -125,7 +125,7 @@ object PhoneNumberUtils {
      *  canonicalize; strict validity is not useful for thread identity.
      *  Results are cached; parsing happens once per unique input+region. */
     private fun stripNonDialable(input: String): String =
-        input.filter { it in '0'..'9' || it == '+' }
+        ContactPhoneMatcher.normalizeDigits(input).filter { it in '0'..'9' || it == '+' }
 
     fun toE164(input: String, region: String): String? {
         if (!isLikelyPhoneNumber(input)) return null

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">Erscheinungsbild anpassen</string>
+    <string name="appearance_customize_subtitle">Schriften, Hintergründe, Verläufe, Dichte, Avatare, Symbole</string>
+    <string name="appearance_preview_sample">Hallo! Wie geht es dir?</string>
+
+    <string name="appearance_wallpaper_title">Chat-Hintergrund</string>
+    <string name="appearance_wallpaper_pick">Foto wählen</string>
+    <string name="appearance_wallpaper_clear">Löschen</string>
+    <string name="appearance_wallpaper_dim">Abdunkelung: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">Unschärfe: %1$d dp</string>
+
+    <string name="appearance_pattern_none">Keine</string>
+    <string name="appearance_pattern_dots">Punkte</string>
+    <string name="appearance_pattern_grid">Raster</string>
+    <string name="appearance_pattern_diagonal">Diagonal</string>
+    <string name="appearance_pattern_diamonds">Rauten</string>
+
+    <string name="appearance_gradient_bubbles">Farbverlauf-Blasen</string>
+    <string name="appearance_frosted_bars">Transparente obere &amp; untere Leiste</string>
+    <string name="appearance_floating_date">Schwebendes Datum beim Scrollen</string>
+
+    <string name="appearance_density_title">Dichte der Chatliste</string>
+    <string name="appearance_density_compact">Kompakt</string>
+    <string name="appearance_density_default">Standard</string>
+    <string name="appearance_density_cozy">Großzügig</string>
+
+    <string name="appearance_preview_lines_title">Vorschauzeilen</string>
+    <string name="appearance_preview_lines_count">%1$d Zeilen</string>
+
+    <string name="appearance_avatar_shape_title">Avatar-Form</string>
+    <string name="appearance_avatar_circle">Kreis</string>
+    <string name="appearance_avatar_squircle">Superellipse</string>
+    <string name="appearance_avatar_rounded">Abgerundet</string>
+    <string name="appearance_avatar_hexagon">Sechseck</string>
+
+    <string name="appearance_badge_style_title">Stil des Ungelesen-Abzeichens</string>
+    <string name="appearance_badge_pill">Pille</string>
+    <string name="appearance_badge_circle">Kreis</string>
+    <string name="appearance_badge_dot">Punkt</string>
+    <string name="appearance_badge_outlined">Umrandet</string>
+
+    <string name="appearance_app_icon_title">App-Symbol</string>
+    <string name="appearance_icon_default">Klassisch</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">Pastell</string>
+    <string name="appearance_icon_mono">Mono</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">Reply</string>
+    <string name="reply_label">Replying</string>
+    <string name="reply_excerpt_label">Replying to part</string>
+    <string name="reply_cost_chars">+%d chars</string>
+    <string name="reply_excerpt_dialog_title">Reply to part of message</string>
+    <string name="reply_excerpt_dialog_hint">Select only the words you want to quote to save SMS characters.</string>
+    <string name="reply_excerpt_preview">Quote: %s</string>
+    <string name="reply_excerpt_action">Reply to selection</string>
+    <string name="phone_action_call">Call</string>
+    <string name="phone_action_copy">Copy number</string>
+    <string name="phone_action_message">Send message</string>
+    <string name="phone_action_save">Add to contacts</string>
+    <string name="phone_action_copied">Number copied</string>
+    <string name="numeral_style_title">Numbers display</string>
+    <string name="numeral_style_english">English (123)</string>
+    <string name="numeral_style_arabic">Arabic (١٢٣)</string>
+</resources>

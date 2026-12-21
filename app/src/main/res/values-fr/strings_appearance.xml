@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">Personnaliser l’apparence</string>
+    <string name="appearance_customize_subtitle">Polices, fonds, dégradés, densité, avatars, icônes</string>
+    <string name="appearance_preview_sample">Bonjour ! Comment allez-vous ?</string>
+
+    <string name="appearance_wallpaper_title">Fond de discussion</string>
+    <string name="appearance_wallpaper_pick">Choisir une photo</string>
+    <string name="appearance_wallpaper_clear">Effacer</string>
+    <string name="appearance_wallpaper_dim">Assombrissement : %1$d%%</string>
+    <string name="appearance_wallpaper_blur">Flou : %1$d dp</string>
+
+    <string name="appearance_pattern_none">Aucun</string>
+    <string name="appearance_pattern_dots">Points</string>
+    <string name="appearance_pattern_grid">Grille</string>
+    <string name="appearance_pattern_diagonal">Diagonal</string>
+    <string name="appearance_pattern_diamonds">Losanges</string>
+
+    <string name="appearance_gradient_bubbles">Bulles en dégradé</string>
+    <string name="appearance_frosted_bars">Barres supérieure et inférieure givrées</string>
+    <string name="appearance_floating_date">Date flottante au défilement</string>
+
+    <string name="appearance_density_title">Densité de la liste</string>
+    <string name="appearance_density_compact">Compacte</string>
+    <string name="appearance_density_default">Par défaut</string>
+    <string name="appearance_density_cozy">Aérée</string>
+
+    <string name="appearance_preview_lines_title">Lignes d’aperçu</string>
+    <string name="appearance_preview_lines_count">%1$d lignes</string>
+
+    <string name="appearance_avatar_shape_title">Forme d’avatar</string>
+    <string name="appearance_avatar_circle">Cercle</string>
+    <string name="appearance_avatar_squircle">Squircle</string>
+    <string name="appearance_avatar_rounded">Arrondi</string>
+    <string name="appearance_avatar_hexagon">Hexagone</string>
+
+    <string name="appearance_badge_style_title">Style du badge non lu</string>
+    <string name="appearance_badge_pill">Pilule</string>
+    <string name="appearance_badge_circle">Cercle</string>
+    <string name="appearance_badge_dot">Point</string>
+    <string name="appearance_badge_outlined">Contour</string>
+
+    <string name="appearance_app_icon_title">Icône de l’app</string>
+    <string name="appearance_icon_default">Classique</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">Pastel</string>
+    <string name="appearance_icon_mono">Mono</string>
+</resources>

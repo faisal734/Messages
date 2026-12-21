@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">Échec de l’envoi</string>
+    <string name="send_fail_inline">Échec · %1$s</string>
+    <string name="send_fail_snackbar">Échec de l’envoi du message : %1$s</string>
+    <string name="send_fail_notif_with_reason">Impossible d’envoyer à %1$s : %2$s</string>
+    <string name="send_fail_retry_action">Réessayer</string>
+
+    <string name="send_fail_reason_generic">L’opérateur a refusé le message</string>
+    <string name="send_fail_reason_no_service">Aucun réseau mobile</string>
+    <string name="send_fail_reason_radio_off">La radio est éteinte</string>
+    <string name="send_fail_reason_airplane_mode">Le mode avion est activé</string>
+    <string name="send_fail_reason_no_sim">Aucune carte SIM détectée</string>
+    <string name="send_fail_reason_permission">Autorisation SMS requise</string>
+    <string name="send_fail_reason_invalid_address">Numéro de téléphone invalide</string>
+    <string name="send_fail_reason_limit_exceeded">Limite d’envoi SMS atteinte</string>
+    <string name="send_fail_reason_short_code">Numéro court non autorisé</string>
+    <string name="send_fail_reason_fdn">Bloqué par les numéros fixes</string>
+    <string name="send_fail_reason_null_pdu">Erreur d’encodage du message</string>
+    <string name="send_fail_reason_timeout">Aucune confirmation du réseau</string>
+    <string name="send_fail_reason_mms">Erreur d’envoi MMS</string>
+</resources>

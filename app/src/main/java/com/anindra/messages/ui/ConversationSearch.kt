@@ -1,9 +1,14 @@
 package com.anindra.messages.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.data.Conversation
 import com.anindra.messages.AppViewModel
@@ -69,7 +75,13 @@ fun rememberSearchQueryFilters(
             parsed = parsed,
             text = filters.plainText,
             messageFilters = if (filters.hasMessageFilters) {
-                MessageSearchFilters(filters.hasAttachment, before, after)
+                MessageSearchFilters(
+                    hasAttachment = filters.hasAttachment,
+                    beforeEndMillis = before,
+                    afterStartMillis = after,
+                    hasLink = filters.hasLink,
+                    direction = filters.direction
+                )
             } else null,
             from = filters.from
         )
@@ -82,20 +94,45 @@ private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 /**
  * The chips under the search field: one per operator the query actually
  * carried, labelled with the understood filter, tapping one removes it and
- * keeps everything else. A query with no operators shows nothing, so today's
- * searches look exactly as they did.
+ * keeps everything else. When [onOpenFilters] is provided, a compact Filters
+ * chip sits at the start so users can discover and toggle filters visually.
  */
 @Composable
 fun SearchFilterChips(
     resolved: ResolvedSearchQuery,
-    onRemove: (SearchFilters.FilterKind) -> Unit
+    onRemove: (SearchFilters.FilterKind) -> Unit,
+    onOpenFilters: (() -> Unit)? = null
 ) {
     val f = resolved.parsed.filters
-    if (!f.hasAttachment && f.from == null && f.before == null && f.after == null) return
+    val hasAny = f.hasAttachment || f.hasLink || f.direction != null ||
+        f.from != null || f.before != null || f.after != null
+    if (!hasAny && onOpenFilters == null) return
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 12.dp)
+        modifier = Modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp)
     ) {
+        if (onOpenFilters != null) {
+            FilterChip(
+                selected = hasAny,
+                onClick = onOpenFilters,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.FilterList,
+                        contentDescription = null
+                    )
+                },
+                label = {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.anindra.messages.R.string.search_advanced_title
+                        )
+                    )
+                },
+                modifier = Modifier.testTag("search_open_filters_chip")
+            )
+        }
         f.from?.let { value ->
             FilterChip(
                 selected = true,
@@ -117,6 +154,45 @@ fun SearchFilterChips(
                     Text(
                         androidx.compose.ui.res.stringResource(
                             com.anindra.messages.R.string.search_filter_attachments
+                        )
+                    )
+                }
+            )
+        }
+        if (f.hasLink) {
+            FilterChip(
+                selected = true,
+                onClick = { onRemove(SearchFilters.FilterKind.LINK) },
+                label = {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.anindra.messages.R.string.search_filter_links
+                        )
+                    )
+                }
+            )
+        }
+        if (f.direction == SearchFilters.Direction.SENT) {
+            FilterChip(
+                selected = true,
+                onClick = { onRemove(SearchFilters.FilterKind.SENT) },
+                label = {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.anindra.messages.R.string.search_filter_sent
+                        )
+                    )
+                }
+            )
+        }
+        if (f.direction == SearchFilters.Direction.RECEIVED) {
+            FilterChip(
+                selected = true,
+                onClick = { onRemove(SearchFilters.FilterKind.RECEIVED) },
+                label = {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.anindra.messages.R.string.search_filter_received
                         )
                     )
                 }

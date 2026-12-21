@@ -416,7 +416,10 @@ onOpenAccessibility: () -> Unit = {},
                                 onClick = { selectedFont = key }
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(fontLabel(key))
+                            Text(
+                                text = fontLabel(key),
+                                fontFamily = AppFonts.familyFor(key)
+                            )
                         }
                     }
                 }
@@ -463,6 +466,9 @@ private fun fontLabel(key: String): String = when (key) {
     SettingsStore.FONT_INTER -> stringResource(R.string.font_inter)
     SettingsStore.FONT_FIGTREE -> stringResource(R.string.font_figtree)
     SettingsStore.FONT_POPPINS -> stringResource(R.string.font_poppins)
+    SettingsStore.FONT_CAIRO -> stringResource(R.string.font_cairo)
+    SettingsStore.FONT_IBM_PLEX_ARABIC -> stringResource(R.string.font_ibm_plex_arabic)
+    SettingsStore.FONT_TAJAWAL -> stringResource(R.string.font_tajawal)
     else -> stringResource(R.string.font_system)
 }
 

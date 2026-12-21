@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">送信失敗</string>
+    <string name="send_fail_inline">失敗 · %1$s</string>
+    <string name="send_fail_snackbar">メッセージを送信できませんでした: %1$s</string>
+    <string name="send_fail_notif_with_reason">%1$s へ送信できませんでした: %2$s</string>
+    <string name="send_fail_retry_action">再送信</string>
+
+    <string name="send_fail_reason_generic">通信事業者がメッセージを拒否しました</string>
+    <string name="send_fail_reason_no_service">モバイルネットワークがありません</string>
+    <string name="send_fail_reason_radio_off">通信機能がオフです</string>
+    <string name="send_fail_reason_airplane_mode">機内モードがオンです</string>
+    <string name="send_fail_reason_no_sim">SIM カードが見つかりません</string>
+    <string name="send_fail_reason_permission">SMS の権限が必要です</string>
+    <string name="send_fail_reason_invalid_address">無効な電話番号です</string>
+    <string name="send_fail_reason_limit_exceeded">SMS 送信上限に達しました</string>
+    <string name="send_fail_reason_short_code">ショートコードは許可されていません</string>
+    <string name="send_fail_reason_fdn">固定ダイヤル制限によりブロック</string>
+    <string name="send_fail_reason_null_pdu">メッセージのエンコードエラー</string>
+    <string name="send_fail_reason_timeout">ネットワークからの確認がありません</string>
+    <string name="send_fail_reason_mms">MMS 送信エラー</string>
+</resources>

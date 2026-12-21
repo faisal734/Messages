@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">Ответить</string>
+    <string name="reply_label">Ответ</string>
+    <string name="reply_excerpt_label">Ответ на часть</string>
+    <string name="reply_cost_chars">+%d симв.</string>
+    <string name="reply_excerpt_dialog_title">Ответить на часть сообщения</string>
+    <string name="reply_excerpt_dialog_hint">Выделите только нужные слова, чтобы сэкономить символы SMS.</string>
+    <string name="reply_excerpt_preview">Цитата: %s</string>
+    <string name="reply_excerpt_action">Ответить на выделенное</string>
+    <string name="phone_action_call">Позвонить</string>
+    <string name="phone_action_copy">Копировать номер</string>
+    <string name="phone_action_message">Написать сообщение</string>
+    <string name="phone_action_save">Добавить в контакты</string>
+    <string name="phone_action_copied">Номер скопирован</string>
+    <string name="numeral_style_title">Отображение цифр</string>
+    <string name="numeral_style_english">Английские (123)</string>
+    <string name="numeral_style_arabic">Арабские (١٢٣)</string>
+</resources>

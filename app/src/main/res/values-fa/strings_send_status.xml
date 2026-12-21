@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">ارسال ناموفق</string>
+    <string name="send_fail_inline">ارسال ناموفق · %1$s</string>
+    <string name="send_fail_snackbar">ارسال پیام ناموفق بود: %1$s</string>
+    <string name="send_fail_notif_with_reason">ارسال به %1$s انجام نشد: %2$s</string>
+    <string name="send_fail_retry_action">تلاش مجدد</string>
+
+    <string name="send_fail_reason_generic">اپراتور ارسال پیام را رد کرد</string>
+    <string name="send_fail_reason_no_service">شبکه تلفن همراه در دسترس نیست</string>
+    <string name="send_fail_reason_radio_off">رادیو شبکه خاموش است</string>
+    <string name="send_fail_reason_airplane_mode">حالت هواپیما روشن است</string>
+    <string name="send_fail_reason_no_sim">سیم‌کارت شناسایی نشد</string>
+    <string name="send_fail_reason_permission">مجوز پیامک لازم است</string>
+    <string name="send_fail_reason_invalid_address">شماره تلفن نامعتبر است</string>
+    <string name="send_fail_reason_limit_exceeded">محدودیت ارسال پیامک تکمیل شده است</string>
+    <string name="send_fail_reason_short_code">ارسال به سرشماره کوتاه مجاز نیست</string>
+    <string name="send_fail_reason_fdn">مسدود شده توسط فهرست شماره‌های ثابت</string>
+    <string name="send_fail_reason_null_pdu">خطا در کدگذاری پیام</string>
+    <string name="send_fail_reason_timeout">تأییدی از شبکه دریافت نشد</string>
+    <string name="send_fail_reason_mms">خطا در ارسال پیام چندرسانه‌ای</string>
+</resources>

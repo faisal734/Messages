@@ -19,7 +19,6 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Granted at install up to Android 13. From 14 it is only auto-granted to
@@ -27,8 +26,6 @@
          Without it the platform discards the intent and a locked screen never
          wakes for an incoming message. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
 
     <!-- WorkManager declares ACCESS_NETWORK_STATE for its network Constraints, and
          it is merged in from that library rather than declared here. The app
@@ -58,6 +55,7 @@
     <application
         android:name=".MessagesApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -79,7 +77,6 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.APP_MESSAGING" />
             </intent-filter>
@@ -145,6 +142,63 @@
             </intent-filter>
         </activity>
 
+        <!-- Selectable launcher icon aliases; MainActivity stays enabled above. -->
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherAmoled"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_amoled"
+            android:roundIcon="@mipmap/ic_launcher_amoled"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPastel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_pastel"
+            android:roundIcon="@mipmap/ic_launcher_pastel"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- The bubble's own window. A plain subclass of MainActivity so it can
              carry a launch mode and task affinity MainActivity cannot: a
              bubble tapped while the app is on screen must get a task of its own
@@ -182,6 +236,14 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.anindra.messages.SCHEDULED_SEND" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".sms.MessageReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.anindra.messages.MESSAGE_REMINDER" />
             </intent-filter>
         </receiver>
 
@@ -241,7 +303,16 @@
             <intent-filter>
                 <action android:name="com.anindra.messages.SMS_SENT" />
                 <action android:name="com.anindra.messages.SMS_DELIVERED" />
+                <action android:name="com.anindra.messages.SMS_TIMEOUT" />
                 <action android:name="com.anindra.messages.mms.action.SEND_SENT" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".sms.SmsRetryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.anindra.messages.ACTION_RETRY_SEND" />
             </intent-filter>
         </receiver>
 

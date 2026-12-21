@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">भेजना विफल</string>
+    <string name="send_fail_inline">विफल · %1$s</string>
+    <string name="send_fail_snackbar">संदेश भेजा नहीं जा सका: %1$s</string>
+    <string name="send_fail_notif_with_reason">%1$s को भेजा नहीं जा सका: %2$s</string>
+    <string name="send_fail_retry_action">पुनः भेजें</string>
+
+    <string name="send_fail_reason_generic">नेटवर्क ने संदेश अस्वीकार किया</string>
+    <string name="send_fail_reason_no_service">मोबाइल नेटवर्क नहीं है</string>
+    <string name="send_fail_reason_radio_off">रेडियो बंद है</string>
+    <string name="send_fail_reason_airplane_mode">एयरप्लेन मोड चालू है</string>
+    <string name="send_fail_reason_no_sim">सिम कार्ड नहीं मिला</string>
+    <string name="send_fail_reason_permission">SMS अनुमति आवश्यक है</string>
+    <string name="send_fail_reason_invalid_address">अमान्य फ़ोन नंबर</string>
+    <string name="send_fail_reason_limit_exceeded">SMS भेजने की सीमा समाप्त</string>
+    <string name="send_fail_reason_short_code">शॉर्ट कोड की अनुमति नहीं</string>
+    <string name="send_fail_reason_fdn">स्थिर डायलिंग द्वारा अवरुद्ध</string>
+    <string name="send_fail_reason_null_pdu">संदेश एन्कोडिंग त्रुटि</string>
+    <string name="send_fail_reason_timeout">नेटवर्क से कोई पुष्टि नहीं मिली</string>
+    <string name="send_fail_reason_mms">MMS भेजने में त्रुटि</string>
+</resources>

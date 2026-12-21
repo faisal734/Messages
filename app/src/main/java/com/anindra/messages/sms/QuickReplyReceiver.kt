@@ -37,9 +37,15 @@ class QuickReplyReceiver : BroadcastReceiver() {
                         NotificationManagerCompat.from(context).cancel(notificationId)
                     } catch (_: SecurityException) {
                     }
-                    SmsSender.send(context, message.id, address, replyText, subId)
-                    if (android.provider.Telephony.Sms.getDefaultSmsPackage(context) == context.packageName) {
-                        repo.writeSentToSystem(address, replyText, subId)
+                    val handedOff = SmsSender.send(
+                        context, message.id, address, replyText, subId,
+                        repo.settings.deliveryReportsEnabled
+                    )
+                    if (!handedOff) {
+                        val reason = SmsSendTracker.failureReasonOf(context, message.id)
+                            ?: SendFailureReason.GENERIC
+                        repo.markMessageStatusSuspend(message.id, "failed")
+                        NotificationHelper.showSendFailed(context, address, message.id, reason)
                     }
                 }
             } catch (_: Exception) {

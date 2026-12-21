@@ -852,16 +852,19 @@ object NotificationHelper {
         return PendingIntent.getActivity(context, reqCode + 3000, data, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    /** Posted when an outgoing SMS/MMS fails to hand off to the radio. */
-    fun showSendFailed(context: Context, to: String) {
+    /** Posted when an outgoing SMS/MMS fails to hand off or is rejected by the network. */
+    fun showSendFailed(
+        context: Context,
+        to: String,
+        messageId: Long = -1L,
+        reason: SendFailureReason = SendFailureReason.GENERIC
+    ) {
         ensureChannels(context)
         if (!canPost(context)) return
 
         val app = context.applicationContext as com.anindra.messages.MessagesApplication
         val convoId = app.repository.conversationIdForAddress(to)
         val settings = app.repository.settings
-        // A failure follows the same rule as the chat's messages: its own
-        // channel when the user enabled one, else the category channel.
         val target = convoId?.let { app.repository.conversationChannelTargetBlocking(it) }
         val category = target?.let { categoryFor(it) }
             ?: NotificationCategory.resolve(
@@ -877,7 +880,6 @@ object NotificationHelper {
         )
         val failId = (convoId ?: to.hashCode().toLong()).toInt()
 
-        // "failed" tag decouples failure notifications from incoming-message ids
         val tapIntent = Intent(context, MainActivity::class.java)
         tapIntent.putExtra("open_conversation_address", to)
         tapIntent.setPackage(context.packageName)
@@ -886,24 +888,49 @@ object NotificationHelper {
         val tap = PendingIntent.getActivity(
             context, failId and 0x7FFFFFFF,
             tapIntent,
-            PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         val privacyMode = app.repository.settings.privacyModeEnabled
-        val failText = if (privacyMode) context.getString(R.string.notif_send_fail_private)
-            else String.format(context.getString(R.string.notif_send_fail), to)
+        val reasonText = context.getString(reason.messageRes())
+        val failText = if (privacyMode) {
+            context.getString(R.string.notif_send_fail_private)
+        } else {
+            context.getString(R.string.send_fail_notif_with_reason, to, reasonText)
+        }
 
-        val notif = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_message)
             .setContentTitle(context.getString(R.string.notif_not_delivered))
             .setContentText(failText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(failText))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .build()
+
+        if (messageId > 0L) {
+            val retryIntent = Intent(context, SmsRetryReceiver::class.java).apply {
+                action = SmsRetryReceiver.ACTION_RETRY_SEND
+                setPackage(context.packageName)
+                data = Uri.parse("sms-retry://msg/$messageId")
+                putExtra(SmsRetryReceiver.EXTRA_MESSAGE_ID, messageId)
+                putExtra(SmsRetryReceiver.EXTRA_NOTIF_ID, failId)
+            }
+            val retryPi = PendingIntent.getBroadcast(
+                context,
+                (messageId.toInt() xor 0x3A3A3A3A) and 0x7FFFFFFF,
+                retryIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            builder.addAction(
+                R.drawable.ic_stat_message,
+                context.getString(R.string.send_fail_retry_action),
+                retryPi
+            )
+        }
 
         try {
-            NotificationManagerCompat.from(context).notify("failed", failId, notif)
+            NotificationManagerCompat.from(context).notify("failed", failId, builder.build())
         } catch (_: SecurityException) {
         }
     }
@@ -1078,39 +1105,165 @@ object SmsSender {
         body: String,
         subscriptionId: Int = -1,
         wantDeliveryReport: Boolean = false
-    ): Boolean = try {
-        val sm = manager(context, subscriptionId)
-        val sent = PendingIntent.getBroadcast(
-            context, (messageId % Int.MAX_VALUE).toInt(),
-            Intent(SmsStatusReceiver.ACTION_SMS_SENT)
-                .setPackage(context.packageName)
-                .setComponent(android.content.ComponentName(context, SmsStatusReceiver::class.java))
-                .putExtra(SmsStatusReceiver.EXTRA_MESSAGE_ID, messageId),
-            PendingIntent.FLAG_IMMUTABLE
-        )
-        val delivered = if (wantDeliveryReport) PendingIntent.getBroadcast(
-            context, (messageId % Int.MAX_VALUE).toInt(),
-            Intent(SmsStatusReceiver.ACTION_SMS_DELIVERED)
-                .setPackage(context.packageName)
-                .setComponent(android.content.ComponentName(context, SmsStatusReceiver::class.java))
-                .putExtra(SmsStatusReceiver.EXTRA_MESSAGE_ID, messageId),
-            PendingIntent.FLAG_IMMUTABLE
-        ) else null
+    ): Boolean = sendToRecipients(
+        context, messageId, listOf(address), body, subscriptionId, wantDeliveryReport
+    )
 
-        val parts = sm.divideMessage(body)
-        val dest = normalizeAddress(address)
-        if (parts.size <= 1) {
-            sm.sendTextMessage(dest, null, body, sent, delivered)
-        } else {
-            sm.sendMultipartTextMessage(
-                dest, null, parts,
-                ArrayList(listOf(sent)),
-                delivered?.let { ArrayList(listOf(it)) }
-            )
+    /**
+     * Sends [body] to every address in [addresses] under a single [messageId],
+     * performing real permission/radio pre-flight checks, tracking EVERY part of
+     * EVERY recipient with collision-free PendingIntent URIs, and arming a timeout
+     * watchdog so messages never stay stuck in "sending" or fake "sent".
+     */
+    fun sendToRecipients(
+        context: Context,
+        messageId: Long,
+        addresses: List<String>,
+        body: String,
+        subscriptionId: Int = -1,
+        wantDeliveryReport: Boolean = false
+    ): Boolean {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                context, Manifest.permission.SEND_SMS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.PERMISSION_DENIED)
+            return false
         }
-        true
-    } catch (_: Exception) {
-        false
+        if (addresses.isEmpty() || body.isEmpty()) {
+            SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.INVALID_ADDRESS)
+            return false
+        }
+        val airplaneOn = runCatching {
+            android.provider.Settings.Global.getInt(
+                context.contentResolver,
+                android.provider.Settings.Global.AIRPLANE_MODE_ON,
+                0
+            ) == 1
+        }.getOrDefault(false)
+        if (airplaneOn) {
+            SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.AIRPLANE_MODE)
+            return false
+        }
+        val noSim = runCatching {
+            if (subscriptionId == -1) {
+                val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
+                val sm = context.getSystemService(android.telephony.SubscriptionManager::class.java)
+                val hasActiveSub = if (androidx.core.content.ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.READ_PHONE_STATE
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    !sm?.activeSubscriptionInfoList.isNullOrEmpty()
+                } else {
+                    true
+                }
+                !hasActiveSub && tm?.simState == android.telephony.TelephonyManager.SIM_STATE_ABSENT
+            } else {
+                false
+            }
+        }.getOrDefault(false)
+        if (noSim) {
+            SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.NO_SIM)
+            return false
+        }
+
+        val sm = try {
+            manager(context, subscriptionId)
+        } catch (e: Exception) {
+            SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.fromException(e))
+            return false
+        }
+        val prepared = addresses.mapNotNull { raw ->
+            val dest = normalizeAddress(raw)
+            if (dest.isBlank()) null
+            else {
+                val parts = runCatching { sm.divideMessage(body) }.getOrNull()
+                    ?.takeIf { it.isNotEmpty() } ?: arrayListOf(body)
+                dest to parts
+            }
+        }
+        if (prepared.isEmpty()) {
+            SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.INVALID_ADDRESS)
+            return false
+        }
+
+        val totalParts = prepared.sumOf { it.second.size }
+        val token = SmsSendTracker.begin(context, messageId, totalParts, wantDeliveryReport)
+        val piFlags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        var anyAccepted = false
+        var anyFailed = false
+        var globalPartIdx = 0
+
+        for ((dest, parts) in prepared) {
+            val sentIntents = ArrayList<PendingIntent>(parts.size)
+            val deliveredIntents = if (wantDeliveryReport) ArrayList<PendingIntent>(parts.size) else null
+            for (partIdx in parts.indices) {
+                val reqCode = ((messageId xor token xor globalPartIdx.toLong()).toInt()) and 0x7FFFFFFF
+                sentIntents.add(
+                    PendingIntent.getBroadcast(
+                        context,
+                        reqCode,
+                        Intent(SmsStatusReceiver.ACTION_SMS_SENT)
+                            .setPackage(context.packageName)
+                            .setComponent(android.content.ComponentName(context, SmsStatusReceiver::class.java))
+                            .setData(Uri.parse("sms-status://msg/$messageId/tok/$token/part/$globalPartIdx/sent"))
+                            .putExtra(SmsStatusReceiver.EXTRA_MESSAGE_ID, messageId)
+                            .putExtra(SmsStatusReceiver.EXTRA_SEND_TOKEN, token)
+                            .putExtra(SmsStatusReceiver.EXTRA_PART_INDEX, globalPartIdx),
+                        piFlags
+                    )
+                )
+                if (deliveredIntents != null) {
+                    deliveredIntents.add(
+                        PendingIntent.getBroadcast(
+                            context,
+                            (reqCode + 0x40000000) and 0x7FFFFFFF,
+                            Intent(SmsStatusReceiver.ACTION_SMS_DELIVERED)
+                                .setPackage(context.packageName)
+                                .setComponent(android.content.ComponentName(context, SmsStatusReceiver::class.java))
+                                .setData(Uri.parse("sms-status://msg/$messageId/tok/$token/part/$globalPartIdx/delivered"))
+                                .putExtra(SmsStatusReceiver.EXTRA_MESSAGE_ID, messageId)
+                                .putExtra(SmsStatusReceiver.EXTRA_SEND_TOKEN, token)
+                                .putExtra(SmsStatusReceiver.EXTRA_PART_INDEX, globalPartIdx),
+                            piFlags
+                        )
+                    )
+                }
+                globalPartIdx++
+            }
+            try {
+                if (parts.size <= 1) {
+                    sm.sendTextMessage(
+                        dest, null, parts[0],
+                        sentIntents[0],
+                        deliveredIntents?.get(0)
+                    )
+                } else {
+                    sm.sendMultipartTextMessage(
+                        dest, null, parts, sentIntents, deliveredIntents
+                    )
+                }
+                anyAccepted = true
+            } catch (e: Exception) {
+                anyFailed = true
+                SmsSendTracker.recordFailureReason(
+                    context, messageId, SendFailureReason.fromException(e)
+                )
+                repeat(parts.size) {
+                    SmsSendTracker.recordSent(context, messageId, token, ok = false)
+                }
+            }
+        }
+        return if (anyAccepted && !anyFailed) {
+            SmsSendTracker.scheduleTimeout(context, messageId, token)
+            true
+        } else {
+            SmsSendTracker.cancelTimeout(context, messageId, token)
+            if (SmsSendTracker.failureReasonOf(context, messageId) == null) {
+                SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.GENERIC)
+            }
+            false
+        }
     }
 
     /**

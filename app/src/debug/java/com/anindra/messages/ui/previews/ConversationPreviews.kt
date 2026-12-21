@@ -49,9 +49,24 @@ import com.anindra.messages.ui.SwipeActionDialog
 import com.anindra.messages.ui.SwipeActionPreview
 import com.anindra.messages.ui.SwipeConversationItem
 import com.anindra.messages.ui.SwipeDirection
+import com.anindra.messages.data.ChatAutoDeleteAction
+import com.anindra.messages.data.ChatAutoDeleteConfig
+import com.anindra.messages.data.ChatAutoDeleteDuration
+import com.anindra.messages.data.CustomCategory
+import com.anindra.messages.data.DelayedSendItem
+import com.anindra.messages.data.MessageReminder
 import com.anindra.messages.data.NotificationDisplayMode
+import com.anindra.messages.data.SearchFilters
+import com.anindra.messages.ui.AdvancedSearchDialog
+import com.anindra.messages.ui.AssignCustomCategoryDialog
+import com.anindra.messages.ui.ChatAutoDeleteDialog
+import com.anindra.messages.ui.CustomCategoryForm
+import com.anindra.messages.ui.DelayedSendBanner
+import com.anindra.messages.ui.DetailTimelineStep
 import com.anindra.messages.ui.LockedChatsEmptyState
+import com.anindra.messages.ui.MessageReminderDialog
 import com.anindra.messages.ui.NotificationDisplayModeDialog
+import com.anindra.messages.ui.ReminderPresetRow
 import com.anindra.messages.ui.theme.A11yOptions
 import com.anindra.messages.ui.theme.MessagesTheme
 import com.anindra.messages.R
@@ -435,3 +450,128 @@ private fun NotificationDisplayModeDialogPreview() {
         )
     }
 }
+
+@PreviewLightDark
+@Preview(name = "Chat auto-delete dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun ChatAutoDeleteDialogPreview() {
+    Stage {
+        ChatAutoDeleteDialog(
+            initial = ChatAutoDeleteConfig(
+                duration = ChatAutoDeleteDuration.SEVEN_DAYS,
+                action = ChatAutoDeleteAction.TRASH,
+                enabledAt = 1_790_000_000_000L
+            ),
+            onSave = { _, _ -> },
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Delayed send banner", showBackground = true, widthDp = 380)
+@Composable
+private fun DelayedSendBannerPreview() {
+    Stage {
+        DelayedSendBanner(
+            item = DelayedSendItem(
+                conversationId = 1L,
+                body = "I will arrive in ten minutes, see you there.",
+                subId = -1,
+                totalSeconds = 10,
+                remainingSeconds = 6
+            ),
+            onSendNow = {},
+            onCancel = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Message reminder dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun MessageReminderDialogPreview() {
+    Stage {
+        MessageReminderDialog(
+            existing = MessageReminder(
+                id = 1L,
+                conversationId = 1L,
+                messageId = 10L,
+                address = "+15550001234",
+                senderName = "Priya Raman",
+                snippet = "Bring the signed contract",
+                triggerAtMillis = 1_790_003_600_000L
+            ),
+            onSchedule = {},
+            onRemove = {},
+            onPickCustom = {},
+            onDismiss = {}
+        )
+        ReminderPresetRow(
+            icon = Icons.Rounded.Drafts,
+            label = "In 1 hour",
+            tag = "preview_reminder_preset",
+            onClick = {}
+        )
+        DetailTimelineStep(
+            icon = Icons.Rounded.MarkChatRead,
+            label = "Delivered",
+            value = "Today, 12:30 PM"
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Advanced search dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun AdvancedSearchDialogPreview() {
+    Stage {
+        AdvancedSearchDialog(
+            initial = SearchFilters.SearchFiltersData(
+                from = "Priya",
+                hasAttachment = true,
+                hasLink = true,
+                direction = SearchFilters.Direction.RECEIVED
+            ),
+            onApply = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Custom category form", showBackground = true, widthDp = 380)
+@Composable
+private fun CustomCategoryFormPreview() {
+    Stage {
+        CustomCategoryForm(
+            existing = CustomCategory(
+                id = "work-1",
+                name = "Work",
+                iconKey = "work",
+                keywords = listOf("invoice", "deploy"),
+                senders = listOf("HR")
+            ),
+            onCancel = {},
+            onSave = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Assign custom category dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun AssignCustomCategoryDialogPreview() {
+    Stage {
+        AssignCustomCategoryDialog(
+            conversationId = 42L,
+            categories = listOf(
+                CustomCategory("c1", "Work", "work", convoIds = setOf(42L)),
+                CustomCategory("c2", "Family", "family")
+            ),
+            onToggle = {},
+            onDismiss = {}
+        )
+    }
+}
+

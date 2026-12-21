@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Cancel
@@ -158,6 +159,7 @@ fun SettingsScreen(
     var appLockNotifModeDialog by remember { mutableStateOf(false) }
 
     var simDialog by remember { mutableStateOf(false) }
+    var appearanceDialog by remember { mutableStateOf(false) }
     // Seeded from the phone rather than from an empty list: starting empty made
     // the SIM row render title-only for a frame and then grow a subtitle, which
     // shifted every row below it — the list visibly jumped on entry, and a
@@ -342,11 +344,27 @@ fun SettingsScreen(
                     showChevron = true
                 )
                 SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.appearance_customize_title),
+                    subtitle = stringResource(R.string.appearance_customize_subtitle),
+                    onClick = { appearanceDialog = true },
+                    leadingIcon = Icons.Rounded.AutoAwesome,
+                    showChevron = true
+                )
+                SettingsRow(
                     position = RowPosition.LAST,
                     title = stringResource(R.string.settings_inbox_title),
                     onClick = onOpenInbox,
                     leadingIcon = Icons.Rounded.Forum,
                     showChevron = true
+                )
+            }
+            if (appearanceDialog) {
+                AppearanceCustomizationDialog(
+                    settings = vm.settings,
+                    currentFont = vm.fontFamily,
+                    onSelectFont = { vm.fontFamily = it },
+                    onDismiss = { appearanceDialog = false }
                 )
             }
 
@@ -1135,7 +1153,7 @@ fun SettingsSectionHeader(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
         color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1144,7 +1162,7 @@ fun SettingsSectionHeader(
             .padding(
                 start = SettingsLayout.ROW_CONTENT_PADDING,
                 end = SettingsLayout.ROW_CONTENT_PADDING,
-                top = 4.dp,
+                top = 6.dp,
                 bottom = 8.dp
             )
     )
@@ -1242,15 +1260,15 @@ fun SettingsRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f))
                             .alpha(contentAlpha)
                     ) {
                         Icon(
                             imageVector = leadingIcon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1259,7 +1277,7 @@ fun SettingsRow(
                 Column(Modifier.weight(1f).alpha(contentAlpha)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
                     )
                     if (subtitle != null) {
                         Spacer(Modifier.height(2.dp))

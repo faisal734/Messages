@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">پاسخ</string>
+    <string name="reply_label">در حال پاسخ</string>
+    <string name="reply_excerpt_label">پاسخ به بخش</string>
+    <string name="reply_cost_chars">+%d نویسه</string>
+    <string name="reply_excerpt_dialog_title">پاسخ به بخشی از پیام</string>
+    <string name="reply_excerpt_dialog_hint">برای صرفه‌جویی در هزینه پیامک فقط بخش مورد نظر را انتخاب کنید.</string>
+    <string name="reply_excerpt_preview">نقل‌قول: %s</string>
+    <string name="reply_excerpt_action">پاسخ به انتخاب</string>
+    <string name="phone_action_call">تماس</string>
+    <string name="phone_action_copy">کپی شماره</string>
+    <string name="phone_action_message">ارسال پیام</string>
+    <string name="phone_action_save">افزودن به مخاطبین</string>
+    <string name="phone_action_copied">شماره کپی شد</string>
+    <string name="numeral_style_title">نمایش اعداد</string>
+    <string name="numeral_style_english">انگلیسی (123)</string>
+    <string name="numeral_style_arabic">عربی (١٢٣)</string>
+</resources>

@@ -102,8 +102,8 @@ class GroupSendProviderIdTest {
         // does and what makes each member's copy look like a private text.
         val vm = locate("app/src/main/java/com/anindra/messages/MainActivity.kt")
         assertTrue(
-            "dispatchText must still send once per recipient",
-            vm.contains("recipients.map { address ->"),
+            "dispatchText must send to every recipient under tracked sendToRecipients",
+            vm.contains("SmsSender.sendToRecipients(") && vm.contains("recipients, body"),
         )
     }
 }

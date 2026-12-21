@@ -17,17 +17,17 @@ import com.anindra.messages.data.SwipeAction
  */
 object SettingsLayout {
     /** Outer inset of the group column from the screen edge. */
-    val SCREEN_PADDING: Dp = 12.dp
+    val SCREEN_PADDING: Dp = 16.dp
 
     /**
      * Gap between rows inside a group. Half the old 4dp: Google Messages runs its
      * settings rows together, and at 4dp the band of page either side of every
      * row was wide enough to read as separate list items again.
      */
-    val ROW_GAP: Dp = 2.dp
+    val ROW_GAP: Dp = 3.dp
 
     /** Gap between groups, which reads as a section break. */
-    val GROUP_GAP: Dp = 14.dp
+    val GROUP_GAP: Dp = 18.dp
 
     /**
      * Gap below the app bar, before the first group. Tighter than [GROUP_GAP]:
@@ -71,13 +71,13 @@ object SettingsLayout {
      * near-rectangles, and softening the two outer ends is what makes it read as
      * one rounded block.
      */
-    val OUTER_RADIUS: Dp = 12.dp
+    val OUTER_RADIUS: Dp = 20.dp
 
     /**
      * Rounding on a row's corners that face a neighbouring row: well under half
      * the outer value, so the group's ends are still the softest part of the run.
      */
-    val INNER_RADIUS: Dp = 4.dp
+    val INNER_RADIUS: Dp = 6.dp
 
     /** Height of a row that carries only a title. */
     val ROW_HEIGHT_TITLE_ONLY: Dp = 56.dp

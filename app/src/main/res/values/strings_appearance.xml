@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">Customize appearance</string>
+    <string name="appearance_customize_subtitle">Fonts, wallpapers, gradients, density, avatars, icons</string>
+    <string name="appearance_preview_sample">Hello! How are you?</string>
+
+    <string name="appearance_wallpaper_title">Chat wallpaper</string>
+    <string name="appearance_wallpaper_pick">Pick photo</string>
+    <string name="appearance_wallpaper_clear">Clear</string>
+    <string name="appearance_wallpaper_dim">Dim overlay: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">Blur: %1$d dp</string>
+
+    <string name="appearance_pattern_none">None</string>
+    <string name="appearance_pattern_dots">Dots</string>
+    <string name="appearance_pattern_grid">Grid</string>
+    <string name="appearance_pattern_diagonal">Diagonal</string>
+    <string name="appearance_pattern_diamonds">Diamonds</string>
+
+    <string name="appearance_gradient_bubbles">Gradient bubbles</string>
+    <string name="appearance_frosted_bars">Frosted top &amp; bottom bars</string>
+    <string name="appearance_floating_date">Floating scroll date pill</string>
+
+    <string name="appearance_density_title">Conversation list density</string>
+    <string name="appearance_density_compact">Compact</string>
+    <string name="appearance_density_default">Default</string>
+    <string name="appearance_density_cozy">Cozy</string>
+
+    <string name="appearance_preview_lines_title">Message preview lines</string>
+    <string name="appearance_preview_lines_count">%1$d lines</string>
+
+    <string name="appearance_avatar_shape_title">Avatar shape</string>
+    <string name="appearance_avatar_circle">Circle</string>
+    <string name="appearance_avatar_squircle">Squircle</string>
+    <string name="appearance_avatar_rounded">Rounded</string>
+    <string name="appearance_avatar_hexagon">Hexagon</string>
+
+    <string name="appearance_badge_style_title">Unread badge style</string>
+    <string name="appearance_badge_pill">Pill</string>
+    <string name="appearance_badge_circle">Circle</string>
+    <string name="appearance_badge_dot">Dot</string>
+    <string name="appearance_badge_outlined">Outlined</string>
+
+    <string name="appearance_app_icon_title">App icon</string>
+    <string name="appearance_icon_default">Classic</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">Pastel</string>
+    <string name="appearance_icon_mono">Mono</string>
+</resources>

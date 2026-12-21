@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_fail_title">Senden fehlgeschlagen</string>
+    <string name="send_fail_inline">Fehlgeschlagen · %1$s</string>
+    <string name="send_fail_snackbar">Nachricht konnte nicht gesendet werden: %1$s</string>
+    <string name="send_fail_notif_with_reason">Konnte nicht an %1$s gesendet werden: %2$s</string>
+    <string name="send_fail_retry_action">Erneut senden</string>
+
+    <string name="send_fail_reason_generic">Netzbetreiber hat die Nachricht abgelehnt</string>
+    <string name="send_fail_reason_no_service">Kein Mobilfunknetz</string>
+    <string name="send_fail_reason_radio_off">Mobilfunk ist ausgeschaltet</string>
+    <string name="send_fail_reason_airplane_mode">Flugmodus ist aktiviert</string>
+    <string name="send_fail_reason_no_sim">Keine SIM-Karte erkannt</string>
+    <string name="send_fail_reason_permission">SMS-Berechtigung erforderlich</string>
+    <string name="send_fail_reason_invalid_address">Ungültige Telefonnummer</string>
+    <string name="send_fail_reason_limit_exceeded">SMS-Sendelimit erreicht</string>
+    <string name="send_fail_reason_short_code">Kurznummer nicht erlaubt</string>
+    <string name="send_fail_reason_fdn">Durch Rufnummernbeschränkung blockiert</string>
+    <string name="send_fail_reason_null_pdu">Fehler bei der Nachrichtenkodierung</string>
+    <string name="send_fail_reason_timeout">Keine Bestätigung vom Netz</string>
+    <string name="send_fail_reason_mms">MMS-Sendefehler</string>
+</resources>

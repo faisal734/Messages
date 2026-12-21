@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_action">답장</string>
+    <string name="reply_label">답장 대상</string>
+    <string name="reply_excerpt_label">일부에 답장</string>
+    <string name="reply_cost_chars">+%d자</string>
+    <string name="reply_excerpt_dialog_title">메시지 일부에 답장</string>
+    <string name="reply_excerpt_dialog_hint">SMS 글자 수를 아끼려면 필요한 단어만 선택하세요.</string>
+    <string name="reply_excerpt_preview">인용: %s</string>
+    <string name="reply_excerpt_action">선택 영역에 답장</string>
+    <string name="phone_action_call">통화</string>
+    <string name="phone_action_copy">번호 복사</string>
+    <string name="phone_action_message">메시지 보내기</string>
+    <string name="phone_action_save">연락처에 추가</string>
+    <string name="phone_action_copied">번호가 복사됨</string>
+    <string name="numeral_style_title">숫자 표시</string>
+    <string name="numeral_style_english">영어 (123)</string>
+    <string name="numeral_style_arabic">아랍어 (١٢٣)</string>
+</resources>

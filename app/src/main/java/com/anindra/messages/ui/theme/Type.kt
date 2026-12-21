@@ -32,6 +32,9 @@ val PoppinsFontFamily: FontFamily = FontFamily(
     Font(R.font.poppins_semibold, FontWeight.SemiBold),
     Font(R.font.poppins_bold, FontWeight.Bold)
 )
+val CairoFontFamily: FontFamily = FontFamily(Font(R.font.cairo, FontWeight.Normal))
+val IbmPlexArabicFontFamily: FontFamily = FontFamily(Font(R.font.ibm_plex_sans_arabic, FontWeight.Normal))
+val TajawalFontFamily: FontFamily = FontFamily(Font(R.font.tajawal, FontWeight.Normal))
 
 object AppFonts {
     /** Selectable fonts, in picker order (default first). */
@@ -40,7 +43,10 @@ object AppFonts {
         SettingsStore.FONT_DM_SANS,
         SettingsStore.FONT_INTER,
         SettingsStore.FONT_FIGTREE,
-        SettingsStore.FONT_POPPINS
+        SettingsStore.FONT_POPPINS,
+        SettingsStore.FONT_CAIRO,
+        SettingsStore.FONT_IBM_PLEX_ARABIC,
+        SettingsStore.FONT_TAJAWAL
     )
 
     fun familyFor(key: String): FontFamily = when (key) {
@@ -48,6 +54,9 @@ object AppFonts {
         SettingsStore.FONT_INTER -> InterFontFamily
         SettingsStore.FONT_FIGTREE -> FigtreeFontFamily
         SettingsStore.FONT_POPPINS -> PoppinsFontFamily
+        SettingsStore.FONT_CAIRO -> CairoFontFamily
+        SettingsStore.FONT_IBM_PLEX_ARABIC -> IbmPlexArabicFontFamily
+        SettingsStore.FONT_TAJAWAL -> TajawalFontFamily
         else -> FontFamily.Default
     }
 }

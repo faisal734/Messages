@@ -71,14 +71,14 @@ data class Contact(val name: String, val number: String, val workProfile: Boolea
  * at the ends. Shared with the group picker, which drew it first.
  */
 internal fun startChatRowShape(index: Int, total: Int): androidx.compose.ui.graphics.Shape = when {
-    total <= 1 -> RoundedCornerShape(14.dp)
+    total <= 1 -> RoundedCornerShape(20.dp)
     index == 0 -> RoundedCornerShape(
-        topStart = 14.dp, topEnd = 14.dp, bottomStart = 2.dp, bottomEnd = 2.dp
+        topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp
     )
     index == total - 1 -> RoundedCornerShape(
-        topStart = 2.dp, topEnd = 2.dp, bottomStart = 14.dp, bottomEnd = 14.dp
+        topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp
     )
-    else -> RoundedCornerShape(2.dp)
+    else -> RoundedCornerShape(4.dp)
 }
 
 /**
@@ -168,18 +168,19 @@ fun NewChatScreen(
             Surface(
                 color = MaterialTheme.colorScheme.startChatField,
                 shape = RoundedCornerShape(28.dp),
+                tonalElevation = 2.dp,
                 border = MaterialTheme.colorScheme.startChatFieldBorder?.let {
                     androidx.compose.foundation.BorderStroke(1.dp, it)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
+                        .heightIn(min = 52.dp)
                         .padding(start = 20.dp, end = 18.dp)
                 ) {
                     Text(
@@ -223,11 +224,12 @@ fun NewChatScreen(
                     onClick = onNewGroup,
                     color = MaterialTheme.colorScheme.startChatContainer,
                     contentColor = MaterialTheme.colorScheme.startChatContent,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    tonalElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .height(40.dp)
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

@@ -160,7 +160,7 @@
     <string name="settings_merge_subtitle">Aktuelle Nachrichten behalten und Sicherungsdaten hinzufügen</string>
     <string name="settings_restore_title">Wiederherstellen (alles ersetzen)</string>
     <string name="settings_restore_subtitle">Aktuelle Nachrichten entfernen und Sicherung wiederherstellen</string>
-    <string name="settings_delay_with_value">%s Sekunden vor dem Senden</string>
+    <string name="settings_delay_with_value">%d Sekunden vor dem Senden</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>
     <string name="settings_theme_amoled">Amoled</string>
@@ -179,7 +179,7 @@
     <string name="convo_your_prefix">"Sie: "</string>
     <string name="settings_restored_msg">%s Nachrichten wiederhergestellt. Bestehende Unterhaltungen beibehalten.</string>
     <string name="settings_sim_default">Standard (System)</string>
-    <string name="settings_sim_label_format">%s (SIM %s)</string>
+    <string name="settings_sim_label_format">%1$s (SIM %2$s)</string>
     <string name="settings_backup_failed">Sicherung fehlgeschlagen</string>
     <string name="settings_save">Speichern</string>
     <string name="settings_import">Importieren</string>

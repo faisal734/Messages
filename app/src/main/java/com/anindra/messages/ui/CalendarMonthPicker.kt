@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -84,7 +85,7 @@ internal fun CalendarDatePicker(
     onPick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val zone = ZoneId.systemDefault()
     val months = remember(calendar, locale, zone) { IcuCalendarMonths(calendar, locale, zone) }
     var shown by remember(months) { mutableStateOf(months.monthOf(utcMillis)) }

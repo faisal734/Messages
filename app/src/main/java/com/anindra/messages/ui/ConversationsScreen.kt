@@ -64,6 +64,7 @@ import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -73,6 +74,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MarkEmailRead
@@ -342,6 +344,9 @@ fun ConversationsScreen(
     // Recompute row-level settings whenever any setting changes (SettingsStore is a
     // singleton, so keying on the object would freeze these at first composition).
     val settingsRevision by vm.settings.revision.collectAsState()
+    val customCategories = remember(settingsRevision) { vm.settings.customCategories }
+    var showAdvancedSearch by remember { mutableStateOf(false) }
+    var assignCategoryConvoId by remember { mutableStateOf<Long?>(null) }
     val leftSwipe = vm.settings.swipeLeftAction != SwipeAction.OFF
     val rightSwipe = vm.settings.swipeRightAction != SwipeAction.OFF
     val rowSettings = remember(settingsRevision) {
@@ -507,13 +512,24 @@ fun ConversationsScreen(
         conversations.flatMap { listOf(it.address) + it.members }
     }
     LaunchedEffect(avatarAddresses) { vm.refreshContactPhotos(avatarAddresses) }
-    LaunchedEffect(vm.settings.inboxCategoriesEnabled) {
-        if (!vm.settings.inboxCategoriesEnabled) vm.inboxCategory = null
+    LaunchedEffect(vm.settings.inboxCategoriesEnabled, customCategories) {
+        if (!vm.settings.inboxCategoriesEnabled) {
+            vm.inboxCategory = null
+            vm.selectedCustomCategoryId = null
+        } else if (vm.selectedCustomCategoryId != null &&
+            customCategories.none { it.id == vm.selectedCustomCategoryId }
+        ) {
+            vm.selectedCustomCategoryId = null
+        }
     }
-    val categorized = when (val tab = vm.inboxCategory) {
-        null -> displayed
-        InboxCategory.FAVORITES -> displayed.filter { it.isFavorite }
-        else -> displayed.filter { tab.matchesStoredKey(it.category) }
+    val activeCustomCat = customCategories.firstOrNull { it.id == vm.selectedCustomCategoryId }
+    val categorized = when {
+        activeCustomCat != null -> displayed.filter { activeCustomCat.matches(it) }
+        else -> when (val tab = vm.inboxCategory) {
+            null -> displayed
+            InboxCategory.FAVORITES -> displayed.filter { it.isFavorite }
+            else -> displayed.filter { tab.matchesStoredKey(it.category) }
+        }
     }
     val categoryUnreadCounts = remember(displayed) {
         buildMap<InboxCategory?, Int> {
@@ -663,24 +679,38 @@ fun ConversationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (searching) {
-                    IconButton(onClick = { searching = false; query = "" }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.icon_close_search))
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 2.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)
+                        ) {
+                            IconButton(onClick = { searching = false; query = "" }) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.icon_close_search))
+                            }
+                            val focusRequester = remember { FocusRequester() }
+                            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+                            TextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                placeholder = { Text(stringResource(R.string.conversations_search)) },
+                                singleLine = true,
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent
+                                ),
+                                modifier = Modifier.weight(1f).focusRequester(focusRequester)
+                            )
+                        }
                     }
-                    val focusRequester = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-                    TextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = { Text(stringResource(R.string.conversations_search)) },
-                        singleLine = true,
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent
-                        ),
-                        modifier = Modifier.weight(1f).focusRequester(focusRequester)
-                    )
                 } else {
                     if (showArchived) {
                         IconButton(onClick = { showArchived = false }) {
@@ -824,9 +854,11 @@ fun ConversationsScreen(
                 )
                 // What the query was understood to filter by, removable with a
                 // tap; a plain query draws nothing here.
-                SearchFilterChips(resolved) { kind ->
-                    query = resolved.parsed.without(kind)
-                }
+                SearchFilterChips(
+                    resolved = resolved,
+                    onRemove = { kind -> query = resolved.parsed.without(kind) },
+                    onOpenFilters = { showAdvancedSearch = true }
+                )
             }
 
             // Hidden until the list is pulled down: the tabs are a thing you
@@ -848,15 +880,51 @@ fun ConversationsScreen(
                         shrinkTowards = Alignment.Top
                     )
             ) {
-                InboxCategoryChips(
-                    selected = vm.inboxCategory,
-                    onSelect = { vm.inboxCategory = it },
-                    unreadCounts = categoryUnreadCounts,
-                    onDismiss = {
-                        vm.inboxCategory = null
-                        vm.inboxCategoriesRevealed = false
+                Column {
+                    InboxCategoryChips(
+                        selected = if (activeCustomCat != null) null else vm.inboxCategory,
+                        highlightAll = activeCustomCat == null && vm.inboxCategory == null,
+                        onSelect = {
+                            vm.selectedCustomCategoryId = null
+                            vm.inboxCategory = it
+                        },
+                        unreadCounts = categoryUnreadCounts,
+                        onDismiss = {
+                            vm.inboxCategory = null
+                            vm.selectedCustomCategoryId = null
+                            vm.inboxCategoriesRevealed = false
+                        }
+                    )
+                    if (customCategories.isNotEmpty()) {
+                        androidx.compose.foundation.lazy.LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 2.dp)
+                                .testTag("custom_categories_row")
+                        ) {
+                            items(customCategories, key = { it.id }) { cat ->
+                                val isSel = vm.selectedCustomCategoryId == cat.id
+                                val unread = displayed.count { cat.matches(it) && it.unreadCount > 0 }
+                                InboxCategoryChip(
+                                    label = cat.name,
+                                    selected = isSel,
+                                    onClick = {
+                                        if (isSel) {
+                                            vm.selectedCustomCategoryId = null
+                                        } else {
+                                            vm.inboxCategory = null
+                                            vm.selectedCustomCategoryId = cat.id
+                                        }
+                                    },
+                                    icon = customCategoryIcon(cat.iconKey),
+                                    unreadCount = unread,
+                                    modifier = Modifier.testTag("custom_tab_${cat.id}")
+                                )
+                            }
+                        }
                     }
-                )
+                }
             }
 
             syncProgress?.let { progress ->
@@ -969,7 +1037,10 @@ fun ConversationsScreen(
                     }
                 } else CompositionLocalProvider(
                     LocalNowTick provides nowTick,
-                    LocalScheduledPreview provides scheduledPreview
+                    LocalScheduledPreview provides scheduledPreview,
+                    LocalAutoDeleteConvoIds provides remember(settingsRevision) {
+                        vm.settings.activeChatAutoDeleteConfigs().keys
+                    }
                 ) {
                     if (searching && scoped.isEmpty() &&
                         searchScope != SearchScope.Starred
@@ -1178,6 +1249,16 @@ fun ConversationsScreen(
                             }
                         }
                     }
+                    if (customCategories.isNotEmpty()) {
+                        SheetActionRow(
+                            Icons.Rounded.Label,
+                            stringResource(R.string.custom_cat_assign_title),
+                            MaterialTheme.colorScheme.primary
+                        ) {
+                            assignCategoryConvoId = sheetConvo.id
+                            sheetConvoId = -1L
+                        }
+                    }
                     SheetActionRow(
                         Icons.Rounded.SelectAll,
                         stringResource(R.string.sheet_multi_select),
@@ -1197,6 +1278,26 @@ fun ConversationsScreen(
                 }
             }
         }
+    }
+
+    if (showAdvancedSearch) {
+        AdvancedSearchDialog(
+            initial = resolved.parsed.filters,
+            onApply = { built ->
+                query = built
+                showAdvancedSearch = false
+            },
+            onDismiss = { showAdvancedSearch = false }
+        )
+    }
+
+    assignCategoryConvoId?.let { targetId ->
+        AssignCustomCategoryDialog(
+            conversationId = targetId,
+            categories = customCategories,
+            onToggle = { catId -> vm.settings.toggleConversationInCustomCategory(catId, targetId) },
+            onDismiss = { assignCategoryConvoId = null }
+        )
     }
 
     permanentDeleteTarget?.let { convo ->
@@ -1617,16 +1718,21 @@ internal fun ConversationRow(
         if (selectionMode && selected) context.getString(R.string.contact_selected) else null
     )
     Box(modifier = modifier.fillMaxWidth()) {
+        val isSelectedRow = selected && selectionMode
+        val isPinnedRow = convo.pinned && settings.pinnedEnabled
         val pinnedTint = when {
-            selected && selectionMode -> MaterialTheme.colorScheme.surfaceContainerHighest
-            convo.pinned && settings.pinnedEnabled ->
-                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
+            isSelectedRow -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+            isPinnedRow -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> MaterialTheme.colorScheme.background
         }
+        val rowShape = if (isSelectedRow || isPinnedRow) RoundedCornerShape(16.dp) else RoundedCornerShape(0.dp)
+        val outerInset = if (isSelectedRow || isPinnedRow) 8.dp else 0.dp
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(horizontal = outerInset, vertical = if (isSelectedRow || isPinnedRow) 2.dp else 0.dp)
+                .clip(rowShape)
                 .clearAndSetSemantics {
                     contentDescription = a11yLabel
                     role = Role.Button
@@ -1645,7 +1751,7 @@ internal fun ConversationRow(
                     onLongClick = onLongClick
                 )
                 .background(pinnedTint)
-                .padding(horizontal = 16.dp, vertical = 13.dp),
+                .padding(horizontal = 16.dp - outerInset.coerceAtMost(4.dp), vertical = LocalListDensity.current.verticalPaddingDp.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ConversationAvatar(
@@ -1653,7 +1759,8 @@ internal fun ConversationRow(
                 address = convo.address,
                 groupTitle = convo.groupTitle,
                 photoModel = convo.groupAvatar.takeIf { it.isNotBlank() },
-                memberAddresses = convo.members
+                memberAddresses = convo.members,
+                size = LocalListDensity.current.avatarSizeDp.dp
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -1692,6 +1799,15 @@ internal fun ConversationRow(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
+                    if (convo.id in LocalAutoDeleteConvoIds.current) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            Icons.Rounded.AutoDelete,
+                            contentDescription = stringResource(R.string.chat_auto_delete_title),
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     if (isMuted) {
                         Spacer(Modifier.width(4.dp))
                         Icon(
@@ -1715,13 +1831,14 @@ internal fun ConversationRow(
                         WorkProfileBadge()
                     }
                 }
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(LocalListDensity.current.rowGapDp.dp))
+                val previewMaxLines = LocalPreviewLines.current
                 if (hasDraft) {
                     Text(
                         text = previewLabel,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
+                        maxLines = previewMaxLines,
                         overflow = TextOverflow.Ellipsis
                     )
                 } else {
@@ -1734,7 +1851,7 @@ internal fun ConversationRow(
                             convo.unreadCount > 0 -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        maxLines = 1,
+                        maxLines = previewMaxLines,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -1742,7 +1859,7 @@ internal fun ConversationRow(
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = formatListTime(convo.timestamp, now, context),
+                    text = formatListTime(convo.timestamp, now, context).inAppNumerals(),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (convo.unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (convo.unreadCount > 0) MaterialTheme.colorScheme.primary
@@ -1827,7 +1944,8 @@ internal fun StartChatFab(
                 else Modifier.width(lerp(collapsedSize, naturalWidthDp, p))
             )
             .onSizeChanged { if (naturalWidthPx <= 0) naturalWidthPx = it.width }
-            .clip(RoundedCornerShape(16.dp))
+            .shadow(elevation = 4.dp, shape = RoundedCornerShape(18.dp), clip = false)
+            .clip(RoundedCornerShape(18.dp))
             .background(cs.startChatContainer)
             .clickable(onClick = onClick)
             .semantics { contentDescription = context.getString(R.string.access_start_chat) }
@@ -1878,17 +1996,20 @@ internal fun InboxCategoryChips(
     selected: InboxCategory?,
     onSelect: (InboxCategory?) -> Unit,
     onDismiss: () -> Unit = {},
-    unreadCounts: Map<InboxCategory?, Int> = emptyMap()
+    unreadCounts: Map<InboxCategory?, Int> = emptyMap(),
+    highlightAll: Boolean = selected == null
 ) {
     val density = LocalDensity.current
     val dismissAtPx = with(density) { CategoryRowDismiss.THRESHOLD.toPx() }
     val reduceMotion = LocalReduceMotion.current
     val tabs = remember { listOf<InboxCategory?>(null) + InboxCategory.INBOX_TABS }
-    val selectedIndex = remember(selected) { tabs.indexOf(selected).coerceAtLeast(0) }
+    val selectedIndex = remember(selected, highlightAll) {
+        if (selected == null && !highlightAll) -1 else tabs.indexOf(selected).coerceAtLeast(0)
+    }
     val tabBounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
     var indicatorReady by remember { mutableStateOf(false) }
 
-    val targetBounds = tabBounds[selectedIndex]
+    val targetBounds = if (selectedIndex >= 0) tabBounds[selectedIndex] else null
     val hasTarget = targetBounds != null && targetBounds.second > 0f
     LaunchedEffect(hasTarget) {
         if (hasTarget && !indicatorReady) {
@@ -1976,7 +2097,7 @@ internal fun InboxCategoryChips(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEachIndexed { index, category ->
-                        val isSelected = selected == category
+                        val isSelected = if (category == null) highlightAll else selected == category
                         val label = stringResource(
                             category?.labelRes ?: R.string.inbox_category_all
                         )

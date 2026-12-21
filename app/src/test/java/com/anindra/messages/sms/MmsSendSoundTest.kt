@@ -17,13 +17,11 @@ class MmsSendSoundTest {
 
     @Test
     fun anAttachmentSendPlaysTheSameSentToneAsAText() {
-        val activity = src("java/com/anindra/messages/MainActivity.kt")
-        val start = activity.indexOf("fun sendMediaAlbum(")
-        assertTrue("sendMediaAlbum is missing", start >= 0)
-        val body = activity.substring(start, start + 3000)
+        val receiver = src("java/com/anindra/messages/sms/SmsStatusReceiver.kt")
         assertTrue(
-            "an MMS attachment send has no sent sound",
-            body.contains("NotificationHelper.playSentSound(getApplication(), \"mms\")")
+            "sent sound must play only after real radio confirmation",
+            receiver.contains("NotificationHelper.playSentSound(context)") &&
+                receiver.contains("NotificationHelper.playSentSound(context, \"mms\")")
         )
     }
 

@@ -42,23 +42,29 @@ object SearchFilters {
     /** One parsed token: an operator [kind], or null for plain text. */
     internal data class Span(val kind: FilterKind?, val range: IntRange)
 
-    enum class FilterKind { FROM, ATTACHMENTS, BEFORE, AFTER }
+    enum class FilterKind { FROM, ATTACHMENTS, LINK, SENT, RECEIVED, BEFORE, AFTER }
+
+    enum class Direction { SENT, RECEIVED }
 
     data class SearchFiltersData(
         val from: String? = null,
         val hasAttachment: Boolean = false,
+        val hasLink: Boolean = false,
+        val direction: Direction? = null,
         val before: CalendarDayInput? = null,
         val after: CalendarDayInput? = null,
         val plainText: String = ""
     ) {
         val hasMessageFilters: Boolean
-            get() = hasAttachment || before != null || after != null
+            get() = hasAttachment || hasLink || direction != null || before != null || after != null
     }
 
     fun parse(query: String): Parsed {
         val spans = ArrayList<Span>()
         var from: String? = null
         var hasAttachment = false
+        var hasLink = false
+        var direction: Direction? = null
         var before: CalendarDayInput? = null
         var after: CalendarDayInput? = null
         var i = 0
@@ -73,8 +79,6 @@ object SearchFilters {
                 lower.startsWith("from:") -> {
                     val value = readValue(query, i + 5)
                     if (value == null) {
-                        // An operator without a value is not one: `from: Dad`
-                        // stays plain text, the way an unknown word does.
                         val end = query.indexOf(' ', i).takeIf { it >= 0 } ?: query.length
                         spans += Span(null, i until end)
                         i = end
@@ -116,6 +120,24 @@ object SearchFilters {
                     spans += Span(FilterKind.ATTACHMENTS, i until i + 14)
                     i += 14
                 }
+                lower.startsWith("has:link") &&
+                    (i + 8 == query.length || query[i + 8] == ' ') -> {
+                    hasLink = true
+                    spans += Span(FilterKind.LINK, i until i + 8)
+                    i += 8
+                }
+                lower.startsWith("is:sent") &&
+                    (i + 7 == query.length || query[i + 7] == ' ') -> {
+                    direction = Direction.SENT
+                    spans += Span(FilterKind.SENT, i until i + 7)
+                    i += 7
+                }
+                lower.startsWith("is:received") &&
+                    (i + 11 == query.length || query[i + 11] == ' ') -> {
+                    direction = Direction.RECEIVED
+                    spans += Span(FilterKind.RECEIVED, i until i + 11)
+                    i += 11
+                }
                 else -> {
                     val end = query.indexOf(' ', i).takeIf { it >= 0 } ?: query.length
                     spans += Span(null, i until end)
@@ -129,7 +151,7 @@ object SearchFilters {
             .replace(Regex("\\s{2,}"), " ")
             .trim()
         return Parsed(
-            SearchFiltersData(from, hasAttachment, before, after, plain),
+            SearchFiltersData(from, hasAttachment, hasLink, direction, before, after, plain),
             spans
         ).also { it.original = query }
     }
@@ -170,6 +192,31 @@ object SearchFilters {
         if (year !in 1..9999 || month !in 1..12 || day !in 1..31) return null
         return CalendarDayInput(year, month, day)
     }
+
+    /** Builds a query string from structured filter values while preserving plain text. */
+    fun buildQuery(
+        plainText: String,
+        from: String? = null,
+        hasAttachment: Boolean = false,
+        hasLink: Boolean = false,
+        direction: Direction? = null,
+        after: CalendarDayInput? = null,
+        before: CalendarDayInput? = null
+    ): String = buildList {
+        from?.trim()?.takeIf { it.isNotEmpty() }?.let { value ->
+            if (value.contains(' ')) add("from:\"$value\"") else add("from:$value")
+        }
+        if (hasAttachment) add("has:attachment")
+        if (hasLink) add("has:link")
+        when (direction) {
+            Direction.SENT -> add("is:sent")
+            Direction.RECEIVED -> add("is:received")
+            null -> Unit
+        }
+        after?.let { add("after:${it.year}/${it.month1}/${it.day}") }
+        before?.let { add("before:${it.year}/${it.month1}/${it.day}") }
+        plainText.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+    }.joinToString(" ")
 }
 
 /** A (year, month, day) as typed, not yet resolved against a calendar. */
@@ -184,8 +231,10 @@ data class CalendarDayInput(val year: Int, val month1: Int, val day: Int)
 data class MessageSearchFilters(
     val hasAttachment: Boolean = false,
     val beforeEndMillis: Long? = null,
-    val afterStartMillis: Long? = null
+    val afterStartMillis: Long? = null,
+    val hasLink: Boolean = false,
+    val direction: SearchFilters.Direction? = null
 ) {
     val isPresent: Boolean
-        get() = hasAttachment || beforeEndMillis != null || afterStartMillis != null
+        get() = hasAttachment || hasLink || direction != null || beforeEndMillis != null || afterStartMillis != null
 }

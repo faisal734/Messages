@@ -32,7 +32,7 @@ class SettingsLayoutTest {
     fun theOuterRadiusStaysShortOfAPill() {
         // The group's two ends are clearly rounded, but a pill radius on every
         // stacked row would turn the list into a column of chips.
-        assertTrue(SettingsLayout.OUTER_RADIUS <= 14.dp)
+        assertTrue(SettingsLayout.OUTER_RADIUS <= 24.dp)
         assertTrue(SettingsLayout.INNER_RADIUS * 2 < SettingsLayout.OUTER_RADIUS)
     }
 
@@ -96,13 +96,13 @@ class SettingsLayoutTest {
 
     @Test
     fun layoutValuesAreStable() {
-        assertEquals(12.dp, SettingsLayout.SCREEN_PADDING)
-        assertEquals(2.dp, SettingsLayout.ROW_GAP)
-        assertEquals(14.dp, SettingsLayout.GROUP_GAP)
+        assertEquals(16.dp, SettingsLayout.SCREEN_PADDING)
+        assertEquals(3.dp, SettingsLayout.ROW_GAP)
+        assertEquals(18.dp, SettingsLayout.GROUP_GAP)
         assertEquals(8.dp, SettingsLayout.TOP_GAP)
         assertEquals(18.dp, SettingsLayout.ROW_CONTENT_PADDING)
-        assertEquals(12.dp, SettingsLayout.OUTER_RADIUS)
-        assertEquals(4.dp, SettingsLayout.INNER_RADIUS)
+        assertEquals(20.dp, SettingsLayout.OUTER_RADIUS)
+        assertEquals(6.dp, SettingsLayout.INNER_RADIUS)
         assertEquals(56.dp, SettingsLayout.ROW_HEIGHT_TITLE_ONLY)
         assertEquals(76.dp, SettingsLayout.ROW_HEIGHT_WITH_SUBTITLE)
         assertEquals(12.dp, SettingsLayout.LARGE_TARGET_GROWTH)

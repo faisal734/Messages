@@ -179,7 +179,7 @@
     <string name="convo_your_prefix">"Вы: "</string>
     <string name="settings_restored_msg">Восстановлено %s сообщений. Существующие переписки сохранены.</string>
     <string name="settings_sim_default">Основная (системная)</string>
-    <string name="settings_sim_label_format">%s (SIM %s)</string>
+    <string name="settings_sim_label_format">%1$s (SIM %2$s)</string>
     <string name="settings_backup_failed">Ошибка резервного копирования</string>
     <string name="settings_save">Сохранить</string>
     <string name="settings_import">Импорт</string>

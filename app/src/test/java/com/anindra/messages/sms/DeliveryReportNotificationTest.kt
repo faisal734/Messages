@@ -44,8 +44,8 @@ class DeliveryReportNotificationTest {
     fun statusReceiverPostsNotificationWhenSmsIsDelivered() {
         val receiver = src("sms/SmsStatusReceiver.kt")
         assertTrue(
-            "ACTION_SMS_DELIVERED must route through delivered()",
-            Regex("""action == ACTION_SMS_DELIVERED ->\s*delivered\(repo, context, messageId\)""")
+            "ACTION_SMS_DELIVERED must route through SmsSendTracker.recordDelivered into delivered()",
+            Regex("""action == ACTION_SMS_DELIVERED ->\s*\{[\s\S]*?SmsSendTracker\.recordDelivered[\s\S]*?delivered\(repo, context, messageId\)""")
                 .containsMatchIn(receiver)
         )
         val deliveredFn = receiver.substringAfter("private suspend fun delivered(")

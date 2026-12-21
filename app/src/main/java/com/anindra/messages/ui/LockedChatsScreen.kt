@@ -139,7 +139,10 @@ fun LockedChatsScreen(
         } else {
             CompositionLocalProvider(
                 LocalNowTick provides nowTick,
-                LocalScheduledPreview provides scheduledPreview
+                LocalScheduledPreview provides scheduledPreview,
+                LocalAutoDeleteConvoIds provides remember(settingsRevision) {
+                    vm.settings.activeChatAutoDeleteConfigs().keys
+                }
             ) {
                 LazyColumn(
                     modifier = Modifier

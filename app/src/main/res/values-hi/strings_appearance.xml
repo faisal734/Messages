@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">रूप-रंग अनुकूलित करें</string>
+    <string name="appearance_customize_subtitle">फ़ॉन्ट, वॉलपेपर, ग्रेडिएंट, घनत्व, अवतार, आइकन</string>
+    <string name="appearance_preview_sample">नमस्ते! आप कैसे हैं?</string>
+
+    <string name="appearance_wallpaper_title">चैट वॉलपेपर</string>
+    <string name="appearance_wallpaper_pick">फ़ोटो चुनें</string>
+    <string name="appearance_wallpaper_clear">हटाएं</string>
+    <string name="appearance_wallpaper_dim">मद्धिम स्तर: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">धुंधलापन: %1$d dp</string>
+
+    <string name="appearance_pattern_none">कोई नहीं</string>
+    <string name="appearance_pattern_dots">बिंदु</string>
+    <string name="appearance_pattern_grid">ग्रिड</string>
+    <string name="appearance_pattern_diagonal">तिरछी रेखाएं</string>
+    <string name="appearance_pattern_diamonds">हीरे</string>
+
+    <string name="appearance_gradient_bubbles">ग्रेडिएंट बबल्स</string>
+    <string name="appearance_frosted_bars">फ्रॉस्टेड ऊपर व नीचे की पट्टियाँ</string>
+    <string name="appearance_floating_date">स्क्रॉल पर तैरती तिथि</string>
+
+    <string name="appearance_density_title">बातचीत सूची घनत्व</string>
+    <string name="appearance_density_compact">सघन</string>
+    <string name="appearance_density_default">डिफ़ॉल्ट</string>
+    <string name="appearance_density_cozy">आरामदायक</string>
+
+    <string name="appearance_preview_lines_title">संदेश पूर्वावलोकन पंक्तियाँ</string>
+    <string name="appearance_preview_lines_count">%1$d पंक्तियाँ</string>
+
+    <string name="appearance_avatar_shape_title">अवतार आकार</string>
+    <string name="appearance_avatar_circle">वृत्त</string>
+    <string name="appearance_avatar_squircle">स्क्विर्कल</string>
+    <string name="appearance_avatar_rounded">गोल कोने</string>
+    <string name="appearance_avatar_hexagon">षट्भुज</string>
+
+    <string name="appearance_badge_style_title">अपठित बैज शैली</string>
+    <string name="appearance_badge_pill">पिल</string>
+    <string name="appearance_badge_circle">वृत्त</string>
+    <string name="appearance_badge_dot">बिंदु</string>
+    <string name="appearance_badge_outlined">आउटलाइन</string>
+
+    <string name="appearance_app_icon_title">ऐप आइकन</string>
+    <string name="appearance_icon_default">क्लासिक</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">पेस्टल</string>
+    <string name="appearance_icon_mono">मोनो</string>
+</resources>

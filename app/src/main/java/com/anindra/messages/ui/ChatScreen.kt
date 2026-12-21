@@ -28,6 +28,8 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
@@ -86,6 +88,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -94,8 +97,14 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.AutoDelete
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Videocam
@@ -227,6 +236,8 @@ import com.anindra.messages.data.ChatWallpaperStyle
 import com.anindra.messages.data.Conversation
 import com.anindra.messages.data.DeliveryIndicatorStyle
 import com.anindra.messages.data.Message
+import com.anindra.messages.data.MessagePhoneLinks
+import com.anindra.messages.data.MessageReplyCodec
 import com.anindra.messages.data.MessageSearch
 import com.anindra.messages.data.ReplySuggestion
 import com.anindra.messages.data.MmsSupport
@@ -396,7 +407,9 @@ internal fun ChatBubble(
     chatStyle: ChatStyle = ChatStyle.DEFAULT,
     deliveryIndicatorStyle: DeliveryIndicatorStyle = DeliveryIndicatorStyle.TEXT,
     bubbleMetaDisplay: BubbleMetaDisplay = BubbleMetaDisplay.TIME_AND_STATUS,
-    showDetails: Boolean = false
+    showDetails: Boolean = false,
+    onPhoneClick: (String, String) -> Unit = { _, _ -> },
+    onQuoteClick: (String) -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
     val outgoingBg = cs.waOutgoingBubble
@@ -429,11 +442,16 @@ internal fun ChatBubble(
             )
         }
     }
+    val parsedReply = remember(displayBody, isLockedAndHidden) {
+        if (isLockedAndHidden) null else MessageReplyCodec.parse(displayBody)
+    }
+    val effectiveBody = parsedReply?.replyBody ?: displayBody
     val bodyText = rememberLinkedText(
-        displayBody,
+        effectiveBody,
         highlightLinks && !isLockedAndHidden,
         hideLinks && !isLockedAndHidden,
         onLinkClick = { pendingUrl = it },
+        onPhoneClick = if (isLockedAndHidden) null else onPhoneClick,
         textColor = bubbleInk,
         searchQuery = if (isLockedAndHidden) null else searchQuery,
         searchHighlightAlpha = searchHighlightAlpha
@@ -560,11 +578,19 @@ internal fun ChatBubble(
                                         onLongClick = { onLongPress() }
                                     )
                             ) {
-                                val captionTime = formatTimeOnly(msg.timestamp, is24HourFormat(context))
+                                val captionTime = formatTimeOnly(msg.timestamp, is24HourFormat(context)).inAppNumerals()
                                 Column(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                     horizontalAlignment = Alignment.End
                                 ) {
+                                    if (parsedReply != null) {
+                                        InlineQuotedMessage(
+                                            quote = parsedReply.quote,
+                                            accentColor = bubbleAccent,
+                                            textColor = bubbleInk,
+                                            onClick = { onQuoteClick(parsedReply.quote) }
+                                        )
+                                    }
                                     Text(
                                         text = bodyText,
                                         style = bodyStyle,
@@ -617,28 +643,53 @@ internal fun ChatBubble(
                         onLongPress = { onLongPress() }
                     )
                 } else {
+                    val useGradient = (chatStyle.gradientBubbles || LocalGradientBubbles.current) &&
+                        msg.isMe && !isSelected
+                    val bubbleShape = corners.toShape()
                     Surface(
-                        color = bubbleFill,
-                        shape = corners.toShape(),
+                        color = if (useGradient) Color.Transparent else bubbleFill,
+                        shape = bubbleShape,
                         border = if (isSearchFocus) BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha)) else null,
-                        tonalElevation = 0.5.dp,
+                        tonalElevation = if (useGradient) 0.dp else 0.5.dp,
                         shadowElevation = 0.5.dp,
-                        modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
-                            onClick = { onTap() },
-                            onLongClick = { onLongPress() }
-                        )
+                        modifier = Modifier
+                            .widthIn(max = 300.dp)
+                            .then(
+                                if (useGradient) {
+                                    Modifier.background(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(bubbleFill, bubbleFill.gradientPartner())
+                                        ),
+                                        shape = bubbleShape
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .combinedClickable(
+                                onClick = { onTap() },
+                                onLongClick = { onLongPress() }
+                            )
                     ) {
                         val cal = remember(context) { SettingsStore.calendarSystemOf(context) }
-                        val inlineTime = if (bubbleMetaDisplay == BubbleMetaDisplay.DATE_TIME_AND_STATUS) {
+                        val inlineTime = (if (bubbleMetaDisplay == BubbleMetaDisplay.DATE_TIME_AND_STATUS) {
                             formatDateTime(msg.timestamp, DateStyle.Day, is24HourFormat(context), cal)
                         } else {
                             formatTimeOnly(msg.timestamp, is24HourFormat(context))
-                        }
+                        }).inAppNumerals()
                         val showStatusIndicator = msg.isMe && bubbleMetaDisplay != BubbleMetaDisplay.TIME_ONLY
                         Column(
                             modifier = Modifier.padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 5.dp),
                             horizontalAlignment = Alignment.End
                         ) {
+                            if (parsedReply != null) {
+                                InlineQuotedMessage(
+                                    quote = parsedReply.quote,
+                                    accentColor = bubbleAccent,
+                                    textColor = bubbleInk,
+                                    onClick = { onQuoteClick(parsedReply.quote) }
+                                )
+                            }
                             Text(
                                 text = bodyText,
                                 style = bodyStyle,
@@ -726,27 +777,10 @@ internal fun ChatBubble(
             val currentMeta = MessageDetails.meta(msg.status, deliveryReports)
 
             if (msg.status == "failed" && msg.isMe) {
-                Row(
-                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stringResource(R.string.chat_status_not_sent),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = ChatMetaWeight),
-                        color = cs.error
-                    )
-                    Text(
-                        " · ",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = ChatMetaWeight),
-                        color = cs.error
-                    )
-                    Text(
-                        stringResource(R.string.chat_status_retry),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = ChatMetaWeight),
-                        color = cs.error,
-                        modifier = Modifier.clickable { onRetry() }
-                    )
-                }
+                FailedMessageRow(
+                    messageId = msg.id,
+                    onRetry = onRetry
+                )
             } else if (!isTextStyledBubble && (showTime || currentMeta != MessageDetails.Meta.KIND || msg.isMe)) {
                 val time = formatTimeOnly(msg.timestamp, is24HourFormat(context))
                 Surface(
@@ -965,6 +999,7 @@ fun ChatScreen(
             "ChatHeader",
             "conversation=$conversationId seeded=${convo != null}"
         )
+        vm.purgeExpiredChatMessages()
         vm.conversationById(conversationId).collect { convo = it }
     }
     val membershipRevision by vm.membershipRevision.collectAsState()
@@ -1068,9 +1103,10 @@ fun ChatScreen(
     // the list (#406, and the open-flicker report before it).
     var messagesLoaded by remember(conversationId) { mutableStateOf(false) }
     val messagesFlow = remember(conversationId) { vm.messages(conversationId) }
-    val messages by messagesFlow
-        .onEach { messagesLoaded = true }
-        .collectAsState(initial = emptyList())
+    val messages by messagesFlow.collectAsState(initial = emptyList())
+    LaunchedEffect(messagesFlow) {
+        messagesFlow.collect { messagesLoaded = true }
+    }
 
     // Scheduled rows live in their own table, so they are merged into the list
     // by send time rather than read back as messages. A message that has not
@@ -1140,9 +1176,44 @@ fun ChatScreen(
     val bubbleMetaDisplay = remember(settingsRevision) { vm.settings.bubbleMetaDisplay }
     val chatWallpaperStyle = remember(settingsRevision) { vm.settings.chatWallpaperStyle }
     val quickTemplates = remember(settingsRevision) { vm.settings.quickTemplates }
-    val chatStyle = remember(settingsRevision, conversationId) { ChatStyle.DEFAULT }
+    val chatStyle = remember(settingsRevision, conversationId) { vm.settings.chatStyleFor(conversationId) }
+    val autoDeleteConfig = remember(settingsRevision, conversationId) { vm.settings.chatAutoDeleteFor(conversationId) }
     val isSavedMessages = remember(convo?.address) { SavedMessages.isSaved(convo?.address) }
     var showTemplatesSheet by remember { mutableStateOf(false) }
+    var showChatStyleDialog by remember { mutableStateOf(false) }
+    var pendingReply by remember(conversationId) { mutableStateOf<PendingReply?>(null) }
+    var excerptReplyTarget by remember { mutableStateOf<Message?>(null) }
+    var tappedPhone by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var failedAlertSeeded by remember(conversationId) { mutableStateOf(false) }
+    val seenFailedIds = remember(conversationId) { mutableSetOf<Long>() }
+    val retryActionLabel = stringResource(R.string.send_fail_retry_action)
+    LaunchedEffect(messages, conversationId) {
+        val currentFailed = messages.filter { it.isMe && it.status == "failed" }
+        if (!failedAlertSeeded) {
+            // Seed with already-failed rows on open so opening an old chat does not spam snackbars.
+            currentFailed.forEach { seenFailedIds.add(it.id) }
+            failedAlertSeeded = true
+            return@LaunchedEffect
+        }
+        val newlyFailed = currentFailed.firstOrNull { it.id !in seenFailedIds }
+        if (newlyFailed != null) {
+            currentFailed.forEach { seenFailedIds.add(it.id) }
+            val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(context, newlyFailed.id)
+                ?: com.anindra.messages.sms.SendFailureReason.GENERIC
+            val detail = com.anindra.messages.sms.SmsSendTracker.failureDetailOf(context, newlyFailed.id)
+            val reasonText = context.getString(reason.messageRes())
+                .let { if (detail.isNotBlank()) "$it ($detail)" else it }
+            val result = snackbarHostState.showSnackbar(
+                message = context.getString(R.string.send_fail_snackbar, reasonText),
+                actionLabel = retryActionLabel,
+                duration = androidx.compose.material3.SnackbarDuration.Long
+            )
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                seenFailedIds.remove(newlyFailed.id)
+                vm.retryMessage(newlyFailed.id)
+            }
+        }
+    }
     var draft by remember { mutableStateOf("") }
     var draftLoaded by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
@@ -1273,36 +1344,23 @@ fun ChatScreen(
     var showForwardPicker by remember { mutableStateOf(false) }
 
     var detailsMessage by remember { mutableStateOf<Message?>(null) }
+    var reminderTargetMessage by remember { mutableStateOf<Message?>(null) }
+    var customReminderMessage by remember { mutableStateOf<Message?>(null) }
     // The row the viewer is showing, not just its URI: Save writes the
     // picture through the same message-id path the selection toolbar uses, and
     // each album picture is a row of its own (#398).
     var previewImage by remember { mutableStateOf<Message?>(null) }
     var playingVideo by remember { mutableStateOf<Message?>(null) }
 
-    var pendingSendText by remember { mutableStateOf("") }
-    var sendCountdown by remember { mutableIntStateOf(0) }
+    val delayedSendsMap by vm.delayedSends.collectAsState()
+    val delayedSend = delayedSendsMap[conversationId]
+    val sendCountdown = delayedSend?.remainingSeconds ?: 0
 
     var showSchedulePicker by remember { mutableStateOf(false) }
     var scheduleStep by remember { mutableStateOf("date") }
     var scheduledDateMillis by remember { mutableStateOf<Long?>(null) }
     var scheduledHour by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
     var scheduledMinute by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.MINUTE)) }
-
-    // sendAttempt (re)arms the countdown effect; Compose cancels the old one (#93)
-    var sendAttempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(sendAttempt) {
-        if (sendAttempt == 0 || pendingSendText.isEmpty() || sendCountdown <= 0) return@LaunchedEffect
-        while (sendCountdown > 0) {
-            delay(1000L)
-            sendCountdown--
-        }
-        val toSend = pendingSendText
-        pendingSendText = ""
-        vm.send(conversationId, toSend, currentSimId)
-        vm.saveDraft(conversationId, "")
-        draft = ""
-        showEmoji = false
-    }
 
     // SIM management
     var retryingMessageId by remember { mutableStateOf(-1L) }
@@ -1945,6 +2003,8 @@ fun ChatScreen(
                 val saveTargets = SelectionToolbar.saveTargets(messages, selectedMessageIds)
                 val saveTarget = saveTargets.firstOrNull()
                     ?.let { SelectionToolbar.saveTargetFor(it.mediaType) }
+                val singleReplyable = messages.singleOrNull { it.id in selectedMessageIds }
+                    ?.takeIf { it.body.isNotBlank() && !it.locked }
                 MessageSelectionToolbar(
                     count = selectedMessageIds.size,
                     allLocked = messages.filter { it.id in selectedMessageIds }.all { it.locked },
@@ -1965,6 +2025,26 @@ fun ChatScreen(
                     onViewDetails = {
                         detailsMessage = messages.firstOrNull { it.id in selectedMessageIds }
                         clearSelection()
+                    },
+                    onRemind = {
+                        reminderTargetMessage = messages.firstOrNull { it.id in selectedMessageIds }
+                        clearSelection()
+                    },
+                    onReply = singleReplyable?.let { target ->
+                        {
+                            val snippet = MessageReplyCodec.makeSnippet(target.body, isExcerpt = false)
+                            if (snippet.isNotEmpty()) {
+                                pendingReply = PendingReply(target.id, snippet, isExcerpt = false)
+                                fieldFocus.requestFocus()
+                            }
+                            clearSelection()
+                        }
+                    },
+                    onReplyExcerpt = singleReplyable?.let { target ->
+                        {
+                            excerptReplyTarget = target
+                            clearSelection()
+                        }
                     },
                     onDelete = { deleteSelection() },
                     onLockUnlock = { lockUnlockSelection() }
@@ -1998,6 +2078,7 @@ fun ChatScreen(
                 sendCountdown = sendCountdown,
                 isSavedMessages = isSavedMessages,
                 isFavorite = convo?.isFavorite == true,
+                autoDeleteConfig = autoDeleteConfig,
                 starredCount = starredCount,
                 onToggleFavorite = if (isSavedMessages) null else {
                     {
@@ -2013,7 +2094,7 @@ fun ChatScreen(
                 onOpenStarred = { showStarredSheet = true },
                 onBack = ::openConversationList,
                 onOpenDetails = onOpenDetails,
-                onOpenStyle = null,
+                onOpenStyle = { showChatStyleDialog = true },
                 onMenuToggle = { menuOpen = true },
                 onMenuDismiss = { menuOpen = false },
                 onSimSelect = { simId, label ->
@@ -2062,9 +2143,22 @@ fun ChatScreen(
             }
         },
         bottomBar = {
+            val frostedBottom = LocalFrostedBars.current
             Column(
                 Modifier
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(
+                        if (frostedBottom) MaterialTheme.colorScheme.chatBar.copy(alpha = 0.78f)
+                        else MaterialTheme.colorScheme.background
+                    )
+                    .then(
+                        if (frostedBottom) {
+                            Modifier.border(
+                                BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
                     .navigationBarsPadding()
             ) {
                 AnimatedVisibility(
@@ -2161,12 +2255,19 @@ fun ChatScreen(
                 }
                 val chatAddress = convo?.address ?: ""
                 if (SavedMessages.canCompose(chatAddress)) {
+                    pendingReply?.let { reply ->
+                        ReplyPreviewBar(
+                            reply = reply,
+                            onDismiss = { pendingReply = null }
+                        )
+                    }
                     InputBar(
                         draft = draft,
                         placeholder = stringResource(
                             if (isSavedMessages) R.string.saved_messages_placeholder
                             else R.string.text_placeholder
                         ),
+                        replyQuotePrefix = pendingReply?.let { "${MessageReplyCodec.PREFIX}${it.snippet}" } ?: "",
                         sims = if (isSavedMessages) emptyList() else sims,
                         currentSimId = currentSimId,
                         onCycleSim = { cycleSim() },
@@ -2184,16 +2285,20 @@ fun ChatScreen(
                                         return@InputBar
                                     }
                                     if (addr.isBlank()) return@InputBar
+                                    val outgoing = pendingReply?.let {
+                                        MessageReplyCodec.encode(it.snippet, text)
+                                    } ?: text
                                     if (!isSavedMessages && vm.settings.delayedSendingEnabled && vm.settings.delaySeconds > 0) {
-                                        if (sendCountdown > 0 && pendingSendText.isNotEmpty()) {
-                                            vm.send(conversationId, pendingSendText, currentSimId)
-                                        }
-                                        pendingSendText = text
-                                        sendCountdown = vm.settings.delaySeconds
-                                        sendAttempt++
+                                        vm.queueDelayedSend(
+                                            conversationId = conversationId,
+                                            body = outgoing,
+                                            subId = currentSimId,
+                                            delaySeconds = vm.settings.delaySeconds
+                                        )
                                     } else {
-                                        vm.send(conversationId, text, currentSimId)
+                                        vm.send(conversationId, outgoing, currentSimId)
                                     }
+                                    pendingReply = null
                                     vm.saveDraft(conversationId, "")
                                     draft = ""
                                     showEmoji = false
@@ -2382,17 +2487,39 @@ fun ChatScreen(
     ) { padding ->
         val sheetReduceMotion = LocalReduceMotion.current
         val sheetRadius = containerRadius(reduceMotion = sheetReduceMotion)
+        val frostedBars = LocalFrostedBars.current
+        val globalWallpaper = LocalWallpaperConfig.current
+        val effectiveWallpaper = if (chatStyle.wallpaper.hasVisual) chatStyle.wallpaper else globalWallpaper
+        val floatingDateEnabled = LocalFloatingDatePill.current
+        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val listContentPadding = if (frostedBars) {
+            PaddingValues(
+                start = 12.dp + padding.calculateLeftPadding(layoutDirection),
+                end = 12.dp + padding.calculateRightPadding(layoutDirection),
+                top = 12.dp + padding.calculateTopPadding(),
+                bottom = 12.dp + padding.calculateBottomPadding()
+            )
+        } else {
+            PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .then(if (frostedBars) Modifier else Modifier.padding(padding))
                 .clip(RoundedCornerShape(sheetRadius))
                 .containerRise()
         ) {
-            WhatsAppWallpaperBackground(
-                modifier = Modifier.fillMaxSize(),
-                style = chatWallpaperStyle
-            )
+            if (effectiveWallpaper.hasVisual) {
+                WallpaperLayer(
+                    config = effectiveWallpaper,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                WhatsAppWallpaperBackground(
+                    modifier = Modifier.fillMaxSize(),
+                    style = chatWallpaperStyle
+                )
+            }
             val revealed = remember { mutableStateListOf<Long>() }
             CompositionLocalProvider(LocalDensity provides zoomedDensity) {
             LazyColumn(
@@ -2411,7 +2538,7 @@ fun ChatScreen(
                             }
                         )
                     },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                contentPadding = listContentPadding,
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 itemsIndexed(chatRows, key = { _, row -> row.key }) { idx, row ->
@@ -2462,7 +2589,7 @@ fun ChatScreen(
                                             is24HourFormat(context),
                                             stringResource(R.string.time_yesterday),
                                             SettingsStore.calendarSystemOf(context)
-                                        ),
+                                        ).inAppNumerals(),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = ChatMetaWeight
                                         ),
@@ -2536,11 +2663,72 @@ fun ChatScreen(
                             chatStyle = chatStyle,
                             deliveryIndicatorStyle = deliveryIndicatorStyle,
                             bubbleMetaDisplay = bubbleMetaDisplay,
-                            showDetails = isRevealed
+                            showDetails = isRevealed,
+                            onPhoneClick = { raw, dialable ->
+                                if (selectionActive) toggleRowSelection(rowIds)
+                                else tappedPhone = raw to dialable
+                            },
+                            onQuoteClick = { quote ->
+                                val targetIdx = MessageReplyCodec.findTargetIndex(messages, sentIndexAt[idx], quote)
+                                if (targetIdx in messages.indices) {
+                                    scrolledToFocusedId = null
+                                    jumpTargetId = messages[targetIdx].id
+                                    jumpNonce++
+                                }
+                            }
                         )
                     }
                 }
             }
+            }
+            // Floating scroll date pill that appears while scrolling and fades out when idle.
+            if (floatingDateEnabled && chatRows.isNotEmpty()) {
+                var showDatePill by remember { mutableStateOf(false) }
+                val firstVisibleIdx by remember { derivedStateOf { listState.firstVisibleItemIndex } }
+                val isScrolling = listState.isScrollInProgress
+                LaunchedEffect(isScrolling) {
+                    if (isScrolling) {
+                        showDatePill = true
+                    } else if (showDatePill) {
+                        delay(1100L)
+                        showDatePill = false
+                    }
+                }
+                val activeDateLabel = remember(firstVisibleIdx, chatRows) {
+                    val row = chatRows.getOrNull(firstVisibleIdx.coerceIn(0, chatRows.lastIndex))
+                    val ts = row?.firstMessage()?.timestamp
+                        ?: (row as? ChatRow.Pending)?.scheduled?.timestamp
+                        ?: 0L
+                    if (ts > 0L) {
+                        val cal = SettingsStore.calendarSystemOf(context)
+                        formatDate(ts, DateStyle.Day, cal)
+                    } else {
+                        ""
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showDatePill && activeDateLabel.isNotEmpty(),
+                    enter = fadeIn(tween(150)) + slideInVertically(initialOffsetY = { -it / 2 }),
+                    exit = fadeOut(tween(260)),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = (if (frostedBars) padding.calculateTopPadding() else 0.dp) + 8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                        tonalElevation = 4.dp,
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = activeDateLabel.inAppNumerals(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
             }
             // The pinch has no other feedback, so a pill says where the zoom is
             // and gives one tap back to 100% (a second pinch to undo is the
@@ -2602,37 +2790,19 @@ fun ChatScreen(
                     )
                 }
             }
-            if (sendCountdown > 0) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            String.format(context.getString(R.string.chat_sending_countdown), sendCountdown),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        TextButton(onClick = {
-                            val canceled = pendingSendText
-                            sendAttempt++          // cancels the ticking effect
-                            sendCountdown = 0
-                            pendingSendText = ""
-                            if (draft.isBlank() && canceled.isNotEmpty()) {
-                                draft = canceled
-                                vm.saveDraft(conversationId, canceled)
-                            }
-                        }) {
-                            Text(stringResource(R.string.chat_cancel))
+            delayedSend?.let { item ->
+                DelayedSendBanner(
+                    item = item,
+                    onSendNow = { vm.sendDelayedNow(conversationId) },
+                    onCancel = {
+                        val canceled = vm.cancelDelayedSend(conversationId)
+                        if (draft.isBlank() && !canceled.isNullOrEmpty()) {
+                            draft = canceled
+                            vm.saveDraft(conversationId, canceled)
                         }
-                    }
-                }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
 
         }
@@ -2668,6 +2838,34 @@ fun ChatScreen(
                 vm.saveMessageImage(card.id)
             },
             onDismiss = { contactCard = null }
+        )
+    }
+
+    excerptReplyTarget?.let { target ->
+        SelectExcerptReplyDialog(
+            messageBody = target.body,
+            onConfirmExcerpt = { snippet ->
+                pendingReply = PendingReply(target.id, snippet, isExcerpt = true)
+                excerptReplyTarget = null
+                fieldFocus.requestFocus()
+            },
+            onDismiss = { excerptReplyTarget = null }
+        )
+    }
+
+    tappedPhone?.let { (display, dialable) ->
+        PhoneNumberActionSheet(
+            displayNumber = display,
+            dialableNumber = dialable,
+            onDismiss = { tappedPhone = null },
+            onMessage = { number ->
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))
+                            .setPackage(context.packageName)
+                    )
+                }
+            }
         )
     }
 
@@ -2732,6 +2930,101 @@ fun ChatScreen(
         )
     }
 
+    reminderTargetMessage?.let { target ->
+        val existingReminder = remember(settingsRevision, target.id) {
+            vm.settings.reminderForMessage(target.id)
+        }
+        MessageReminderDialog(
+            existing = existingReminder,
+            onSchedule = { triggerAt ->
+                val sender = convo?.name?.ifBlank { convo?.address.orEmpty() }.orEmpty()
+                val snippet = if (target.locked) context.getString(R.string.chat_locked_preview) else target.body
+                vm.scheduleMessageReminder(
+                    conversationId = conversationId,
+                    messageId = target.id,
+                    address = convo?.address.orEmpty(),
+                    senderName = sender,
+                    snippet = snippet,
+                    triggerAtMillis = triggerAt
+                )
+                reminderTargetMessage = null
+                val timeText = formatDateTime(
+                    triggerAt,
+                    DateStyle.Day,
+                    is24HourFormat(context),
+                    SettingsStore.calendarSystemOf(context)
+                )
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.reminder_set_toast, timeText),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onRemove = {
+                vm.cancelMessageReminder(target.id)
+                reminderTargetMessage = null
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.reminder_removed_toast),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onPickCustom = {
+                customReminderMessage = target
+                reminderTargetMessage = null
+                scheduleStep = "date"
+                scheduledDateMillis = null
+            },
+            onDismiss = { reminderTargetMessage = null }
+        )
+    }
+
+    customReminderMessage?.let { target ->
+        ChatSchedulePicker(
+            visible = true,
+            step = scheduleStep,
+            conversationId = conversationId,
+            address = convo?.address ?: "",
+            draft = target.body,
+            scheduledDateMillis = scheduledDateMillis,
+            scheduledHour = scheduledHour,
+            scheduledMinute = scheduledMinute,
+            onDateSelected = { millis ->
+                scheduledDateMillis = millis
+                scheduleStep = "time"
+            },
+            onTimeSelected = { hour, minute ->
+                scheduledHour = hour
+                scheduledMinute = minute
+            },
+            onSchedule = { ts ->
+                val sender = convo?.name?.ifBlank { convo?.address.orEmpty() }.orEmpty()
+                val snippet = if (target.locked) context.getString(R.string.chat_locked_preview) else target.body
+                vm.scheduleMessageReminder(
+                    conversationId = conversationId,
+                    messageId = target.id,
+                    address = convo?.address.orEmpty(),
+                    senderName = sender,
+                    snippet = snippet,
+                    triggerAtMillis = ts
+                )
+                customReminderMessage = null
+                val timeText = formatDateTime(
+                    ts,
+                    DateStyle.Day,
+                    is24HourFormat(context),
+                    SettingsStore.calendarSystemOf(context)
+                )
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.reminder_set_toast, timeText),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onDismiss = { customReminderMessage = null }
+        )
+    }
+
     previewImage?.let { picture ->
         ImagePreview(
             uri = picture.mediaUri,
@@ -2791,20 +3084,27 @@ fun ChatScreen(
             onSchedule = { ts ->
                 val text = draft.trim()
                 val addr = convo?.address ?: return@ChatSchedulePicker
-                vm.scheduleMessage(addr, text, ts, conversationId) { ok ->
+                val outgoing = pendingReply?.let {
+                    MessageReplyCodec.encode(it.snippet, text)
+                } ?: text
+                vm.scheduleMessage(addr, outgoing, ts, conversationId) { ok ->
                     if (!ok) {
                         Toast.makeText(
                             context, context.getString(R.string.chat_schedule_failed), Toast.LENGTH_LONG
                         ).show()
                         return@scheduleMessage
                     }
-                    val timeText = formatDateTime(
-                        ts,
-                        DateStyle.Day,
-                        is24HourFormat(context),
-                        SettingsStore.calendarSystemOf(context)
+                    val timeText = formatNumerals(
+                        formatDateTime(
+                            ts,
+                            DateStyle.Day,
+                            is24HourFormat(context),
+                            SettingsStore.calendarSystemOf(context)
+                        ),
+                        vm.settings.numeralStyle
                     )
                     Toast.makeText(context, context.getString(R.string.chat_scheduled_for, timeText), Toast.LENGTH_SHORT).show()
+                    pendingReply = null
                     vm.saveDraft(conversationId, "")
                     draft = ""
                     showEmoji = false
@@ -2855,6 +3155,21 @@ fun ChatScreen(
             }
         )
     }
+    if (showChatStyleDialog) {
+        ChatStyleDialog(
+            initialStyle = chatStyle,
+            onApply = {
+                vm.settings.setChatStyle(conversationId, it)
+                showChatStyleDialog = false
+            },
+            onReset = {
+                vm.settings.clearChatStyle(conversationId)
+                showChatStyleDialog = false
+            },
+            onDismiss = { showChatStyleDialog = false },
+            wallpaperScopeKey = "chat_$conversationId"
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -2875,6 +3190,9 @@ internal fun MessageSelectionToolbar(
     onToggleStar: () -> Unit,
     onShare: () -> Unit,
     onViewDetails: () -> Unit,
+    onRemind: (() -> Unit)? = null,
+    onReply: (() -> Unit)? = null,
+    onReplyExcerpt: (() -> Unit)? = null,
     onDelete: () -> Unit,
     onLockUnlock: () -> Unit
 ) {
@@ -2892,9 +3210,21 @@ internal fun MessageSelectionToolbar(
             }
         },
         title = {
-            Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(count.toString().inAppNumerals(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         },
         actions = {
+            if (count == 1 && onReply != null) {
+                IconButton(
+                    onClick = onReply,
+                    modifier = Modifier.testTag("toolbar_reply_button")
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Reply,
+                        stringResource(R.string.reply_action),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             if (SelectionToolbar.showCopy(count)) {
                 IconButton(onClick = onCopy) {
                     Icon(Icons.Default.ContentCopy, stringResource(R.string.icon_copy), tint = MaterialTheme.colorScheme.primary)
@@ -2951,6 +3281,24 @@ internal fun MessageSelectionToolbar(
                         }
                         if (SelectionToolbar.showSingleMessageActions(count)) {
                             HorizontalDivider()
+                            if (onReplyExcerpt != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reply_excerpt_action)) },
+                                    leadingIcon = {
+                                        Icon(Icons.AutoMirrored.Rounded.Reply, contentDescription = null)
+                                    },
+                                    onClick = { overflow = false; onReplyExcerpt() }
+                                )
+                            }
+                            if (onRemind != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reminder_menu_action)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.Alarm, contentDescription = null)
+                                    },
+                                    onClick = { overflow = false; onRemind() }
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.chat_share)) },
                                 onClick = { overflow = false; onShare() }
@@ -3061,6 +3409,7 @@ internal fun ChatTopBar(
     sendCountdown: Int,
     isSavedMessages: Boolean = false,
     isFavorite: Boolean = false,
+    autoDeleteConfig: com.anindra.messages.data.ChatAutoDeleteConfig = com.anindra.messages.data.ChatAutoDeleteConfig.DISABLED,
     starredCount: Int = 0,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenStarred: (() -> Unit)? = null,
@@ -3078,9 +3427,11 @@ internal fun ChatTopBar(
     onSearch: () -> Unit
 ) {
     val context = LocalContext.current
+    val frostedTop = LocalFrostedBars.current
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.chatBar
+            containerColor = if (frostedTop) MaterialTheme.colorScheme.chatBar.copy(alpha = 0.78f)
+            else MaterialTheme.colorScheme.chatBar
         ),
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -3132,6 +3483,23 @@ internal fun ChatTopBar(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
+                    } else if (autoDeleteConfig.isEnabled && !isSavedMessages) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.AutoDelete,
+                                contentDescription = stringResource(R.string.chat_auto_delete_title),
+                                modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(autoDeleteConfig.duration.labelRes()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -3540,6 +3908,7 @@ private fun rememberLinkedText(
     highlight: Boolean,
     hide: Boolean = false,
     onLinkClick: (String) -> Unit = {},
+    onPhoneClick: ((String, String) -> Unit)? = null,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     searchQuery: String? = null,
     searchHighlightAlpha: Float = 1f
@@ -3555,10 +3924,10 @@ private fun rememberLinkedText(
     // hideUrls memoizes, so this is a cache hit on recomposition.
     val base = if (hide) {
         remember(body) {
-            styledBody(hideUrls(body), linkColor, emptyMap(), null)
+            styledBody(hideUrls(body), linkColor, emptyMap(), null, emptyList(), null)
         }
     } else {
-        produceState(AnnotatedString(body), body, highlight, textColor, linkColor) {
+        produceState(AnnotatedString(body), body, highlight, textColor, linkColor, onPhoneClick != null) {
             value = withContext(Dispatchers.Default) {
                 val urls = if (highlight) {
                     val spanned = SpannableStringBuilder(body)
@@ -3568,7 +3937,10 @@ private fun rememberLinkedText(
                             (spanned.getSpanStart(it)..spanned.getSpanEnd(it) - 1) to it.url
                         }
                 } else emptyMap()
-                styledBody(body, linkColor, urls, onLinkClick)
+                val phoneSpans = if (onPhoneClick != null) {
+                    MessagePhoneLinks.findSpans(body, urls.keys.toList())
+                } else emptyList()
+                styledBody(body, linkColor, urls, onLinkClick, phoneSpans, onPhoneClick)
             }
         }.value
     }
@@ -3585,14 +3957,17 @@ private fun rememberLinkedText(
 }
 
 /** Builds the styled bubble body, isolating number runs so they keep LTR order
- *  inside RTL messages while links/OTP styling offsets are remapped. */
+ *  inside RTL messages while links/phone/OTP styling offsets are remapped. */
 private fun styledBody(
     body: String,
     linkColor: Color,
     urls: Map<IntRange, String>,
-    onLinkClick: ((String) -> Unit)?
+    onLinkClick: ((String) -> Unit)?,
+    phoneSpans: List<MessagePhoneLinks.PhoneSpan> = emptyList(),
+    onPhoneClick: ((String, String) -> Unit)? = null
 ): AnnotatedString {
-    val iso = BidiText.isolateNumberRuns(body, urls.keys.toList())
+    val allLinkRanges = urls.keys.toList() + phoneSpans.map { it.range }
+    val iso = BidiText.isolateNumberRuns(body, allLinkRanges)
     android.util.Log.d(
         "BubbleBidi",
         "lines=${iso.lines.joinToString(",") { if (it == BidiText.Direction.RTL) "Rtl" else "Ltr" }}"
@@ -3612,8 +3987,24 @@ private fun styledBody(
         out.addStyle(SpanStyle(color = linkColor), range.first, range.last + 1)
         out.addStyle(SpanStyle(textDecoration = TextDecoration.Underline), range.first, range.last + 1)
     }
+    phoneSpans.forEach { span ->
+        val range = iso.remap(span.range)
+        out.addLink(
+            LinkAnnotation.Clickable(
+                tag = "phone:${span.dialable}",
+                linkInteractionListener = {
+                    onPhoneClick?.invoke(span.raw, span.dialable)
+                }
+            ),
+            range.first, range.last + 1
+        )
+        out.addStyle(SpanStyle(color = linkColor), range.first, range.last + 1)
+        out.addStyle(SpanStyle(textDecoration = TextDecoration.Underline), range.first, range.last + 1)
+    }
     OtpDetector.findRanges(body)
-        .filter { r -> urls.keys.none { s -> r.first >= s.first && r.last <= s.last } }
+        .filter { r ->
+            allLinkRanges.none { s -> r.first >= s.first && r.last <= s.last }
+        }
         .forEach { r ->
             val range = iso.remap(r)
             out.addStyle(SpanStyle(color = linkColor), range.first, range.last + 1)
@@ -3671,12 +4062,14 @@ internal fun MessageDetailsDialog(
     address: String,
     onDismiss: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val kind = MessageDetails.kind(message.transport)
     val toSelf = MessageDetails.direction(message.isMe) == MessageDetails.Direction.TO
+    val status = MessageDetails.status(message.status)
     val context = LocalContext.current
     val is24Hour = is24HourFormat(context)
     val calendar = SettingsStore.calendarSystemOf(context)
-    val statusLabel = when (MessageDetails.status(message.status)) {
+    val statusLabel = when (status) {
         MessageDetails.Status.SENDING -> stringResource(R.string.message_status_sending)
         MessageDetails.Status.DELIVERED -> stringResource(R.string.message_status_delivered)
         MessageDetails.Status.RECEIVED -> stringResource(R.string.message_status_received)
@@ -3684,35 +4077,186 @@ internal fun MessageDetailsDialog(
         MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
         MessageDetails.Status.SENT -> stringResource(R.string.message_status_sent)
     }
+    val statusIcon = when (status) {
+        MessageDetails.Status.SENDING -> Icons.Rounded.Schedule
+        MessageDetails.Status.DELIVERED -> Icons.Rounded.DoneAll
+        MessageDetails.Status.RECEIVED -> Icons.Rounded.Check
+        MessageDetails.Status.FAILED -> Icons.Rounded.ErrorOutline
+        MessageDetails.Status.SAVED -> Icons.Rounded.Bookmark
+        MessageDetails.Status.SENT -> Icons.Rounded.Check
+    }
+    val statusBg = when (status) {
+        MessageDetails.Status.FAILED -> cs.errorContainer
+        MessageDetails.Status.DELIVERED -> cs.primaryContainer
+        MessageDetails.Status.SENDING -> cs.secondaryContainer
+        else -> cs.surfaceContainerHighest
+    }
+    val statusFg = when (status) {
+        MessageDetails.Status.FAILED -> cs.onErrorContainer
+        MessageDetails.Status.DELIVERED -> cs.onPrimaryContainer
+        MessageDetails.Status.SENDING -> cs.onSecondaryContainer
+        else -> cs.primary
+    }
+    val kindText = if (kind == MessageDetails.Kind.LOCAL) stringResource(R.string.message_status_saved)
+    else MessageDetails.kindLabel(kind)
+    val peerText = if (SavedMessages.isSaved(address)) stringResource(R.string.saved_messages_title)
+    else formatPhoneNumber(address)
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("message_details_dialog"),
         title = { Text(stringResource(R.string.message_details_title)) },
         text = {
-            Column {
-                DetailRow(
-                    stringResource(R.string.message_detail_type),
-                    if (kind == MessageDetails.Kind.LOCAL) stringResource(R.string.message_status_saved)
-                    else MessageDetails.kindLabel(kind)
-                )
-                DetailRow(
-                    stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
-                    if (SavedMessages.isSaved(address)) stringResource(R.string.saved_messages_title)
-                    else formatPhoneNumber(address)
-                )
-                DetailRow(stringResource(R.string.message_detail_sent), formatDateTime(message.timestamp, DateStyle.DayWithYear, is24Hour, calendar))
-                gregorianCompanion(message.timestamp, calendar)?.let {
-                    DetailRow(stringResource(R.string.message_detail_gregorian), it)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = statusBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(cs.surface.copy(alpha = 0.72f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(statusIcon, contentDescription = null, tint = statusFg, modifier = Modifier.size(22.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = statusLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusFg
+                            )
+                            Text(
+                                text = peerText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = statusFg.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = cs.surface.copy(alpha = 0.75f)
+                        ) {
+                            Text(
+                                text = kindText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusFg,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                 }
-                MessageDetails.deliveredAt(message)?.let {
-                    DetailRow(stringResource(R.string.message_detail_delivered), formatDateTime(it, DateStyle.DayWithYear, is24Hour, calendar))
+
+                val preview = if (message.locked) stringResource(R.string.chat_locked_preview) else message.body
+                if (preview.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = cs.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = preview,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = cs.onSurface,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
                 }
-                DetailRow(stringResource(R.string.message_detail_status), statusLabel)
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = cs.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DetailTimelineStep(
+                            icon = if (toSelf) Icons.Rounded.Check else Icons.Rounded.Schedule,
+                            label = stringResource(if (toSelf) R.string.message_detail_sent else R.string.message_detail_receive_row),
+                            value = formatDateTime(message.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals()
+                        )
+                        gregorianCompanion(message.timestamp, calendar)?.let {
+                            DetailRow(stringResource(R.string.message_detail_gregorian), it.inAppNumerals())
+                        }
+                        when (val delivery = MessageDetails.deliveryDetailState(message)) {
+                            is MessageDetails.DeliveryDetailState.Exact -> {
+                                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                                DetailTimelineStep(
+                                    icon = Icons.Rounded.DoneAll,
+                                    label = stringResource(R.string.message_detail_delivered),
+                                    value = formatDateTime(delivery.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals(),
+                                    tint = cs.primary
+                                )
+                            }
+                            MessageDetails.DeliveryDetailState.DeliveredNoTime -> {
+                                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                                DetailTimelineStep(
+                                    icon = Icons.Rounded.DoneAll,
+                                    label = stringResource(R.string.message_detail_delivered),
+                                    value = stringResource(R.string.message_detail_time_unavailable),
+                                    tint = cs.primary
+                                )
+                            }
+                            MessageDetails.DeliveryDetailState.None -> Unit
+                        }
+                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                        DetailRow(
+                            stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
+                            peerText
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_close)) }
         }
     )
+}
+
+@Composable
+internal fun DetailTimelineStep(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
 }
 
 @Composable
@@ -3910,27 +4454,11 @@ fun MessageRow(
         }
 
         if (msg.status == "failed" && msg.isMe) {
-            Row(
-                modifier = Modifier.padding(top = 2.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Not sent",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.error
-                )
-                Text(
-                    " · ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.error
-                )
-                Text(
-                    stringResource(R.string.chat_status_retry),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.error,
-                    modifier = Modifier.clickable { onRetry() }
-                )
-            }
+            FailedMessageRow(
+                messageId = msg.id,
+                onRetry = onRetry,
+                modifier = Modifier.padding(end = 4.dp)
+            )
         } else {
             val statusText = if (msg.isMe) {
                 val meta = if (showStatus) {
@@ -4309,7 +4837,8 @@ internal fun InputBar(
     suggestions: List<ReplySuggestion> = emptyList(),
     onSuggestion: (ReplySuggestion) -> Unit = {},
     onOpenTemplates: (() -> Unit)? = null,
-    accentColorOverride: Color? = null
+    accentColorOverride: Color? = null,
+    replyQuotePrefix: String = ""
 ) {
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
@@ -4381,8 +4910,9 @@ internal fun InputBar(
                 else Modifier.imeGuardedPadding()
             )
     ) {
-        if (draft.isNotEmpty()) {
-            val smsStats = remember(draft) { SmsSegmentCounter.count(draft) }
+        if (draft.isNotEmpty() || replyQuotePrefix.isNotEmpty()) {
+            val countedText = if (replyQuotePrefix.isNotEmpty()) "$replyQuotePrefix\n$draft" else draft
+            val smsStats = remember(countedText) { SmsSegmentCounter.count(countedText) }
             val counterColor = when {
                 smsStats.segments > 1 -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -4398,8 +4928,8 @@ internal fun InputBar(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = "${smsStats.remaining}/${smsStats.segments}" +
-                            if (smsStats.isUnicode) " · UCS-2" else "",
+                        text = ("${smsStats.remaining}/${smsStats.segments}" +
+                            if (smsStats.isUnicode) " · UCS-2" else "").inAppNumerals(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         color = counterColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -4431,6 +4961,9 @@ internal fun InputBar(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.inputPill,
+            tonalElevation = 2.dp,
+            shadowElevation = 1.dp,
+            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
             // A new line makes the pill taller; ease that instead of snapping.
             modifier = Modifier
                 .weight(1f)
@@ -4559,7 +5092,9 @@ internal fun InputBar(
                                 else -> "${SimSwitcher.selectedIndex(currentSimId, sims) + 1}"
                             }
                             Box(
-                                modifier = Modifier.size(40.dp).clickable { onCycleSim() },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clickable { onCycleSim() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -4578,7 +5113,7 @@ internal fun InputBar(
                             }
                         }
                         if (showEmojiButton && attachEnabled) {
-                            IconButton(onClick = onEmojiToggle, modifier = Modifier.size(40.dp)) {
+                            IconButton(onClick = onEmojiToggle, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     Icons.Rounded.EmojiEmotions, stringResource(R.string.icon_emoji),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant

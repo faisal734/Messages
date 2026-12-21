@@ -82,7 +82,8 @@ class AlbumRetryForwardTest {
         val handOff = section(activity, "private suspend fun handOff(")
         assertTrue(
             "every handed-off row must be marked failed",
-            handOff.contains("rowIds.forEach { repo.markMessageStatusSuspend(it, \"failed\") }"),
+            Regex("""rowIds\.forEach\s*\{[\s\S]*?repo\.markMessageStatusSuspend\(it,\s*"failed"\)""")
+                .containsMatchIn(handOff),
         )
         val unit = section(activity, "private suspend fun forwardOne(")
         assertTrue(

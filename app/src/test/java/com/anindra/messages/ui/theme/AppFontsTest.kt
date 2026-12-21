@@ -14,6 +14,9 @@ class AppFontsTest {
         assertEquals(InterFontFamily, AppFonts.familyFor(SettingsStore.FONT_INTER))
         assertEquals(FigtreeFontFamily, AppFonts.familyFor(SettingsStore.FONT_FIGTREE))
         assertEquals(PoppinsFontFamily, AppFonts.familyFor(SettingsStore.FONT_POPPINS))
+        assertEquals(CairoFontFamily, AppFonts.familyFor(SettingsStore.FONT_CAIRO))
+        assertEquals(IbmPlexArabicFontFamily, AppFonts.familyFor(SettingsStore.FONT_IBM_PLEX_ARABIC))
+        assertEquals(TajawalFontFamily, AppFonts.familyFor(SettingsStore.FONT_TAJAWAL))
     }
 
     @Test
@@ -24,7 +27,7 @@ class AppFontsTest {
     @Test
     fun optionsStartWithSystemAndAreDistinct() {
         assertEquals(SettingsStore.FONT_SYSTEM, AppFonts.options.first())
-        assertEquals(5, AppFonts.options.size)
+        assertEquals(8, AppFonts.options.size)
         assertEquals(AppFonts.options.size, AppFonts.options.toSet().size)
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo (القاهرة)</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal (تجول)</string>
+
+    <string name="appearance_customize_title">تخصيص المظهر</string>
+    <string name="appearance_customize_subtitle">الخطوط، الخلفيات، التدرج، الكثافة، الصور الرمزية، الأيقونات</string>
+    <string name="appearance_preview_sample">مرحباً! كيف حالك؟</string>
+
+    <string name="appearance_wallpaper_title">خلفية المحادثة</string>
+    <string name="appearance_wallpaper_pick">اختيار صورة</string>
+    <string name="appearance_wallpaper_clear">إزالة</string>
+    <string name="appearance_wallpaper_dim">التعتيم: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">الضبابية: %1$d dp</string>
+
+    <string name="appearance_pattern_none">بدون</string>
+    <string name="appearance_pattern_dots">نقاط</string>
+    <string name="appearance_pattern_grid">شبكة</string>
+    <string name="appearance_pattern_diagonal">مائل</string>
+    <string name="appearance_pattern_diamonds">معينات</string>
+
+    <string name="appearance_gradient_bubbles">فقاعات متدرجة الألوان</string>
+    <string name="appearance_frosted_bars">أشرطة علوية وسفلية زجاجية</string>
+    <string name="appearance_floating_date">كبسولة التاريخ العائمة أثناء التمرير</string>
+
+    <string name="appearance_density_title">كثافة قائمة المحادثات</string>
+    <string name="appearance_density_compact">مضغوط</string>
+    <string name="appearance_density_default">عادي</string>
+    <string name="appearance_density_cozy">مريح</string>
+
+    <string name="appearance_preview_lines_title">أسطر معاينة الرسالة</string>
+    <string name="appearance_preview_lines_count">%1$d سطر</string>
+
+    <string name="appearance_avatar_shape_title">شكل الصورة الرمزية</string>
+    <string name="appearance_avatar_circle">دائري</string>
+    <string name="appearance_avatar_squircle">مربع ناعم</string>
+    <string name="appearance_avatar_rounded">مستدير الزوايا</string>
+    <string name="appearance_avatar_hexagon">سداسي</string>
+
+    <string name="appearance_badge_style_title">شكل شارة غير المقروء</string>
+    <string name="appearance_badge_pill">كبسولة</string>
+    <string name="appearance_badge_circle">دائرة</string>
+    <string name="appearance_badge_dot">نقطة</string>
+    <string name="appearance_badge_outlined">بحد خارجي</string>
+
+    <string name="appearance_app_icon_title">أيقونة التطبيق</string>
+    <string name="appearance_icon_default">كلاسيكية</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">باستيل</string>
+    <string name="appearance_icon_mono">أحادية اللون</string>
+</resources>

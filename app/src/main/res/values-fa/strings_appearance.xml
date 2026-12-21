@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">سفارشی‌سازی ظاهر</string>
+    <string name="appearance_customize_subtitle">فونت‌ها، پس‌زمینه‌ها، گرادیان، تراکم، آواتارها، آیکون‌ها</string>
+    <string name="appearance_preview_sample">سلام! حالت چطور است؟</string>
+
+    <string name="appearance_wallpaper_title">پس‌زمینه گفتگو</string>
+    <string name="appearance_wallpaper_pick">انتخاب عکس</string>
+    <string name="appearance_wallpaper_clear">پاک کردن</string>
+    <string name="appearance_wallpaper_dim">تیرگی: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">تاری: %1$d dp</string>
+
+    <string name="appearance_pattern_none">هیچ‌کدام</string>
+    <string name="appearance_pattern_dots">نقطه‌ها</string>
+    <string name="appearance_pattern_grid">شبکه</string>
+    <string name="appearance_pattern_diagonal">مورب</string>
+    <string name="appearance_pattern_diamonds">لوزی‌ها</string>
+
+    <string name="appearance_gradient_bubbles">حباب‌های گرادیانی</string>
+    <string name="appearance_frosted_bars">نوارهای بالا و پایین شیشه‌ای</string>
+    <string name="appearance_floating_date">تاریخ شناور هنگام پیمایش</string>
+
+    <string name="appearance_density_title">تراکم فهرست گفتگوها</string>
+    <string name="appearance_density_compact">فشرده</string>
+    <string name="appearance_density_default">پیش‌فرض</string>
+    <string name="appearance_density_cozy">راحت</string>
+
+    <string name="appearance_preview_lines_title">خطوط پیش‌نمایش پیام</string>
+    <string name="appearance_preview_lines_count">%1$d خط</string>
+
+    <string name="appearance_avatar_shape_title">شکل آواتار</string>
+    <string name="appearance_avatar_circle">دایره</string>
+    <string name="appearance_avatar_squircle">مربع گرد</string>
+    <string name="appearance_avatar_rounded">گوشه‌گرد</string>
+    <string name="appearance_avatar_hexagon">شش‌ضلعی</string>
+
+    <string name="appearance_badge_style_title">سبک نشان خوانده‌نشده</string>
+    <string name="appearance_badge_pill">کپسولی</string>
+    <string name="appearance_badge_circle">دایره</string>
+    <string name="appearance_badge_dot">نقطه</string>
+    <string name="appearance_badge_outlined">حاشیه‌دار</string>
+
+    <string name="appearance_app_icon_title">آیکون برنامه</string>
+    <string name="appearance_icon_default">کلاسیک</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">پاستلی</string>
+    <string name="appearance_icon_mono">تک‌رنگ</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_cairo">Cairo</string>
+    <string name="font_ibm_plex_arabic">IBM Plex Sans Arabic</string>
+    <string name="font_tajawal">Tajawal</string>
+
+    <string name="appearance_customize_title">外観をカスタマイズ</string>
+    <string name="appearance_customize_subtitle">フォント、壁紙、グラデーション、密度、アバター、アイコン</string>
+    <string name="appearance_preview_sample">こんにちは！お元気ですか？</string>
+
+    <string name="appearance_wallpaper_title">チャットの壁紙</string>
+    <string name="appearance_wallpaper_pick">写真を選択</string>
+    <string name="appearance_wallpaper_clear">クリア</string>
+    <string name="appearance_wallpaper_dim">暗さ: %1$d%%</string>
+    <string name="appearance_wallpaper_blur">ぼかし: %1$d dp</string>
+
+    <string name="appearance_pattern_none">なし</string>
+    <string name="appearance_pattern_dots">ドット</string>
+    <string name="appearance_pattern_grid">グリッド</string>
+    <string name="appearance_pattern_diagonal">斜線</string>
+    <string name="appearance_pattern_diamonds">ダイヤ</string>
+
+    <string name="appearance_gradient_bubbles">グラデーションバブル</string>
+    <string name="appearance_frosted_bars">すりガラス風の上下バー</string>
+    <string name="appearance_floating_date">スクロール時の日付ピル</string>
+
+    <string name="appearance_density_title">リストの表示密度</string>
+    <string name="appearance_density_compact">コンパクト</string>
+    <string name="appearance_density_default">標準</string>
+    <string name="appearance_density_cozy">ゆったり</string>
+
+    <string name="appearance_preview_lines_title">プレビュー行数</string>
+    <string name="appearance_preview_lines_count">%1$d 行</string>
+
+    <string name="appearance_avatar_shape_title">アバターの形</string>
+    <string name="appearance_avatar_circle">円</string>
+    <string name="appearance_avatar_squircle">スクワークル</string>
+    <string name="appearance_avatar_rounded">角丸</string>
+    <string name="appearance_avatar_hexagon">六角形</string>
+
+    <string name="appearance_badge_style_title">未読バッジのスタイル</string>
+    <string name="appearance_badge_pill">ピル</string>
+    <string name="appearance_badge_circle">円</string>
+    <string name="appearance_badge_dot">ドット</string>
+    <string name="appearance_badge_outlined">枠線</string>
+
+    <string name="appearance_app_icon_title">アプリアイコン</string>
+    <string name="appearance_icon_default">クラシック</string>
+    <string name="appearance_icon_amoled">AMOLED</string>
+    <string name="appearance_icon_pastel">パステル</string>
+    <string name="appearance_icon_mono">モノクロ</string>
+</resources>

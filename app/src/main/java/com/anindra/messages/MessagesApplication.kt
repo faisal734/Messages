@@ -120,6 +120,11 @@ class MessagesApplication : Application(), SingletonImageLoader.Factory {
                 trashDays = s.retentionTrashDays,
                 spamDays = s.retentionSpamDays
             )
+            com.anindra.messages.data.ChatAutoDeleteScheduler.sync(
+                this@MessagesApplication,
+                s.hasActiveChatAutoDelete()
+            )
+            repository.purgeExpiredChatMessages()
             // skip until SMS access is granted; MainActivity re-imports then
             val syncing =
                 checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
