@@ -75,6 +75,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Lock
@@ -221,6 +222,7 @@ fun ConversationsScreen(
     vm: AppViewModel,
     onOpenConversation: (Long, String) -> Unit,
     onNewChat: () -> Unit,
+    onNewGroup: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenSavedMessages: () -> Unit = {},
     onOpenStarredMessages: () -> Unit = {},
@@ -327,6 +329,7 @@ fun ConversationsScreen(
     val sheetConvo = conversations.find { it.id == sheetConvoId }
     // The owner's own picture, behind a long press on the top bar's avatar.
     var ownerSheetOpen by remember { mutableStateOf(false) }
+    var showNewChatChoice by remember { mutableStateOf(false) }
     val ownerStore = remember { com.anindra.messages.data.OwnerAvatarStore.forContext(context) }
     val ownerRevision = ownerStore.revision
     val deviceProfilePhoto by produceState<String?>(initialValue = null) {
@@ -659,7 +662,7 @@ fun ConversationsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!showArchived) {
-                StartChatFab(expanded = fabExpanded, onClick = onNewChat)
+                StartChatFab(expanded = fabExpanded, onClick = { showNewChatChoice = true })
             }
         }
     ) { padding ->
@@ -876,12 +879,15 @@ fun ConversationsScreen(
             }
 
             if (!selectionActive && !searching && !showArchived) {
-                DeveloperCreditPill(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = 6.dp)
-                )
+                        .padding(bottom = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    DeveloperCreditPill()
+                }
             }
 
             // Part of the same frame as the header swap on purpose: growing it
@@ -1379,6 +1385,128 @@ fun ConversationsScreen(
             },
             onDismiss = {}
         )
+    }
+
+    if (showNewChatChoice) {
+        NewChatChoiceSheet(
+            onSingleChat = {
+                showNewChatChoice = false
+                onNewChat()
+            },
+            onGroupMessage = {
+                showNewChatChoice = false
+                onNewGroup()
+            },
+            onDismiss = { showNewChatChoice = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NewChatChoiceSheet(
+    onSingleChat: () -> Unit,
+    onGroupMessage: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = cs.surfaceContainerHigh,
+        modifier = Modifier.testTag("new_chat_choice_sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.new_chat_choice_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = cs.onSurface,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            )
+            NewChatChoiceOption(
+                icon = Icons.Rounded.Person,
+                title = stringResource(R.string.new_chat_choice_single),
+                subtitle = stringResource(R.string.new_chat_choice_single_subtitle),
+                containerColor = cs.primaryContainer,
+                iconTint = cs.onPrimaryContainer,
+                testTag = "new_chat_choice_single",
+                onClick = onSingleChat
+            )
+            NewChatChoiceOption(
+                icon = Icons.Rounded.Group,
+                title = stringResource(R.string.new_chat_choice_group),
+                subtitle = stringResource(R.string.new_chat_choice_group_subtitle),
+                containerColor = cs.secondaryContainer,
+                iconTint = cs.onSecondaryContainer,
+                testTag = "new_chat_choice_group",
+                onClick = onGroupMessage
+            )
+        }
+    }
+}
+
+@Composable
+private fun NewChatChoiceOption(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    containerColor: Color,
+    iconTint: Color,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = cs.surface,
+        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.35f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(containerColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = cs.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 

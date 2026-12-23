@@ -88,6 +88,7 @@ import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.NotificationIconStyle
 import com.anindra.messages.data.WallpaperPattern
 import com.anindra.messages.data.WallpaperStore
+import com.anindra.messages.sms.defaultColor
 import com.anindra.messages.sms.smallIconRes
 import com.anindra.messages.ui.theme.incomingBubble
 import com.anindra.messages.ui.theme.outgoingBubble
@@ -744,17 +745,18 @@ internal fun ChatStyleDialog(
                                         fontWeight = FontWeight.SemiBold,
                                         color = cs.onSurface
                                     )
+                                    val previewIconColor = draft.notificationIcon.defaultColor()
                                     Box(
                                         modifier = Modifier
                                             .size(22.dp)
                                             .clip(CircleShape)
-                                            .background(previewAccent.copy(alpha = 0.16f)),
+                                            .background(previewIconColor.copy(alpha = 0.16f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             painter = painterResource(draft.notificationIcon.smallIconRes()),
                                             contentDescription = notificationIconLabel(draft.notificationIcon),
-                                            tint = previewAccent,
+                                            tint = previewIconColor,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -842,6 +844,7 @@ internal fun NotificationIconTile(
 ) {
     val cs = MaterialTheme.colorScheme
     val label = notificationIconLabel(style)
+    val iconColor = style.defaultColor()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -863,10 +866,10 @@ internal fun NotificationIconTile(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(if (selected) accentColor.copy(alpha = 0.16f) else cs.surface)
+                    .background(iconColor.copy(alpha = if (selected) 0.24f else 0.13f))
                     .border(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) accentColor else cs.outlineVariant.copy(alpha = 0.55f),
+                        width = if (selected) 2.2.dp else 1.dp,
+                        color = if (selected) iconColor else iconColor.copy(alpha = 0.35f),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -874,7 +877,7 @@ internal fun NotificationIconTile(
                 Icon(
                     painter = painterResource(style.smallIconRes()),
                     contentDescription = null,
-                    tint = if (selected) accentColor else cs.onSurfaceVariant,
+                    tint = iconColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -884,14 +887,14 @@ internal fun NotificationIconTile(
                         .align(Alignment.BottomEnd)
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(accentColor)
+                        .background(iconColor)
                         .border(1.5.dp, cs.surface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = cs.onPrimary,
+                        tint = cs.surface,
                         modifier = Modifier.size(11.dp)
                     )
                 }
@@ -902,7 +905,7 @@ internal fun NotificationIconTile(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) accentColor else cs.onSurfaceVariant,
+            color = if (selected) iconColor else cs.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
@@ -922,6 +925,16 @@ internal fun notificationIconLabel(style: NotificationIconStyle): String = when 
     NotificationIconStyle.FORUM -> stringResource(R.string.notif_icon_forum)
     NotificationIconStyle.SHIELD -> stringResource(R.string.notif_icon_shield)
     NotificationIconStyle.SMILE -> stringResource(R.string.notif_icon_smile)
+    NotificationIconStyle.CROWN -> stringResource(R.string.notif_icon_crown)
+    NotificationIconStyle.DIAMOND -> stringResource(R.string.notif_icon_diamond)
+    NotificationIconStyle.LOCK -> stringResource(R.string.notif_icon_lock)
+    NotificationIconStyle.FLAG -> stringResource(R.string.notif_icon_flag)
+    NotificationIconStyle.LOCATION -> stringResource(R.string.notif_icon_location)
+    NotificationIconStyle.CAMERA -> stringResource(R.string.notif_icon_camera)
+    NotificationIconStyle.MUSIC -> stringResource(R.string.notif_icon_music)
+    NotificationIconStyle.FIRE -> stringResource(R.string.notif_icon_fire)
+    NotificationIconStyle.GIFT -> stringResource(R.string.notif_icon_gift)
+    NotificationIconStyle.BOOKMARK -> stringResource(R.string.notif_icon_bookmark)
 }
 
 @Composable

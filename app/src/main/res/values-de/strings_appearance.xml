@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">Chats</string>
     <string name="notif_icon_shield">Schild</string>
     <string name="notif_icon_smile">Lächeln</string>
+    <string name="notif_icon_crown">Krone</string>
+    <string name="notif_icon_diamond">Diamant</string>
+    <string name="notif_icon_lock">Schloss</string>
+    <string name="notif_icon_flag">Flagge</string>
+    <string name="notif_icon_location">Ort</string>
+    <string name="notif_icon_camera">Kamera</string>
+    <string name="notif_icon_music">Musik</string>
+    <string name="notif_icon_fire">Flamme</string>
+    <string name="notif_icon_gift">Geschenk</string>
+    <string name="notif_icon_bookmark">Lesezeichen</string>
+    <string name="new_chat_choice_title">Unterhaltung starten</string>
+    <string name="new_chat_choice_single">Einzelchat</string>
+    <string name="new_chat_choice_single_subtitle">Direkt an eine Person schreiben</string>
+    <string name="new_chat_choice_group">Gruppennachricht</string>
+    <string name="new_chat_choice_group_subtitle">An mehrere Personen senden</string>
 </resources>

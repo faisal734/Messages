@@ -868,38 +868,6 @@ internal fun ChatBubble(
                 }
             }
 
-            AnimatedVisibility(
-                visible = showDetails && !isLockedAndHidden && msg.body.isNotBlank() && msg.status != "failed",
-                enter = fadeIn(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4)) +
-                    expandVertically(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4)),
-                exit = fadeOut(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4)) +
-                    shrinkVertically(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4))
-            ) {
-                val stats = remember(msg.body) { SmsSegmentCounter.count(msg.body) }
-                Surface(
-                    color = cs.surfaceContainerHigh,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(0.5.dp, cs.outlineVariant.copy(alpha = 0.45f)),
-                    modifier = Modifier
-                        .padding(top = 3.dp, bottom = 1.dp)
-                        .testTag("inline_message_parts_pill")
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.message_detail_chars_parts,
-                            msg.body.length,
-                            stats.segments
-                        ).inAppNumerals(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = ChatMetaWeight
-                        ),
-                        color = cs.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
             if (!isLockedAndHidden && note.isNotBlank()) {
                 val noteShape = if (msg.isMe) {
                     RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomStart = 14.dp, bottomEnd = 14.dp)
@@ -2915,11 +2883,7 @@ fun ChatScreen(
                                     toggleRowSelection(rowIds)
                                 } else {
                                     lastRevealAt = android.os.SystemClock.uptimeMillis()
-                                    if (rowIds.any { it in revealed }) {
-                                        revealed.removeAll(rowIds)
-                                    } else {
-                                        revealed.addAll(rowIds)
-                                    }
+                                    detailsMessage = msg
                                 }
                             },
                             // Selection still wins over the preview, otherwise a
@@ -4058,12 +4022,6 @@ internal fun ChatTopBar(
                             },
                             onClick = { onMenuDismiss(); onAssignCategory() },
                             modifier = Modifier.testTag("chat_menu_assign_category")
-                        )
-                    }
-                    if (!isSavedMessages) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_add_people)) },
-                            onClick = { onMenuDismiss(); onAddPeople() }
                         )
                     }
                     DropdownMenuItem(

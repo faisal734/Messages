@@ -146,6 +146,7 @@ object ScheduledNotifications {
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(notificationSmallIconRes(context, row.conversationId))
+            .setColor(notificationAccentColorInt(context, row.conversationId))
             .setContentTitle(context.getString(R.string.notif_scheduled_title))
             .setContentText(
                 if (privacy) context.getString(R.string.notif_scheduled_private) else row.body

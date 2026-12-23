@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">チャット</string>
     <string name="notif_icon_shield">盾</string>
     <string name="notif_icon_smile">スマイル</string>
+    <string name="notif_icon_crown">王冠</string>
+    <string name="notif_icon_diamond">ダイヤ</string>
+    <string name="notif_icon_lock">鍵</string>
+    <string name="notif_icon_flag">旗</string>
+    <string name="notif_icon_location">ピン</string>
+    <string name="notif_icon_camera">カメラ</string>
+    <string name="notif_icon_music">音楽</string>
+    <string name="notif_icon_fire">炎</string>
+    <string name="notif_icon_gift">ギフト</string>
+    <string name="notif_icon_bookmark">しおり</string>
+    <string name="new_chat_choice_title">会話を開始</string>
+    <string name="new_chat_choice_single">個別チャット</string>
+    <string name="new_chat_choice_single_subtitle">1人に直接メッセージを送信</string>
+    <string name="new_chat_choice_group">グループメッセージ</string>
+    <string name="new_chat_choice_group_subtitle">複数人にメッセージを送信</string>
 </resources>

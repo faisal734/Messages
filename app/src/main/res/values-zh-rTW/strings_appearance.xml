@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">對話</string>
     <string name="notif_icon_shield">盾牌</string>
     <string name="notif_icon_smile">笑臉</string>
+    <string name="notif_icon_crown">皇冠</string>
+    <string name="notif_icon_diamond">鑽石</string>
+    <string name="notif_icon_lock">鎖</string>
+    <string name="notif_icon_flag">旗幟</string>
+    <string name="notif_icon_location">位置</string>
+    <string name="notif_icon_camera">相機</string>
+    <string name="notif_icon_music">音樂</string>
+    <string name="notif_icon_fire">火焰</string>
+    <string name="notif_icon_gift">禮物</string>
+    <string name="notif_icon_bookmark">書籤</string>
+    <string name="new_chat_choice_title">開始對話</string>
+    <string name="new_chat_choice_single">單人聊天</string>
+    <string name="new_chat_choice_single_subtitle">直接傳訊給一位聯絡人</string>
+    <string name="new_chat_choice_group">群組訊息</string>
+    <string name="new_chat_choice_group_subtitle">傳送訊息給多位聯絡人</string>
 </resources>

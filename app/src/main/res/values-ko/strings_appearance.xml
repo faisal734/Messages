@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">대화</string>
     <string name="notif_icon_shield">방패</string>
     <string name="notif_icon_smile">스마일</string>
+    <string name="notif_icon_crown">왕관</string>
+    <string name="notif_icon_diamond">다이아</string>
+    <string name="notif_icon_lock">자물쇠</string>
+    <string name="notif_icon_flag">깃발</string>
+    <string name="notif_icon_location">위치</string>
+    <string name="notif_icon_camera">카메라</string>
+    <string name="notif_icon_music">음악</string>
+    <string name="notif_icon_fire">불꽃</string>
+    <string name="notif_icon_gift">선물</string>
+    <string name="notif_icon_bookmark">북마크</string>
+    <string name="new_chat_choice_title">대화 시작</string>
+    <string name="new_chat_choice_single">개인 채팅</string>
+    <string name="new_chat_choice_single_subtitle">한 사람에게 직접 메시지 보내기</string>
+    <string name="new_chat_choice_group">그룹 메시지</string>
+    <string name="new_chat_choice_group_subtitle">여러 사람에게 메시지 보내기</string>
 </resources>

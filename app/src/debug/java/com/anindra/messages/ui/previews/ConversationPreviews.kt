@@ -99,6 +99,19 @@ private fun StartChatFabPreview() {
 }
 
 @PreviewLightDark
+@Preview(name = "New chat choice sheet", showBackground = true, widthDp = 380)
+@Composable
+private fun NewChatChoiceSheetPreview() {
+    Stage {
+        com.anindra.messages.ui.NewChatChoiceSheet(
+            onSingleChat = {},
+            onGroupMessage = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
 @Preview(name = "Conversation rows", showBackground = true, widthDp = 380)
 @Composable
 private fun ConversationRowsPreview() {

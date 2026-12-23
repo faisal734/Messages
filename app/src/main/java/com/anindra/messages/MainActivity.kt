@@ -2476,6 +2476,7 @@ open class MainActivity : FragmentActivity() {
                             navRoute = "locked"
                         },
                         onNewChat = { navRoute = "new" },
+                        onNewGroup = { navRoute = "new-group" },
                         onOpenSettings = { navRoute = "settings" },
                         onOpenSavedMessages = {
                             vm.openSavedMessages { id ->

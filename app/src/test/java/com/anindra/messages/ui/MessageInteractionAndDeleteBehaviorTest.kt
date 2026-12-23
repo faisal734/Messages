@@ -15,23 +15,18 @@ class MessageInteractionAndDeleteBehaviorTest {
     }
 
     @Test
-    fun bubbleTapTogglesInlinePartsRevealWithoutOpeningDetailsDialog() {
+    fun bubbleTapOpensMessageDetailsSheetWithoutInlinePartsPill() {
         val chatSource = File(mainDir, "ui/ChatScreen.kt").readText()
         val bubbleCall = chatSource.substringAfter("albumMessages = albumMessages,").substringBefore("onImageTap =")
-        assertFalse(
-            "tapping a message bubble must not open detailsMessage",
-            bubbleCall.contains("detailsMessage = msg")
-        )
         assertTrue(
-            "tapping a message bubble must toggle revealed state",
-            bubbleCall.contains("revealed.removeAll(rowIds)") && bubbleCall.contains("revealed.addAll(rowIds)")
+            "tapping a message bubble must open detailsMessage sheet",
+            bubbleCall.contains("detailsMessage = msg")
         )
 
         val chatBubbleBody = chatSource.substringAfter("internal fun ChatBubble(").substringBefore("internal fun reactionBarX(")
-        assertTrue(
-            "ChatBubble must render inline parts pill when showDetails is active and message is not failed",
-            chatBubbleBody.contains("visible = showDetails && !isLockedAndHidden && msg.body.isNotBlank() && msg.status != \"failed\"") &&
-                chatBubbleBody.contains("inline_message_parts_pill")
+        assertFalse(
+            "ChatBubble must not render the redundant inline parts pill",
+            chatBubbleBody.contains("inline_message_parts_pill")
         )
     }
 
@@ -47,6 +42,40 @@ class MessageInteractionAndDeleteBehaviorTest {
             "MessageDetailsDialog must still render chars and parts directly for non-failed messages",
             dialogBody.contains("R.string.message_detail_chars_parts") &&
                 dialogBody.contains("status != MessageDetails.Status.FAILED")
+        )
+    }
+
+    @Test
+    fun addPeopleRemovedFromChatMenuAndDetailsAndChooserAddedOnNewChat() {
+        val chatSource = File(mainDir, "ui/ChatScreen.kt").readText()
+        assertFalse("Chat overflow menu must not contain chat_add_people", chatSource.contains("R.string.chat_add_people"))
+
+        val detailsSource = File(mainDir, "ui/ContactDetailsScreen.kt").readText()
+        assertFalse("ContactDetailsScreen must not contain contact_add_people", detailsSource.contains("R.string.contact_add_people"))
+
+        val convosSource = File(mainDir, "ui/ConversationsScreen.kt").readText()
+        assertTrue(
+            "StartChatFab must open NewChatChoiceSheet with single and group options",
+            convosSource.contains("showNewChatChoice = true") &&
+                convosSource.contains("new_chat_choice_single") &&
+                convosSource.contains("new_chat_choice_group")
+        )
+    }
+
+    @Test
+    fun developerCreditPillIsCompactAndCenteredInConversationsList() {
+        val convosSource = File(mainDir, "ui/ConversationsScreen.kt").readText()
+        val pillBlock = convosSource.substringAfter("if (!selectionActive && !searching && !showArchived) {")
+            .substringBefore("if (searching)")
+        assertTrue(pillBlock.contains("contentAlignment = Alignment.Center"))
+        assertFalse(pillBlock.contains("DeveloperCreditPill(\n                    modifier = Modifier\n                        .fillMaxWidth()"))
+
+        val onboardingSource = File(mainDir, "ui/OnboardingSetupScreen.kt").readText()
+        val onboardingBody = onboardingSource.substringAfter("fun OnboardingSetupScreen(")
+            .substringBefore("internal fun SetupStepCard(")
+        assertTrue(
+            "OnboardingSetupScreen must render DeveloperCreditPill",
+            onboardingBody.contains("DeveloperCreditPill(prominent = true)")
         )
     }
 

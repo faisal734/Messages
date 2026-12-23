@@ -29,25 +29,17 @@ class ContactDetailsWiringTest {
     private val helpers: String by lazy { locate("ui/ContactDetails.kt") }
 
     @Test
-    fun addPeopleOpensTheInAppPickerNotTheContactCreator() {
-        // The row runs from the participant-count label to the member list below
-        // it. Scoping matters: the screen's own "Contact" action button
-        // legitimately launches the insert intent, so a whole-file check would
-        // trip over it.
+    fun addPeopleRowIsRemovedFromContactDetailsHeader() {
         val row = screen
             .substringAfter("R.string.contact_one_person")
             .substringBefore("recipients.forEachIndexed")
-        assertTrue(
-            "the Add people row must call onAddPeople()",
-            row.contains("Modifier.clickable { onAddPeople() }"),
+        assertFalse(
+            "the Add people row must not appear in ContactDetailsScreen",
+            row.contains("contact_add_people"),
         )
         assertFalse(
             "Add people must not launch the system create-new-contact intent",
             row.contains("ContactsContract.Intents.Insert"),
-        )
-        assertTrue(
-            "the row must still render the Add people label",
-            row.contains("contact_add_people"),
         )
     }
 

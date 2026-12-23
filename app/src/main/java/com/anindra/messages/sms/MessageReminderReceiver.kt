@@ -47,6 +47,7 @@ class MessageReminderReceiver : BroadcastReceiver() {
         val text = reminder.snippet.ifBlank { context.getString(R.string.reminder_notif_fallback_body) }
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(notificationSmallIconRes(context, reminder.conversationId))
+            .setColor(notificationAccentColorInt(context, reminder.conversationId))
             .setContentTitle(context.getString(R.string.reminder_notif_title, title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

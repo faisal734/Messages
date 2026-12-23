@@ -69,8 +69,11 @@ class NotificationIconTest {
     fun notificationsUseResolvedStatusBarIcon() {
         val support = File(main, "java/com/anindra/messages/sms/SmsSupport.kt").readText()
         assertTrue(support.contains("val smallIconRes = notificationSmallIconRes(context, convoId)"))
+        assertTrue(support.contains("val iconColor = notificationAccentColorInt(context, convoId)"))
         assertEquals(2, Regex("setSmallIcon\\(smallIconRes\\)").findAll(support).count())
         assertEquals(2, Regex("setSmallIcon\\(notificationSmallIconRes\\(").findAll(support).count())
+        assertEquals(2, Regex("setColor\\(iconColor\\)").findAll(support).count())
+        assertEquals(2, Regex("setColor\\(notificationAccentColorInt\\(").findAll(support).count())
         assertFalse(support.contains("setSmallIcon(R.drawable.ic_launcher_foreground)"))
         assertFalse(support.contains("setSmallIcon(R.drawable.ic_stat_message)"))
 
@@ -80,7 +83,9 @@ class NotificationIconTest {
         val customIcons = listOf(
             "ic_stat_message", "ic_stat_heart", "ic_stat_envelope", "ic_stat_star",
             "ic_stat_bell", "ic_stat_bolt", "ic_stat_paper_plane", "ic_stat_forum",
-            "ic_stat_shield", "ic_stat_smile"
+            "ic_stat_shield", "ic_stat_smile", "ic_stat_crown", "ic_stat_diamond",
+            "ic_stat_lock", "ic_stat_flag", "ic_stat_location", "ic_stat_camera",
+            "ic_stat_music", "ic_stat_fire", "ic_stat_gift", "ic_stat_bookmark"
         )
         for (name in customIcons) {
             val xml = drawable(name)

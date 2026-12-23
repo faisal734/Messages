@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -161,6 +163,13 @@ internal fun OnboardingSetupScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    DeveloperCreditPill(prominent = true)
                 }
 
                 // Setup readiness progress bar
@@ -434,13 +443,20 @@ private fun SetupStepCard(
 }
 
 @Composable
-internal fun DeveloperCreditPill(modifier: Modifier = Modifier) {
+internal fun DeveloperCreditPill(
+    modifier: Modifier = Modifier,
+    prominent: Boolean = false
+) {
     val cs = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (prominent) 16.dp else 999.dp),
         color = cs.surfaceContainerLow,
-        tonalElevation = 2.dp,
-        border = BorderStroke(0.75.dp, cs.primary.copy(alpha = 0.24f)),
+        tonalElevation = if (prominent) 2.dp else 1.dp,
+        shadowElevation = if (prominent) 1.dp else 0.dp,
+        border = BorderStroke(
+            width = if (prominent) 0.75.dp else 0.5.dp,
+            color = cs.primary.copy(alpha = if (prominent) 0.28f else 0.22f)
+        ),
         modifier = modifier.testTag("developer_credit_pill")
     ) {
         Row(
@@ -450,32 +466,41 @@ internal fun DeveloperCreditPill(modifier: Modifier = Modifier) {
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            cs.primaryContainer.copy(alpha = 0.42f),
-                            cs.secondaryContainer.copy(alpha = 0.52f)
+                            cs.primaryContainer.copy(alpha = if (prominent) 0.48f else 0.36f),
+                            cs.secondaryContainer.copy(alpha = if (prominent) 0.56f else 0.44f),
+                            cs.tertiaryContainer.copy(alpha = if (prominent) 0.38f else 0.0f)
                         )
                     )
                 )
-                .padding(horizontal = 14.dp, vertical = 9.dp)
+                .padding(
+                    horizontal = if (prominent) 14.dp else 10.dp,
+                    vertical = if (prominent) 7.dp else 4.dp
+                )
         ) {
             Box(
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(if (prominent) 24.dp else 18.dp)
                     .clip(CircleShape)
-                    .background(cs.surface.copy(alpha = 0.85f)),
+                    .background(cs.surface.copy(alpha = 0.92f))
+                    .border(
+                        width = if (prominent) 0.75.dp else 0.dp,
+                        color = if (prominent) cs.primary.copy(alpha = 0.25f) else Color.Transparent,
+                        shape = CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Verified,
                     contentDescription = null,
                     tint = cs.primary,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(if (prominent) 14.dp else 11.dp)
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(if (prominent) 8.dp else 6.dp))
             Text(
                 text = stringResource(R.string.developer_credit_faisal),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = if (prominent) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                fontWeight = if (prominent) FontWeight.SemiBold else FontWeight.Medium,
                 color = cs.onSecondaryContainer,
                 textAlign = TextAlign.Center
             )

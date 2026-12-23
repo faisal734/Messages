@@ -670,8 +670,10 @@ object NotificationHelper {
         // exception: hours can have passed since the message arrived, so it
         // must re-appear without alerting (the badge still reads the number).
         val smallIconRes = notificationSmallIconRes(context, convoId)
+        val iconColor = notificationAccentColorInt(context, convoId)
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(smallIconRes)
+            .setColor(iconColor)
             .setContentTitle(title)
             .setContentText(text)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -741,6 +743,7 @@ object NotificationHelper {
             builder.setPublicVersion(
                 NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(smallIconRes)
+                    .setColor(iconColor)
                     .setContentTitle(title)
                     .setContentText(OtpNotificationPolicy.redact(text))
                     .setAutoCancel(true)
@@ -902,6 +905,7 @@ object NotificationHelper {
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(notificationSmallIconRes(context, convoId))
+            .setColor(notificationAccentColorInt(context, convoId))
             .setContentTitle(context.getString(R.string.notif_not_delivered))
             .setContentText(failText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(failText))
@@ -964,6 +968,7 @@ object NotificationHelper {
 
         val notif = NotificationCompat.Builder(context, NotificationChannels.DELIVERY_REPORT)
             .setSmallIcon(notificationSmallIconRes(context))
+            .setColor(notificationAccentColorInt(context))
             .setContentTitle(context.getString(R.string.notif_delivered_title))
             .setContentText(text)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

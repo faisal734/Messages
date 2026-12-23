@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">گفتگوها</string>
     <string name="notif_icon_shield">سپر</string>
     <string name="notif_icon_smile">لبخند</string>
+    <string name="notif_icon_crown">تاج</string>
+    <string name="notif_icon_diamond">الماس</string>
+    <string name="notif_icon_lock">قفل</string>
+    <string name="notif_icon_flag">پرچم</string>
+    <string name="notif_icon_location">مکان</string>
+    <string name="notif_icon_camera">دوربین</string>
+    <string name="notif_icon_music">موسیقی</string>
+    <string name="notif_icon_fire">شعله</string>
+    <string name="notif_icon_gift">هدیه</string>
+    <string name="notif_icon_bookmark">نشانک</string>
+    <string name="new_chat_choice_title">شروع گفتگو</string>
+    <string name="new_chat_choice_single">گفتگوی فردی</string>
+    <string name="new_chat_choice_single_subtitle">ارسال پیام به یک نفر</string>
+    <string name="new_chat_choice_group">پیام گروهی</string>
+    <string name="new_chat_choice_group_subtitle">ارسال پیام به چند نفر</string>
 </resources>

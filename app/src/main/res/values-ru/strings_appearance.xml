@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">Чаты</string>
     <string name="notif_icon_shield">Щит</string>
     <string name="notif_icon_smile">Улыбка</string>
+    <string name="notif_icon_crown">Корона</string>
+    <string name="notif_icon_diamond">Алмаз</string>
+    <string name="notif_icon_lock">Замок</string>
+    <string name="notif_icon_flag">Флаг</string>
+    <string name="notif_icon_location">Метка</string>
+    <string name="notif_icon_camera">Камера</string>
+    <string name="notif_icon_music">Музыка</string>
+    <string name="notif_icon_fire">Огонь</string>
+    <string name="notif_icon_gift">Подарок</string>
+    <string name="notif_icon_bookmark">Закладка</string>
+    <string name="new_chat_choice_title">Начать чат</string>
+    <string name="new_chat_choice_single">Личный чат</string>
+    <string name="new_chat_choice_single_subtitle">Написать одному контакту</string>
+    <string name="new_chat_choice_group">Групповое сообщение</string>
+    <string name="new_chat_choice_group_subtitle">Отправить сообщение нескольким людям</string>
 </resources>

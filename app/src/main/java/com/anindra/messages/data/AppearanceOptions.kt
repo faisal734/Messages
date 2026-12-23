@@ -88,7 +88,17 @@ enum class NotificationIconStyle(val key: String) {
     PAPER_PLANE("paper_plane"),
     FORUM("forum"),
     SHIELD("shield"),
-    SMILE("smile");
+    SMILE("smile"),
+    CROWN("crown"),
+    DIAMOND("diamond"),
+    LOCK("lock"),
+    FLAG("flag"),
+    LOCATION("location"),
+    CAMERA("camera"),
+    MUSIC("music"),
+    FIRE("fire"),
+    GIFT("gift"),
+    BOOKMARK("bookmark");
 
     companion object {
         fun fromKey(key: String?): NotificationIconStyle =

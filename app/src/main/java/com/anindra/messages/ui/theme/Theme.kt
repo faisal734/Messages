@@ -521,3 +521,36 @@ fun MessagesTheme(
         }
     }
 }
+
+/**
+ * Single default accent color for each notification logo icon.
+ * Used both in the icon picker preview and for `NotificationCompat.Builder.setColor`
+ * inside the notification shade (Android masks the status-bar small icon itself to white).
+ */
+internal object NotificationIconColors {
+    private val map = mapOf(
+        "default" to 0xFF0B57D0.toInt(),
+        "heart" to 0xFFE91E63.toInt(),
+        "envelope" to 0xFF00897B.toInt(),
+        "star" to 0xFFF59E0B.toInt(),
+        "bell" to 0xFF7C3AED.toInt(),
+        "bolt" to 0xFFFF6D00.toInt(),
+        "paper_plane" to 0xFF0284C7.toInt(),
+        "forum" to 0xFF16A34A.toInt(),
+        "shield" to 0xFF1E40AF.toInt(),
+        "smile" to 0xFFEC4899.toInt(),
+        "crown" to 0xFFD97706.toInt(),
+        "diamond" to 0xFF06B6D4.toInt(),
+        "lock" to 0xFF475569.toInt(),
+        "flag" to 0xFFDC2626.toInt(),
+        "location" to 0xFF059669.toInt(),
+        "camera" to 0xFF4F46E5.toInt(),
+        "music" to 0xFFC026D3.toInt(),
+        "fire" to 0xFFEA580C.toInt(),
+        "gift" to 0xFFE11D48.toInt(),
+        "bookmark" to 0xFF2563EB.toInt()
+    )
+
+    fun argbFor(key: String): Int = map[key] ?: 0xFF0B57D0.toInt()
+    fun colorFor(key: String): Color = Color(argbFor(key))
+}

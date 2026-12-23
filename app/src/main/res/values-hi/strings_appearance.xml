@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">चैट</string>
     <string name="notif_icon_shield">ढाल</string>
     <string name="notif_icon_smile">मुस्कान</string>
+    <string name="notif_icon_crown">ताज</string>
+    <string name="notif_icon_diamond">हीरा</string>
+    <string name="notif_icon_lock">ताला</string>
+    <string name="notif_icon_flag">झंडा</string>
+    <string name="notif_icon_location">स्थान</string>
+    <string name="notif_icon_camera">कैमरा</string>
+    <string name="notif_icon_music">संगीत</string>
+    <string name="notif_icon_fire">लौ</string>
+    <string name="notif_icon_gift">उपहार</string>
+    <string name="notif_icon_bookmark">बुकमार्क</string>
+    <string name="new_chat_choice_title">बातचीत शुरू करें</string>
+    <string name="new_chat_choice_single">व्यक्तिगत चैट</string>
+    <string name="new_chat_choice_single_subtitle">एक व्यक्ति को सीधे संदेश भेजें</string>
+    <string name="new_chat_choice_group">समूह संदेश</string>
+    <string name="new_chat_choice_group_subtitle">कई लोगों को संदेश भेजें</string>
 </resources>

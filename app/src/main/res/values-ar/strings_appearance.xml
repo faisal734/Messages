@@ -166,4 +166,19 @@
     <string name="notif_icon_forum">محادثات</string>
     <string name="notif_icon_shield">درع</string>
     <string name="notif_icon_smile">ابتسامة</string>
+    <string name="notif_icon_crown">تاج</string>
+    <string name="notif_icon_diamond">ماسة</string>
+    <string name="notif_icon_lock">قفل</string>
+    <string name="notif_icon_flag">علم</string>
+    <string name="notif_icon_location">موقع</string>
+    <string name="notif_icon_camera">كاميرا</string>
+    <string name="notif_icon_music">موسيقى</string>
+    <string name="notif_icon_fire">شعلة</string>
+    <string name="notif_icon_gift">هدية</string>
+    <string name="notif_icon_bookmark">إشارة</string>
+    <string name="new_chat_choice_title">بدء محادثة جديدة</string>
+    <string name="new_chat_choice_single">محادثة فردية</string>
+    <string name="new_chat_choice_single_subtitle">مراسلة شخص واحد مباشرة</string>
+    <string name="new_chat_choice_group">رسالة جماعية</string>
+    <string name="new_chat_choice_group_subtitle">إرسال رسالة إلى عدة أشخاص</string>
 </resources>

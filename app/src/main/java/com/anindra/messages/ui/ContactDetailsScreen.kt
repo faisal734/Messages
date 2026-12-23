@@ -753,23 +753,6 @@ onBack: () -> Unit,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { onAddPeople() }
-                    ) {
-                        Icon(
-                            Icons.Rounded.PersonAdd,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            stringResource(R.string.contact_add_people),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
                     // A group lists who is in it. A 1:1 does not: the single member
                     // is already named and numbered above, so listing them again
