@@ -133,8 +133,6 @@ import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.StickyNote2
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.ExpandLess
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -867,6 +865,38 @@ internal fun ChatBubble(
                             )
                         }
                     }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showDetails && !isLockedAndHidden && msg.body.isNotBlank() && msg.status != "failed",
+                enter = fadeIn(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4)) +
+                    expandVertically(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4)),
+                exit = fadeOut(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4)) +
+                    shrinkVertically(motionTween(bubbleReduceMotion, Motion.DURATION_SHORT4))
+            ) {
+                val stats = remember(msg.body) { SmsSegmentCounter.count(msg.body) }
+                Surface(
+                    color = cs.surfaceContainerHigh,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(0.5.dp, cs.outlineVariant.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .padding(top = 3.dp, bottom = 1.dp)
+                        .testTag("inline_message_parts_pill")
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.message_detail_chars_parts,
+                            msg.body.length,
+                            stats.segments
+                        ).inAppNumerals(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            fontWeight = ChatMetaWeight
+                        ),
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
                 }
             }
 
@@ -1788,16 +1818,27 @@ fun ChatScreen(
 
     fun deleteSelection() {
         val ids = selectedMessageIds.toList()
-        ids.forEach { vm.deleteMessage(it) }
+        if (ids.isEmpty()) return
         clearSelection()
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = if (ids.size == 1) context.getString(R.string.chat_message_deleted) else String.format(context.getString(R.string.chat_messages_deleted), ids.size),
-                actionLabel = context.getString(R.string.action_undo),
-                duration = SnackbarDuration.Long
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                ids.forEach { vm.restoreMessage(it) }
+        if (vm.settings.permanentDeleteEnabled) {
+            ids.forEach { vm.deleteMessageForever(it) }
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = if (ids.size == 1) context.getString(R.string.chat_message_deleted) else String.format(context.getString(R.string.chat_messages_deleted), ids.size),
+                    duration = SnackbarDuration.Short
+                )
+            }
+        } else {
+            ids.forEach { vm.deleteMessage(it) }
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = if (ids.size == 1) context.getString(R.string.chat_message_deleted) else String.format(context.getString(R.string.chat_messages_deleted), ids.size),
+                    actionLabel = context.getString(R.string.action_undo),
+                    duration = SnackbarDuration.Long
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    ids.forEach { vm.restoreMessage(it) }
+                }
             }
         }
     }
@@ -2874,7 +2915,11 @@ fun ChatScreen(
                                     toggleRowSelection(rowIds)
                                 } else {
                                     lastRevealAt = android.os.SystemClock.uptimeMillis()
-                                    detailsMessage = msg
+                                    if (rowIds.any { it in revealed }) {
+                                        revealed.removeAll(rowIds)
+                                    } else {
+                                        revealed.addAll(rowIds)
+                                    }
                                 }
                             },
                             // Selection still wins over the preview, otherwise a
@@ -3467,12 +3512,7 @@ fun ChatScreen(
                 showChatStyleDialog = false
             },
             onDismiss = { showChatStyleDialog = false },
-            wallpaperScopeKey = "chat_$conversationId",
-            initialIconStyle = vm.settings.appIconStyle,
-            onApplyIcon = { style ->
-                vm.settings.appIconStyle = style
-                com.anindra.messages.AppIconManager.apply(context, style)
-            }
+            wallpaperScopeKey = "chat_$conversationId"
         )
     }
     if (showAssignCategoryDialog) {
@@ -4559,7 +4599,6 @@ internal fun MessageDetailsDialog(
     else formatPhoneNumber(address)
     val timeText = formatDateTime(message.timestamp, DateStyle.Day, is24Hour, calendar).inAppNumerals()
     val delivery = MessageDetails.deliveryDetailState(message)
-    var expanded by remember(message.id) { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -4664,31 +4703,21 @@ internal fun MessageDetailsDialog(
                         MessageDetails.DeliveryDetailState.None -> Unit
                     }
 
-                    AnimatedVisibility(visible = expanded) {
-                        Column(
-                            modifier = Modifier.padding(top = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
-                            gregorianCompanion(message.timestamp, calendar)?.let {
-                                DetailRow(stringResource(R.string.message_detail_gregorian), it.inAppNumerals())
-                            }
-                            DetailRow(
-                                stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
-                                peerText
-                            )
-                            if (message.body.isNotBlank() && !message.locked) {
-                                val stats = SmsSegmentCounter.count(message.body)
-                                DetailRow(
-                                    stringResource(R.string.message_details_title),
-                                    stringResource(
-                                        R.string.message_detail_chars_parts,
-                                        message.body.length,
-                                        stats.segments
-                                    ).inAppNumerals()
-                                )
-                            }
-                        }
+                    gregorianCompanion(message.timestamp, calendar)?.let {
+                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+                        DetailRow(stringResource(R.string.message_detail_gregorian), it.inAppNumerals())
+                    }
+                    if (message.body.isNotBlank() && !message.locked && status != MessageDetails.Status.FAILED) {
+                        val stats = SmsSegmentCounter.count(message.body)
+                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+                        DetailRow(
+                            stringResource(R.string.message_details_title),
+                            stringResource(
+                                R.string.message_detail_chars_parts,
+                                message.body.length,
+                                stats.segments
+                            ).inAppNumerals()
+                        )
                     }
                 }
             }
@@ -4769,59 +4798,33 @@ internal fun MessageDetailsDialog(
                 }
             }
 
-            // Two-row actions layout prevents cramped vertical button wrapping in RTL/long locales
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        onClick = { expanded = !expanded },
-                        modifier = Modifier.heightIn(min = 48.dp)
+                if (onEditNote != null && !message.locked) {
+                    OutlinedButton(
+                        onClick = onEditNote,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("message_details_note_button")
                     ) {
                         Icon(
-                            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            imageVector = Icons.Rounded.StickyNote2,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(
-                                if (expanded) R.string.message_detail_less else R.string.message_detail_more
+                                if (note.isBlank()) R.string.chat_note_add else R.string.chat_note_edit
                             ),
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    if (onEditNote != null && !message.locked) {
-                        OutlinedButton(
-                            onClick = onEditNote,
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("message_details_note_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.StickyNote2,
-                                contentDescription = null,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(
-                                    if (note.isBlank()) R.string.chat_note_add else R.string.chat_note_edit
-                                ),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
                 }
                 Button(

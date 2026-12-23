@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">ゴールド</string>
     <string name="appearance_icon_crimson">クリムゾン</string>
     <string name="chat_style_tab_icon">アイコン</string>
-    <string name="chat_style_icon_subtitle">ホーム画面のアプリアイコンを選択</string>
+    <string name="chat_style_icon_subtitle">ステータスバーに表示される通知ロゴアイコンを選択</string>
     <string name="chat_style_text_color">メッセージ文字色</string>
     <string name="chat_style_bubble_border">メッセージの枠線</string>
     <string name="chat_style_border_color">枠線の色</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">このメッセージはゴミ箱に移動され、後で復元できます。</string>
     <string name="convo_trash_confirm_title">会話をゴミ箱に移動しますか？</string>
     <string name="convo_trash_confirm_message">この会話はゴミ箱に移動され、後で復元できます。</string>
+    <string name="chat_style_notif_icon_title">ステータスバー通知アイコン</string>
+    <string name="notif_icon_default">吹き出し</string>
+    <string name="notif_icon_heart">ハート</string>
+    <string name="notif_icon_envelope">封筒</string>
+    <string name="notif_icon_star">星</string>
+    <string name="notif_icon_bell">ベル</string>
+    <string name="notif_icon_bolt">雷</string>
+    <string name="notif_icon_paper_plane">紙飛行機</string>
+    <string name="notif_icon_forum">チャット</string>
+    <string name="notif_icon_shield">盾</string>
+    <string name="notif_icon_smile">スマイル</string>
 </resources>

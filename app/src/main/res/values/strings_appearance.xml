@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">Gold</string>
     <string name="appearance_icon_crimson">Crimson</string>
     <string name="chat_style_tab_icon">Logo icon</string>
-    <string name="chat_style_icon_subtitle">Choose an app icon style for your home screen</string>
+    <string name="chat_style_icon_subtitle">Choose the logo icon that appears in the status bar for notifications</string>
     <string name="chat_style_text_color">Message text color</string>
     <string name="chat_style_bubble_border">Frame around message</string>
     <string name="chat_style_border_color">Frame color</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">This message will be moved to Trash and can be restored later.</string>
     <string name="convo_trash_confirm_title">Move conversation to Trash?</string>
     <string name="convo_trash_confirm_message">This conversation will be moved to Trash and can be restored later.</string>
+    <string name="chat_style_notif_icon_title">Status bar notification icon</string>
+    <string name="notif_icon_default">Bubble</string>
+    <string name="notif_icon_heart">Heart</string>
+    <string name="notif_icon_envelope">Envelope</string>
+    <string name="notif_icon_star">Star</string>
+    <string name="notif_icon_bell">Bell</string>
+    <string name="notif_icon_bolt">Bolt</string>
+    <string name="notif_icon_paper_plane">Plane</string>
+    <string name="notif_icon_forum">Chats</string>
+    <string name="notif_icon_shield">Shield</string>
+    <string name="notif_icon_smile">Smile</string>
 </resources>

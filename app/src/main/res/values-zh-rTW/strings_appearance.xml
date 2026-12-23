@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">黑金</string>
     <string name="appearance_icon_crimson">緋紅</string>
     <string name="chat_style_tab_icon">應用圖示</string>
-    <string name="chat_style_icon_subtitle">為主畫面選擇應用程式圖示樣式</string>
+    <string name="chat_style_icon_subtitle">選擇狀態列中顯示的通知標誌圖示</string>
     <string name="chat_style_text_color">訊息文字顏色</string>
     <string name="chat_style_bubble_border">訊息邊框</string>
     <string name="chat_style_border_color">邊框顏色</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">此訊息將移至垃圾桶，稍後可以還原。</string>
     <string name="convo_trash_confirm_title">將對話移至垃圾桶？</string>
     <string name="convo_trash_confirm_message">此對話將移至垃圾桶，稍後可以還原。</string>
+    <string name="chat_style_notif_icon_title">狀態列通知圖示</string>
+    <string name="notif_icon_default">氣泡</string>
+    <string name="notif_icon_heart">愛心</string>
+    <string name="notif_icon_envelope">信封</string>
+    <string name="notif_icon_star">星星</string>
+    <string name="notif_icon_bell">鈴鐺</string>
+    <string name="notif_icon_bolt">閃電</string>
+    <string name="notif_icon_paper_plane">紙飛機</string>
+    <string name="notif_icon_forum">對話</string>
+    <string name="notif_icon_shield">盾牌</string>
+    <string name="notif_icon_smile">笑臉</string>
 </resources>

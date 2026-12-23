@@ -669,8 +669,9 @@ object NotificationHelper {
         // playing the bundled silent clip instead. The boot re-post is the one
         // exception: hours can have passed since the message arrived, so it
         // must re-appear without alerting (the badge still reads the number).
+        val smallIconRes = notificationSmallIconRes(context, convoId)
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_stat_message)
+            .setSmallIcon(smallIconRes)
             .setContentTitle(title)
             .setContentText(text)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -739,7 +740,7 @@ object NotificationHelper {
             builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             builder.setPublicVersion(
                 NotificationCompat.Builder(context, channelId)
-                    .setSmallIcon(R.drawable.ic_stat_message)
+                    .setSmallIcon(smallIconRes)
                     .setContentTitle(title)
                     .setContentText(OtpNotificationPolicy.redact(text))
                     .setAutoCancel(true)
@@ -900,7 +901,7 @@ object NotificationHelper {
         }
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_stat_message)
+            .setSmallIcon(notificationSmallIconRes(context, convoId))
             .setContentTitle(context.getString(R.string.notif_not_delivered))
             .setContentText(failText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(failText))
@@ -962,7 +963,7 @@ object NotificationHelper {
         }
 
         val notif = NotificationCompat.Builder(context, NotificationChannels.DELIVERY_REPORT)
-            .setSmallIcon(R.drawable.ic_stat_message)
+            .setSmallIcon(notificationSmallIconRes(context))
             .setContentTitle(context.getString(R.string.notif_delivered_title))
             .setContentText(text)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

@@ -28,6 +28,12 @@ class AppearanceOptionsTest {
         assertEquals(AppIconStyle.entries.size, AppIconStyle.entries.map { it.aliasClass }.toSet().size)
         AppIconStyle.entries.forEach { assertEquals(it, AppIconStyle.fromKey(it.key)) }
         assertEquals(AppIconStyle.DEFAULT, AppIconStyle.fromKey("unknown"))
+
+        assertEquals(10, NotificationIconStyle.entries.size)
+        assertEquals(NotificationIconStyle.entries.size, NotificationIconStyle.entries.map { it.key }.toSet().size)
+        NotificationIconStyle.entries.forEach { assertEquals(it, NotificationIconStyle.fromKey(it.key)) }
+        assertEquals(NotificationIconStyle.DEFAULT, NotificationIconStyle.fromKey("unknown"))
+        assertEquals(NotificationIconStyle.DEFAULT, NotificationIconStyle.fromKey(null))
     }
 
     @Test

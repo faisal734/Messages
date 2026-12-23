@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">Dorado</string>
     <string name="appearance_icon_crimson">Carmesí</string>
     <string name="chat_style_tab_icon">Icono</string>
-    <string name="chat_style_icon_subtitle">Elige un estilo de icono para la pantalla de inicio</string>
+    <string name="chat_style_icon_subtitle">Elige el icono de logotipo que aparece en la barra de estado</string>
     <string name="chat_style_text_color">Color del texto del mensaje</string>
     <string name="chat_style_bubble_border">Marco del mensaje</string>
     <string name="chat_style_border_color">Color del marco</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">Este mensaje se moverá a la papelera y podrás restaurarlo más tarde.</string>
     <string name="convo_trash_confirm_title">¿Mover conversación a la papelera?</string>
     <string name="convo_trash_confirm_message">Esta conversación se moverá a la papelera y podrás restaurarla más tarde.</string>
+    <string name="chat_style_notif_icon_title">Icono en la barra de estado</string>
+    <string name="notif_icon_default">Burbuja</string>
+    <string name="notif_icon_heart">Corazón</string>
+    <string name="notif_icon_envelope">Sobre</string>
+    <string name="notif_icon_star">Estrella</string>
+    <string name="notif_icon_bell">Campana</string>
+    <string name="notif_icon_bolt">Rayo</string>
+    <string name="notif_icon_paper_plane">Avión</string>
+    <string name="notif_icon_forum">Chats</string>
+    <string name="notif_icon_shield">Escudo</string>
+    <string name="notif_icon_smile">Sonrisa</string>
 </resources>

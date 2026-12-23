@@ -456,14 +456,9 @@ internal fun Identity(
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall
         )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            stringResource(R.string.developer_credit_faisal),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
+        DeveloperCreditPill()
+        Spacer(Modifier.height(6.dp))
         Text(
             stringResource(R.string.settings_about_version, versionName, versionCode),
             style = MaterialTheme.typography.bodyMedium,

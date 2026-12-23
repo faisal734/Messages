@@ -78,6 +78,24 @@ enum class AppIconStyle(val key: String, val aliasClass: String) {
     }
 }
 
+enum class NotificationIconStyle(val key: String) {
+    DEFAULT("default"),
+    HEART("heart"),
+    ENVELOPE("envelope"),
+    STAR("star"),
+    BELL("bell"),
+    BOLT("bolt"),
+    PAPER_PLANE("paper_plane"),
+    FORUM("forum"),
+    SHIELD("shield"),
+    SMILE("smile");
+
+    companion object {
+        fun fromKey(key: String?): NotificationIconStyle =
+            entries.firstOrNull { it.key == key } ?: DEFAULT
+    }
+}
+
 data class WallpaperConfig(
     val imagePath: String = "",
     val pattern: WallpaperPattern = WallpaperPattern.NONE,

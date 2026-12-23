@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">Or</string>
     <string name="appearance_icon_crimson">Cramoisi</string>
     <string name="chat_style_tab_icon">Icône</string>
-    <string name="chat_style_icon_subtitle">Choisissez un style d\'icône pour votre écran d\'accueil</string>
+    <string name="chat_style_icon_subtitle">Choisissez l\'icône affichée dans la barre de statut des notifications</string>
     <string name="chat_style_text_color">Couleur du texte</string>
     <string name="chat_style_bubble_border">Bordure du message</string>
     <string name="chat_style_border_color">Couleur de bordure</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">Ce message sera déplacé vers la corbeille et pourra être restauré.</string>
     <string name="convo_trash_confirm_title">Déplacer la conversation ?</string>
     <string name="convo_trash_confirm_message">Cette conversation sera déplacée vers la corbeille et pourra être restaurée.</string>
+    <string name="chat_style_notif_icon_title">Icône de notification</string>
+    <string name="notif_icon_default">Bulle</string>
+    <string name="notif_icon_heart">Cœur</string>
+    <string name="notif_icon_envelope">Enveloppe</string>
+    <string name="notif_icon_star">Étoile</string>
+    <string name="notif_icon_bell">Cloche</string>
+    <string name="notif_icon_bolt">Éclair</string>
+    <string name="notif_icon_paper_plane">Avion</string>
+    <string name="notif_icon_forum">Messages</string>
+    <string name="notif_icon_shield">Bouclier</string>
+    <string name="notif_icon_smile">Sourire</string>
 </resources>

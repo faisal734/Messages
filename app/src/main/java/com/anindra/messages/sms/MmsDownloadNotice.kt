@@ -60,7 +60,7 @@ internal object MmsDownloadNotice {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, NotificationChannels.MMS_DOWNLOAD)
-            .setSmallIcon(R.drawable.ic_stat_message)
+            .setSmallIcon(notificationSmallIconRes(context))
             .setContentTitle(context.getString(R.string.mms_download_title))
             .setContentText(context.getString(R.string.mms_download_text))
             .setProgress(0, 0, true)
@@ -109,7 +109,7 @@ internal object MmsDownloadNotice {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, NotificationChannels.MMS_DOWNLOAD_FAILED)
-            .setSmallIcon(R.drawable.ic_stat_message)
+            .setSmallIcon(notificationSmallIconRes(context))
             .setContentTitle(context.getString(R.string.mms_download_failed_title))
             .setContentText(context.getString(R.string.mms_download_failed_text))
             .setContentIntent(retry)

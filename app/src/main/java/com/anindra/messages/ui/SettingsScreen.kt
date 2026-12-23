@@ -702,12 +702,7 @@ fun SettingsScreen(
             },
             onDismiss = { defaultChatStyleDialog = false },
             wallpaperScopeKey = "global_default",
-            isPerChat = false,
-            initialIconStyle = vm.settings.appIconStyle,
-            onApplyIcon = { style ->
-                vm.settings.appIconStyle = style
-                com.anindra.messages.AppIconManager.apply(context, style)
-            }
+            isPerChat = false
         )
     }
 

@@ -66,11 +66,28 @@ class NotificationIconTest {
     }
 
     @Test
-    fun notificationsUseTheEnlargedIcon() {
-        val source = File(main, "java/com/anindra/messages/sms/SmsSupport.kt").readText()
-        // Three now: the message itself, the redacted public version a
-        // code-bearing message carries (#476), and the re-post path.
-        assertEquals(3, Regex("setSmallIcon\\(R\\.drawable\\.ic_stat_message\\)").findAll(source).count())
-        assertFalse(source.contains("setSmallIcon(R.drawable.ic_launcher_foreground)"))
+    fun notificationsUseResolvedStatusBarIcon() {
+        val support = File(main, "java/com/anindra/messages/sms/SmsSupport.kt").readText()
+        assertTrue(support.contains("val smallIconRes = notificationSmallIconRes(context, convoId)"))
+        assertEquals(2, Regex("setSmallIcon\\(smallIconRes\\)").findAll(support).count())
+        assertEquals(2, Regex("setSmallIcon\\(notificationSmallIconRes\\(").findAll(support).count())
+        assertFalse(support.contains("setSmallIcon(R.drawable.ic_launcher_foreground)"))
+        assertFalse(support.contains("setSmallIcon(R.drawable.ic_stat_message)"))
+
+        val notificationIcons = File(main, "java/com/anindra/messages/sms/NotificationIcons.kt").readText()
+        assertTrue(notificationIcons.contains("NotificationIconStyle.DEFAULT -> R.drawable.ic_stat_message"))
+
+        val customIcons = listOf(
+            "ic_stat_message", "ic_stat_heart", "ic_stat_envelope", "ic_stat_star",
+            "ic_stat_bell", "ic_stat_bolt", "ic_stat_paper_plane", "ic_stat_forum",
+            "ic_stat_shield", "ic_stat_smile"
+        )
+        for (name in customIcons) {
+            val xml = drawable(name)
+            assertEquals(24.0, attr(xml, "viewportWidth"), 0.0)
+            assertEquals(24.0, attr(xml, "viewportHeight"), 0.0)
+            assertTrue("$name must be 24dp", xml.contains("android:width=\"24dp\"") && xml.contains("android:height=\"24dp\""))
+            assertTrue("$name must use white fill", xml.contains("#FFFFFF"))
+        }
     }
 }

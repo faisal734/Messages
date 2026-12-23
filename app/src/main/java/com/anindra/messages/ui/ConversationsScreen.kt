@@ -753,22 +753,14 @@ fun ConversationsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.conversations_messages),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                stringResource(R.string.developer_credit_faisal),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            stringResource(R.string.conversations_messages),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                         val starHaptics = LocalHapticFeedback.current
                         val starredLabel = stringResource(R.string.starred_messages_title)
                         val lockedChatsLabel = stringResource(R.string.locked_chats_title)
@@ -881,6 +873,15 @@ fun ConversationsScreen(
                     }
                 }
             }
+            }
+
+            if (!selectionActive && !searching && !showArchived) {
+                DeveloperCreditPill(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 6.dp)
+                )
             }
 
             // Part of the same frame as the header swap on purpose: growing it

@@ -111,4 +111,11 @@ class ChatStyleTest {
         assertNotNull(textColored.textArgb)
         assertNull(ChatStylePalette.textColor("nonexistent"))
     }
+
+    @Test
+    fun notificationIconOverrideAffectsIsDefault() {
+        assertEquals(NotificationIconStyle.DEFAULT, ChatStyle.DEFAULT.notificationIcon)
+        val withHeart = ChatStyle(notificationIcon = NotificationIconStyle.HEART)
+        assertFalse(withHeart.isDefault)
+    }
 }

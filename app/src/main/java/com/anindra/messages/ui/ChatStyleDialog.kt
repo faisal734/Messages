@@ -32,14 +32,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -83,8 +85,10 @@ import com.anindra.messages.data.BubbleShapeStyle
 import com.anindra.messages.data.ChatColorPreset
 import com.anindra.messages.data.ChatStyle
 import com.anindra.messages.data.ChatStylePalette
+import com.anindra.messages.data.NotificationIconStyle
 import com.anindra.messages.data.WallpaperPattern
 import com.anindra.messages.data.WallpaperStore
+import com.anindra.messages.sms.smallIconRes
 import com.anindra.messages.ui.theme.incomingBubble
 import com.anindra.messages.ui.theme.outgoingBubble
 
@@ -114,12 +118,9 @@ internal fun ChatStyleDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
     wallpaperScopeKey: String = "chat_default",
-    isPerChat: Boolean = true,
-    initialIconStyle: AppIconStyle = AppIconStyle.DEFAULT,
-    onApplyIcon: ((AppIconStyle) -> Unit)? = null
+    isPerChat: Boolean = true
 ) {
     var draft by remember(initialStyle) { mutableStateOf(initialStyle) }
-    var draftIcon by remember(initialIconStyle) { mutableStateOf(initialIconStyle) }
     var activeTab by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -198,10 +199,6 @@ internal fun ChatStyleDialog(
                     onClick = {
                         WallpaperStore.clearImage(context, wallpaperScopeKey)
                         draft = ChatStyle.DEFAULT
-                        draftIcon = AppIconStyle.DEFAULT
-                        if (!isPerChat && initialIconStyle != AppIconStyle.DEFAULT) {
-                            onApplyIcon?.invoke(AppIconStyle.DEFAULT)
-                        }
                         onReset()
                     },
                     modifier = Modifier.testTag("chat_style_reset_button")
@@ -322,7 +319,7 @@ internal fun ChatStyleDialog(
                     Triple(0, Icons.Rounded.Palette, R.string.chat_style_tab_colors),
                     Triple(1, Icons.Rounded.Style, R.string.chat_style_tab_bubbles),
                     Triple(2, Icons.Rounded.Wallpaper, R.string.chat_style_tab_wallpaper),
-                    Triple(3, Icons.Rounded.Apps, R.string.chat_style_tab_icon)
+                    Triple(3, Icons.Rounded.Notifications, R.string.chat_style_tab_icon)
                 )
                 tabs.forEach { (idx, icon, labelRes) ->
                     val isSel = activeTab == idx
@@ -717,23 +714,82 @@ internal fun ChatStyleDialog(
                     }
 
                     else -> {
-                        SectionLabel(stringResource(R.string.appearance_app_icon_title))
+                        SectionLabel(stringResource(R.string.chat_style_notif_icon_title))
                         Text(
                             text = stringResource(R.string.chat_style_icon_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant
                         )
+                        // Mini status bar preview
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = cs.surfaceContainerHighest,
+                            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "12:30".inAppNumerals(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cs.onSurface
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(previewAccent.copy(alpha = 0.16f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(draft.notificationIcon.smallIconRes()),
+                                            contentDescription = notificationIconLabel(draft.notificationIcon),
+                                            tint = previewAccent,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Wifi,
+                                        contentDescription = null,
+                                        tint = cs.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.BatteryFull,
+                                        contentDescription = null,
+                                        tint = cs.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                        }
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            AppIconStyle.entries.forEach { style ->
-                                AppIconTile(
+                            NotificationIconStyle.entries.forEach { style ->
+                                NotificationIconTile(
                                     style = style,
-                                    selected = draftIcon == style,
-                                    testTag = "chat_style_icon_${style.key}",
-                                    onClick = { draftIcon = style }
+                                    selected = draft.notificationIcon == style,
+                                    accentColor = previewAccent,
+                                    testTag = "chat_style_notif_icon_${style.key}",
+                                    onClick = { draft = draft.copy(notificationIcon = style) }
                                 )
                             }
                         }
@@ -762,12 +818,7 @@ internal fun ChatStyleDialog(
                     Text(stringResource(R.string.common_cancel))
                 }
                 Button(
-                    onClick = {
-                        if (draftIcon != initialIconStyle) {
-                            onApplyIcon?.invoke(draftIcon)
-                        }
-                        onApply(draft)
-                    },
+                    onClick = { onApply(draft) },
                     shape = CircleShape,
                     modifier = Modifier
                         .weight(1.4f)
@@ -779,6 +830,98 @@ internal fun ChatStyleDialog(
             }
         }
     }
+}
+
+@Composable
+internal fun NotificationIconTile(
+    style: NotificationIconStyle,
+    selected: Boolean,
+    accentColor: Color,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val label = notificationIconLabel(style)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(74.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            }
+            .padding(vertical = 6.dp, horizontal = 4.dp)
+            .testTag(testTag)
+    ) {
+        Box(
+            modifier = Modifier.size(50.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) accentColor.copy(alpha = 0.16f) else cs.surface)
+                    .border(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) accentColor else cs.outlineVariant.copy(alpha = 0.55f),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(style.smallIconRes()),
+                    contentDescription = null,
+                    tint = if (selected) accentColor else cs.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                        .border(1.5.dp, cs.surface, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = cs.onPrimary,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) accentColor else cs.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+internal fun notificationIconLabel(style: NotificationIconStyle): String = when (style) {
+    NotificationIconStyle.DEFAULT -> stringResource(R.string.notif_icon_default)
+    NotificationIconStyle.HEART -> stringResource(R.string.notif_icon_heart)
+    NotificationIconStyle.ENVELOPE -> stringResource(R.string.notif_icon_envelope)
+    NotificationIconStyle.STAR -> stringResource(R.string.notif_icon_star)
+    NotificationIconStyle.BELL -> stringResource(R.string.notif_icon_bell)
+    NotificationIconStyle.BOLT -> stringResource(R.string.notif_icon_bolt)
+    NotificationIconStyle.PAPER_PLANE -> stringResource(R.string.notif_icon_paper_plane)
+    NotificationIconStyle.FORUM -> stringResource(R.string.notif_icon_forum)
+    NotificationIconStyle.SHIELD -> stringResource(R.string.notif_icon_shield)
+    NotificationIconStyle.SMILE -> stringResource(R.string.notif_icon_smile)
 }
 
 @Composable

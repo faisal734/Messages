@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">Złoty</string>
     <string name="appearance_icon_crimson">Karmazyn</string>
     <string name="chat_style_tab_icon">Ikona</string>
-    <string name="chat_style_icon_subtitle">Wybierz styl ikony aplikacji na ekran główny</string>
+    <string name="chat_style_icon_subtitle">Wybierz ikonę logo wyświetlaną na pasku stanu</string>
     <string name="chat_style_text_color">Kolor tekstu wiadomości</string>
     <string name="chat_style_bubble_border">Ramka wokół wiadomości</string>
     <string name="chat_style_border_color">Kolor ramki</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">Ta wiadomość zostanie przeniesiona do kosza i będzie można ją przywrócić.</string>
     <string name="convo_trash_confirm_title">Przenieść rozmowę do kosza?</string>
     <string name="convo_trash_confirm_message">Ta rozmowa zostanie przeniesiona do kosza i będzie można ją przywrócić.</string>
+    <string name="chat_style_notif_icon_title">Ikona powiadomienia</string>
+    <string name="notif_icon_default">Dymek</string>
+    <string name="notif_icon_heart">Serce</string>
+    <string name="notif_icon_envelope">Koperta</string>
+    <string name="notif_icon_star">Gwiazda</string>
+    <string name="notif_icon_bell">Dzwonek</string>
+    <string name="notif_icon_bolt">Błyskawica</string>
+    <string name="notif_icon_paper_plane">Samolot</string>
+    <string name="notif_icon_forum">Czaty</string>
+    <string name="notif_icon_shield">Tarcza</string>
+    <string name="notif_icon_smile">Uśmiech</string>
 </resources>

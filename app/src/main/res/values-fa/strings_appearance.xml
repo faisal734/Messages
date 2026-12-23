@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">طلایی</string>
     <string name="appearance_icon_crimson">زرشکی</string>
     <string name="chat_style_tab_icon">آیکون برنامه</string>
-    <string name="chat_style_icon_subtitle">سبک آیکون برنامه را برای صفحه اصلی انتخاب کنید</string>
+    <string name="chat_style_icon_subtitle">آیکون لوگوی نمایش‌داده‌شده در نوار اعلان‌ها را انتخاب کنید</string>
     <string name="chat_style_text_color">رنگ متن پیام</string>
     <string name="chat_style_bubble_border">کادر دور پیام</string>
     <string name="chat_style_border_color">رنگ کادر</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">این پیام به زباله‌دان منتقل می‌شود و بعداً قابل بازیابی است.</string>
     <string name="convo_trash_confirm_title">انتقال گفتگو به زباله‌دان؟</string>
     <string name="convo_trash_confirm_message">این گفتگو به زباله‌دان منتقل می‌شود و بعداً قابل بازیابی است.</string>
+    <string name="chat_style_notif_icon_title">آیکون نوار اعلان</string>
+    <string name="notif_icon_default">حباب</string>
+    <string name="notif_icon_heart">قلب</string>
+    <string name="notif_icon_envelope">پاکت</string>
+    <string name="notif_icon_star">ستاره</string>
+    <string name="notif_icon_bell">زنگ</string>
+    <string name="notif_icon_bolt">آذرخش</string>
+    <string name="notif_icon_paper_plane">موشک</string>
+    <string name="notif_icon_forum">گفتگوها</string>
+    <string name="notif_icon_shield">سپر</string>
+    <string name="notif_icon_smile">لبخند</string>
 </resources>

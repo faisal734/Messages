@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">Dourado</string>
     <string name="appearance_icon_crimson">Carmesim</string>
     <string name="chat_style_tab_icon">Ícone</string>
-    <string name="chat_style_icon_subtitle">Escolha um estilo de ícone para a tela inicial</string>
+    <string name="chat_style_icon_subtitle">Escolha o ícone de logotipo exibido na barra de status</string>
     <string name="chat_style_text_color">Cor do texto da mensagem</string>
     <string name="chat_style_bubble_border">Borda ao redor da mensagem</string>
     <string name="chat_style_border_color">Cor da borda</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">Esta mensagem será movida para a lixeira e poderá ser restaurada.</string>
     <string name="convo_trash_confirm_title">Mover conversa para a lixeira?</string>
     <string name="convo_trash_confirm_message">Esta conversa será movida para a lixeira e poderá ser restaurada.</string>
+    <string name="chat_style_notif_icon_title">Ícone na barra de status</string>
+    <string name="notif_icon_default">Balão</string>
+    <string name="notif_icon_heart">Coração</string>
+    <string name="notif_icon_envelope">Envelope</string>
+    <string name="notif_icon_star">Estrela</string>
+    <string name="notif_icon_bell">Sino</string>
+    <string name="notif_icon_bolt">Raio</string>
+    <string name="notif_icon_paper_plane">Avião</string>
+    <string name="notif_icon_forum">Chats</string>
+    <string name="notif_icon_shield">Escudo</string>
+    <string name="notif_icon_smile">Sorriso</string>
 </resources>

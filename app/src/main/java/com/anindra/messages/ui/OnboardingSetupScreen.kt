@@ -154,12 +154,11 @@ internal fun OnboardingSetupScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = stringResource(R.string.developer_credit_faisal),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cs.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.testTag("developer_credit_pill")
+                            text = stringResource(R.string.onboarding_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -438,29 +437,47 @@ private fun SetupStepCard(
 internal fun DeveloperCreditPill(modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     Surface(
-        shape = CircleShape,
-        color = cs.secondaryContainer.copy(alpha = 0.72f),
-        border = BorderStroke(0.75.dp, cs.primary.copy(alpha = 0.22f)),
+        shape = RoundedCornerShape(16.dp),
+        color = cs.surfaceContainerLow,
+        tonalElevation = 2.dp,
+        border = BorderStroke(0.75.dp, cs.primary.copy(alpha = 0.24f)),
         modifier = modifier.testTag("developer_credit_pill")
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            cs.primaryContainer.copy(alpha = 0.42f),
+                            cs.secondaryContainer.copy(alpha = 0.52f)
+                        )
+                    )
+                )
+                .padding(horizontal = 14.dp, vertical = 9.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Verified,
-                contentDescription = null,
-                tint = cs.primary,
-                modifier = Modifier.size(16.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(cs.surface.copy(alpha = 0.85f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Verified,
+                    contentDescription = null,
+                    tint = cs.primary,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.developer_credit_faisal),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = cs.onSecondaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                textAlign = TextAlign.Center
             )
         }
     }

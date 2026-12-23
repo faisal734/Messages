@@ -146,7 +146,8 @@ data class ChatStyle(
     val wallpaper: WallpaperConfig = WallpaperConfig(),
     val borderEnabled: Boolean = false,
     val borderKey: String = DEFAULT_KEY,
-    val textKey: String = DEFAULT_KEY
+    val textKey: String = DEFAULT_KEY,
+    val notificationIcon: NotificationIconStyle = NotificationIconStyle.DEFAULT
 ) {
     val isDefault: Boolean
         get() = outgoingKey == DEFAULT_KEY &&
@@ -157,7 +158,8 @@ data class ChatStyle(
             !wallpaper.hasVisual &&
             !borderEnabled &&
             borderKey == DEFAULT_KEY &&
-            textKey == DEFAULT_KEY
+            textKey == DEFAULT_KEY &&
+            notificationIcon == NotificationIconStyle.DEFAULT
 
     val outgoingArgb: Long?
         get() = ChatStylePalette.outgoingColor(outgoingKey)

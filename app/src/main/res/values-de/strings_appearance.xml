@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">Gold</string>
     <string name="appearance_icon_crimson">Karmesin</string>
     <string name="chat_style_tab_icon">App-Symbol</string>
-    <string name="chat_style_icon_subtitle">Wählen Sie ein App-Symbol für den Startbildschirm</string>
+    <string name="chat_style_icon_subtitle">Wählen Sie das Logo-Symbol für Benachrichtigungen in der Statusleiste</string>
     <string name="chat_style_text_color">Nachrichtentextfarbe</string>
     <string name="chat_style_bubble_border">Rahmen um Nachricht</string>
     <string name="chat_style_border_color">Rahmenfarbe</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">Diese Nachricht wird in den Papierkorb verschoben und kann wiederhergestellt werden.</string>
     <string name="convo_trash_confirm_title">Unterhaltung in den Papierkorb?</string>
     <string name="convo_trash_confirm_message">Diese Unterhaltung wird in den Papierkorb verschoben und kann wiederhergestellt werden.</string>
+    <string name="chat_style_notif_icon_title">Statusleisten-Symbol</string>
+    <string name="notif_icon_default">Blase</string>
+    <string name="notif_icon_heart">Herz</string>
+    <string name="notif_icon_envelope">Umschlag</string>
+    <string name="notif_icon_star">Stern</string>
+    <string name="notif_icon_bell">Glocke</string>
+    <string name="notif_icon_bolt">Blitz</string>
+    <string name="notif_icon_paper_plane">Flieger</string>
+    <string name="notif_icon_forum">Chats</string>
+    <string name="notif_icon_shield">Schild</string>
+    <string name="notif_icon_smile">Lächeln</string>
 </resources>

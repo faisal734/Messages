@@ -7,9 +7,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.anindra.messages.data.BubbleShapeStyle
 import com.anindra.messages.data.ChatStyle
 import com.anindra.messages.data.ChatStylePalette
+import com.anindra.messages.data.NotificationIconStyle
 import com.anindra.messages.ui.ChatStyleColorRow
 import com.anindra.messages.ui.ChatStyleDialog
 import com.anindra.messages.ui.ChatStyleSwatch
+import com.anindra.messages.ui.NotificationIconTile
+import com.anindra.messages.ui.notificationIconLabel
 import com.anindra.messages.ui.theme.MessagesTheme
 import com.anindra.messages.ui.theme.outgoingBubble
 
@@ -26,13 +29,12 @@ private fun ChatStyleDialogPreview() {
                 shape = BubbleShapeStyle.SOFT,
                 borderEnabled = true,
                 borderKey = "gold",
-                textKey = "navy"
+                textKey = "navy",
+                notificationIcon = NotificationIconStyle.HEART
             ),
             onApply = {},
             onReset = {},
-            onDismiss = {},
-            initialIconStyle = com.anindra.messages.data.AppIconStyle.EMERALD,
-            onApplyIcon = {}
+            onDismiss = {}
         )
     }
 }
@@ -99,12 +101,27 @@ private fun MessageNoteEditorDialogPreview() {
 }
 
 @PreviewLightDark
+@Preview(name = "Notification icon tile", showBackground = true)
+@Composable
+private fun NotificationIconTilePreview() {
+    MessagesTheme {
+        NotificationIconTile(
+            style = NotificationIconStyle.HEART,
+            selected = true,
+            accentColor = MaterialTheme.colorScheme.primary,
+            testTag = "notif_icon_preview",
+            onClick = {}
+        )
+    }
+}
+
+@PreviewLightDark
 @Preview(name = "Bubble shape label", showBackground = true)
 @Composable
 private fun BubbleShapeLabelPreview() {
     MessagesTheme {
         androidx.compose.material3.Text(
-            text = "${com.anindra.messages.ui.bubbleShapeLabel(BubbleShapeStyle.OUTLINE)} · ${com.anindra.messages.ui.appIconLabel(com.anindra.messages.data.AppIconStyle.GOLD)}"
+            text = "${com.anindra.messages.ui.bubbleShapeLabel(BubbleShapeStyle.OUTLINE)} · ${com.anindra.messages.ui.appIconLabel(com.anindra.messages.data.AppIconStyle.GOLD)} · ${notificationIconLabel(NotificationIconStyle.STAR)}"
         )
     }
 }

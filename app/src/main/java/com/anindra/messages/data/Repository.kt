@@ -2332,15 +2332,57 @@ class Repository(private val context: Context) {
         out
     }
 
-    /** Permanently removes a trashed message. */
+    /** Permanently removes a trashed or single message from local DB and system provider. */
     fun deleteMessageForeverSuspend(messageId: Long) = runOnIo {
+        var convoId = -1L
+        db.readableDatabase.rawQuery(
+            "SELECT conversation_id FROM messages WHERE id=?",
+            arrayOf(messageId.toString())
+        ).use { c -> if (c.moveToFirst()) convoId = c.getLong(0) }
+        purgeProviderMessagesForMessageIds(listOf(messageId))
+        db.writableDatabase.execSQL(
+            "DELETE FROM message_provider_ids WHERE message_id=?",
+            arrayOf(messageId.toString())
+        )
         db.writableDatabase.execSQL("DELETE FROM messages WHERE id=?", arrayOf(messageId))
+        if (convoId != -1L) refreshConversationSnippetFor(convoId)
         notifyChanged()
     }
 
-    /** Permanently removes every message-level trash entry. */
+    /** Permanently removes every message-level trash entry from local DB and system provider. */
     fun emptyMessageTrashSuspend() = runOnIo {
-        db.writableDatabase.execSQL("DELETE FROM messages WHERE deleted_at>0 AND blocked_reason=''")
+        val ids = mutableListOf<Long>()
+        val convoIds = mutableSetOf<Long>()
+        db.readableDatabase.rawQuery(
+            "SELECT id, conversation_id FROM messages WHERE deleted_at>0 AND blocked_reason=''",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                ids.add(c.getLong(0))
+                convoIds.add(c.getLong(1))
+            }
+        }
+        if (ids.isEmpty()) return@runOnIo
+        purgeProviderMessagesForMessageIds(ids)
+        db.writableDatabase.beginTransaction()
+        try {
+            ids.chunked(200).forEach { chunk ->
+                val ph = chunk.joinToString(",") { "?" }
+                val args = chunk.map { it.toString() }.toTypedArray()
+                db.writableDatabase.execSQL(
+                    "DELETE FROM message_provider_ids WHERE message_id IN ($ph)",
+                    args
+                )
+                db.writableDatabase.execSQL(
+                    "DELETE FROM messages WHERE id IN ($ph)",
+                    args
+                )
+            }
+            db.writableDatabase.setTransactionSuccessful()
+        } finally {
+            db.writableDatabase.endTransaction()
+        }
+        convoIds.forEach { refreshConversationSnippetFor(it) }
         notifyChanged()
     }
 

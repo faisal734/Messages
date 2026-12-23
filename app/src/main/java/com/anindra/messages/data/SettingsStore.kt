@@ -154,6 +154,7 @@ class SettingsStore(context: Context) {
         const val KEY_CHAT_STYLE_BORDER_ON_PREFIX = "chat_style_border_on_"
         const val KEY_CHAT_STYLE_BORDER_COLOR_PREFIX = "chat_style_border_color_"
         const val KEY_CHAT_STYLE_TEXT_COLOR_PREFIX = "chat_style_text_color_"
+        const val KEY_CHAT_NOTIF_ICON_PREFIX = "chat_notif_icon_"
         const val KEY_CHAT_WP_IMAGE_PREFIX = "chat_wp_img_"
         const val KEY_CHAT_WP_PATTERN_PREFIX = "chat_wp_pat_"
         const val KEY_CHAT_WP_DIM_PREFIX = "chat_wp_dim_"
@@ -883,6 +884,7 @@ class SettingsStore(context: Context) {
             prefs.contains(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_NOTIF_ICON_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_WP_IMAGE_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
 
@@ -893,7 +895,18 @@ class SettingsStore(context: Context) {
         return defaultChatStyle
     }
 
-    /** Per-conversation bubble colors, accent, border, text color, shape, gradient, and wallpaper overrides. */
+    /** Status-bar small icon for [conversationId], falling back to the default chat style. */
+    fun notificationIconFor(conversationId: Long?): NotificationIconStyle {
+        if (conversationId != null && conversationId > 0L) {
+            val own = NotificationIconStyle.fromKey(
+                prefs.getString(KEY_CHAT_NOTIF_ICON_PREFIX + conversationId, NotificationIconStyle.DEFAULT.key)
+            )
+            if (own != NotificationIconStyle.DEFAULT) return own
+        }
+        return defaultChatStyle.notificationIcon
+    }
+
+    /** Per-conversation bubble colors, accent, border, text color, notification icon, shape, gradient, and wallpaper overrides. */
     fun chatStyleFor(conversationId: Long): ChatStyle = ChatStyle(
         outgoingKey = prefs.getString(KEY_CHAT_STYLE_OUT_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
             ?: ChatStyle.DEFAULT_KEY,
@@ -910,6 +923,9 @@ class SettingsStore(context: Context) {
             ?: ChatStyle.DEFAULT_KEY,
         textKey = prefs.getString(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
             ?: ChatStyle.DEFAULT_KEY,
+        notificationIcon = NotificationIconStyle.fromKey(
+            prefs.getString(KEY_CHAT_NOTIF_ICON_PREFIX + conversationId, NotificationIconStyle.DEFAULT.key)
+        ),
         wallpaper = WallpaperConfig(
             imagePath = prefs.getString(KEY_CHAT_WP_IMAGE_PREFIX + conversationId, "") ?: "",
             pattern = WallpaperPattern.fromKey(
@@ -931,6 +947,7 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId, style.borderEnabled)
             .putString(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId, style.borderKey)
             .putString(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId, style.textKey)
+            .putString(KEY_CHAT_NOTIF_ICON_PREFIX + conversationId, style.notificationIcon.key)
             .putString(KEY_CHAT_WP_IMAGE_PREFIX + conversationId, style.wallpaper.imagePath)
             .putString(KEY_CHAT_WP_PATTERN_PREFIX + conversationId, style.wallpaper.pattern.key)
             .putInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, style.wallpaper.dimPercent.coerceIn(0, 85))
@@ -950,6 +967,7 @@ class SettingsStore(context: Context) {
             .remove(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId)
             .remove(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId)
             .remove(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId)
+            .remove(KEY_CHAT_NOTIF_ICON_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_IMAGE_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_DIM_PREFIX + conversationId)

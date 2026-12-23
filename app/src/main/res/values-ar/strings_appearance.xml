@@ -147,7 +147,7 @@
     <string name="appearance_icon_gold">ذهبية داكنة</string>
     <string name="appearance_icon_crimson">قرمزية</string>
     <string name="chat_style_tab_icon">أيقونة الشعار</string>
-    <string name="chat_style_icon_subtitle">اختر شكل أيقونة شعار التطبيق على الشاشة الرئيسية</string>
+    <string name="chat_style_icon_subtitle">اختر أيقونة الشعار التي تظهر في شريط الإشعارات</string>
     <string name="chat_style_text_color">لون خط الرسالة</string>
     <string name="chat_style_bubble_border">إطار حول الرسالة</string>
     <string name="chat_style_border_color">لون الإطار</string>
@@ -155,4 +155,15 @@
     <string name="chat_trash_confirm_message">سيتم نقل هذه الرسالة إلى سلة المحذوفات ويمكنك استرجاعها لاحقاً.</string>
     <string name="convo_trash_confirm_title">نقل المحادثة إلى سلة المحذوفات؟</string>
     <string name="convo_trash_confirm_message">سيتم نقل هذه المحادثة إلى سلة المحذوفات ويمكنك استرجاعها لاحقاً.</string>
+    <string name="chat_style_notif_icon_title">أيقونة شريط الإشعارات</string>
+    <string name="notif_icon_default">رسالة</string>
+    <string name="notif_icon_heart">قلب</string>
+    <string name="notif_icon_envelope">ظرف</string>
+    <string name="notif_icon_star">نجمة</string>
+    <string name="notif_icon_bell">جرس</string>
+    <string name="notif_icon_bolt">برق</string>
+    <string name="notif_icon_paper_plane">طائرة</string>
+    <string name="notif_icon_forum">محادثات</string>
+    <string name="notif_icon_shield">درع</string>
+    <string name="notif_icon_smile">ابتسامة</string>
 </resources>
