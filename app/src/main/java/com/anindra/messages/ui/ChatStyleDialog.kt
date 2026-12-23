@@ -4,7 +4,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,18 +18,21 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Image
@@ -58,17 +63,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.R
+import com.anindra.messages.data.AppIconStyle
 import com.anindra.messages.data.BubbleShapeStyle
 import com.anindra.messages.data.ChatColorPreset
 import com.anindra.messages.data.ChatStyle
@@ -104,9 +114,12 @@ internal fun ChatStyleDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
     wallpaperScopeKey: String = "chat_default",
-    isPerChat: Boolean = true
+    isPerChat: Boolean = true,
+    initialIconStyle: AppIconStyle = AppIconStyle.DEFAULT,
+    onApplyIcon: ((AppIconStyle) -> Unit)? = null
 ) {
     var draft by remember(initialStyle) { mutableStateOf(initialStyle) }
+    var draftIcon by remember(initialIconStyle) { mutableStateOf(initialIconStyle) }
     var activeTab by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -126,23 +139,34 @@ internal fun ChatStyleDialog(
     val previewOutgoingBase = draft.outgoingArgb?.let { Color(it) } ?: cs.outgoingBubble
     val previewAccent = draft.accentArgb?.let { Color(it) } ?: cs.primary
     val previewOnAccent = draft.accentArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onPrimary
+    val customBorderColor = draft.borderArgb?.let { Color(it) } ?: previewAccent
+    val customTextColor = draft.textArgb?.let { Color(it) }
 
     val isOutlined = draft.shape.isOutlined
+    val hasBorder = draft.borderEnabled || isOutlined
     val previewIncomingBg = if (isOutlined) previewIncomingBase.copy(alpha = 0.16f) else previewIncomingBase
-    val previewIncomingInk = if (isOutlined) cs.onSurface else {
-        draft.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onSurface
+    val previewIncomingInk = when {
+        customTextColor != null -> customTextColor
+        isOutlined -> cs.onSurface
+        else -> draft.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onSurface
     }
-    val previewIncomingBorder = if (isOutlined) BorderStroke(1.5.dp, previewAccent.copy(alpha = 0.65f)) else null
+    val previewIncomingBorder = if (hasBorder) {
+        BorderStroke(
+            width = 1.75.dp,
+            color = if (draft.borderArgb != null) customBorderColor else previewAccent.copy(alpha = 0.7f)
+        )
+    } else null
 
     val outgoingPartner = previewOutgoingBase.gradientPartner()
     val useOutGradient = draft.gradientBubbles && !isOutlined
     val previewOutgoingBg = if (isOutlined) previewOutgoingBase.copy(alpha = 0.2f) else previewOutgoingBase
     val previewOutgoingInk = when {
+        customTextColor != null -> customTextColor
         isOutlined -> cs.onSurface
         useOutGradient -> contrastInkForColors(previewOutgoingBase, outgoingPartner)
         else -> draft.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onPrimaryContainer
     }
-    val previewOutgoingBorder = if (isOutlined) BorderStroke(1.5.dp, previewAccent) else null
+    val previewOutgoingBorder = if (hasBorder) BorderStroke(1.75.dp, customBorderColor) else null
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -174,6 +198,10 @@ internal fun ChatStyleDialog(
                     onClick = {
                         WallpaperStore.clearImage(context, wallpaperScopeKey)
                         draft = ChatStyle.DEFAULT
+                        draftIcon = AppIconStyle.DEFAULT
+                        if (!isPerChat && initialIconStyle != AppIconStyle.DEFAULT) {
+                            onApplyIcon?.invoke(AppIconStyle.DEFAULT)
+                        }
                         onReset()
                     },
                     modifier = Modifier.testTag("chat_style_reset_button")
@@ -279,20 +307,22 @@ internal fun ChatStyleDialog(
 
             Spacer(Modifier.height(12.dp))
 
-            // 3-tab selector pill bar
+            // 4-tab selector pill bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(CircleShape)
                     .background(cs.surfaceContainerHighest)
+                    .horizontalScroll(rememberScrollState())
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val tabs = listOf(
                     Triple(0, Icons.Rounded.Palette, R.string.chat_style_tab_colors),
                     Triple(1, Icons.Rounded.Style, R.string.chat_style_tab_bubbles),
-                    Triple(2, Icons.Rounded.Wallpaper, R.string.chat_style_tab_wallpaper)
+                    Triple(2, Icons.Rounded.Wallpaper, R.string.chat_style_tab_wallpaper),
+                    Triple(3, Icons.Rounded.Apps, R.string.chat_style_tab_icon)
                 )
                 tabs.forEach { (idx, icon, labelRes) ->
                     val isSel = activeTab == idx
@@ -302,25 +332,25 @@ internal fun ChatStyleDialog(
                         color = if (isSel) cs.surface else Color.Transparent,
                         tonalElevation = if (isSel) 2.dp else 0.dp,
                         modifier = Modifier
-                            .weight(1f)
+                            .widthIn(min = 80.dp)
                             .heightIn(min = 48.dp)
                             .testTag("chat_style_tab_$idx")
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = if (isSel) cs.primary else cs.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 text = stringResource(labelRes),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (isSel) cs.primary else cs.onSurfaceVariant,
                                 maxLines = 1,
@@ -439,6 +469,16 @@ internal fun ChatStyleDialog(
                             tagPrefix = "accent",
                             onSelect = { draft = draft.copy(accentKey = it) }
                         )
+
+                        ChatStyleColorRow(
+                            title = stringResource(R.string.chat_style_text_color),
+                            presets = ChatStylePalette.textPresets,
+                            selectedKey = draft.textKey,
+                            defaultPreviewColor = cs.onSurface,
+                            accentRingColor = previewAccent,
+                            tagPrefix = "text",
+                            onSelect = { draft = draft.copy(textKey = it) }
+                        )
                     }
 
                     1 -> {
@@ -522,9 +562,50 @@ internal fun ChatStyleDialog(
                                 )
                             }
                         }
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = cs.surface,
+                            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("chat_style_border_toggle")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable { draft = draft.copy(borderEnabled = !draft.borderEnabled) }
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.chat_style_bubble_border),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = cs.onSurface
+                                )
+                                Switch(
+                                    checked = draft.borderEnabled,
+                                    onCheckedChange = { draft = draft.copy(borderEnabled = it) }
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(visible = draft.borderEnabled || draft.shape.isOutlined) {
+                            ChatStyleColorRow(
+                                title = stringResource(R.string.chat_style_border_color),
+                                presets = ChatStylePalette.borderPresets,
+                                selectedKey = draft.borderKey,
+                                defaultPreviewColor = previewAccent,
+                                accentRingColor = previewAccent,
+                                tagPrefix = "border",
+                                onSelect = { draft = draft.copy(borderKey = it) }
+                            )
+                        }
                     }
 
-                    else -> {
+                    2 -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
@@ -634,6 +715,29 @@ internal fun ChatStyleDialog(
                             }
                         }
                     }
+
+                    else -> {
+                        SectionLabel(stringResource(R.string.appearance_app_icon_title))
+                        Text(
+                            text = stringResource(R.string.chat_style_icon_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            AppIconStyle.entries.forEach { style ->
+                                AppIconTile(
+                                    style = style,
+                                    selected = draftIcon == style,
+                                    testTag = "chat_style_icon_${style.key}",
+                                    onClick = { draftIcon = style }
+                                )
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
             }
@@ -658,7 +762,12 @@ internal fun ChatStyleDialog(
                     Text(stringResource(R.string.common_cancel))
                 }
                 Button(
-                    onClick = { onApply(draft) },
+                    onClick = {
+                        if (draftIcon != initialIconStyle) {
+                            onApplyIcon?.invoke(draftIcon)
+                        }
+                        onApply(draft)
+                    },
                     shape = CircleShape,
                     modifier = Modifier
                         .weight(1.4f)
@@ -670,6 +779,122 @@ internal fun ChatStyleDialog(
             }
         }
     }
+}
+
+@Composable
+internal fun AppIconTile(
+    style: AppIconStyle,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val label = appIconLabel(style)
+    val (bgRes, fgRes) = appIconDrawables(style)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(74.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            }
+            .padding(vertical = 6.dp, horizontal = 4.dp)
+            .testTag(testTag)
+    ) {
+        Box(
+            modifier = Modifier.size(54.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .border(
+                        width = if (selected) 2.5.dp else 1.dp,
+                        color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(15.dp)
+                    )
+            ) {
+                Image(
+                    painter = painterResource(bgRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Image(
+                    painter = painterResource(fgRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.42f
+                            scaleY = 1.42f
+                        }
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(cs.primary)
+                        .border(1.5.dp, cs.surface, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = cs.onPrimary,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) cs.primary else cs.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+internal fun appIconDrawables(style: AppIconStyle): Pair<Int, Int> = when (style) {
+    AppIconStyle.DEFAULT -> R.drawable.ic_launcher_background to R.drawable.ic_launcher_foreground
+    AppIconStyle.AMOLED -> R.drawable.ic_launcher_bg_amoled to R.drawable.ic_launcher_fg_amoled
+    AppIconStyle.PASTEL -> R.drawable.ic_launcher_bg_pastel to R.drawable.ic_launcher_fg_pastel
+    AppIconStyle.MONO -> R.drawable.ic_launcher_bg_mono to R.drawable.ic_launcher_fg_mono
+    AppIconStyle.GLOSSY -> R.drawable.ic_launcher_background_glossy to R.drawable.ic_launcher_foreground_glossy
+    AppIconStyle.EMERALD -> R.drawable.ic_launcher_bg_emerald to R.drawable.ic_launcher_fg_emerald
+    AppIconStyle.VIOLET -> R.drawable.ic_launcher_bg_violet to R.drawable.ic_launcher_fg_violet
+    AppIconStyle.CORAL -> R.drawable.ic_launcher_bg_coral to R.drawable.ic_launcher_fg_coral
+    AppIconStyle.TEAL -> R.drawable.ic_launcher_bg_teal to R.drawable.ic_launcher_fg_teal
+    AppIconStyle.GOLD -> R.drawable.ic_launcher_bg_gold to R.drawable.ic_launcher_fg_gold
+    AppIconStyle.CRIMSON -> R.drawable.ic_launcher_bg_crimson to R.drawable.ic_launcher_fg_crimson
+}
+
+@Composable
+internal fun appIconLabel(style: AppIconStyle): String = when (style) {
+    AppIconStyle.DEFAULT -> stringResource(R.string.appearance_icon_default)
+    AppIconStyle.AMOLED -> stringResource(R.string.appearance_icon_amoled)
+    AppIconStyle.PASTEL -> stringResource(R.string.appearance_icon_pastel)
+    AppIconStyle.MONO -> stringResource(R.string.appearance_icon_mono)
+    AppIconStyle.GLOSSY -> stringResource(R.string.appearance_icon_glossy)
+    AppIconStyle.EMERALD -> stringResource(R.string.appearance_icon_emerald)
+    AppIconStyle.VIOLET -> stringResource(R.string.appearance_icon_violet)
+    AppIconStyle.CORAL -> stringResource(R.string.appearance_icon_coral)
+    AppIconStyle.TEAL -> stringResource(R.string.appearance_icon_teal)
+    AppIconStyle.GOLD -> stringResource(R.string.appearance_icon_gold)
+    AppIconStyle.CRIMSON -> stringResource(R.string.appearance_icon_crimson)
 }
 
 @Composable

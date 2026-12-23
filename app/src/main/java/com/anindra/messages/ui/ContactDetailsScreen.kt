@@ -880,7 +880,12 @@ onBack: () -> Unit,
             },
             onDismiss = { showChatStyleDialog = false },
             wallpaperScopeKey = "chat_$conversationId",
-            isPerChat = true
+            isPerChat = true,
+            initialIconStyle = vm.settings.appIconStyle,
+            onApplyIcon = { style ->
+                vm.settings.appIconStyle = style
+                com.anindra.messages.AppIconManager.apply(context, style)
+            }
         )
     }
 

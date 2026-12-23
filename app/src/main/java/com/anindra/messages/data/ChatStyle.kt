@@ -143,7 +143,10 @@ data class ChatStyle(
     val accentKey: String = DEFAULT_KEY,
     val shape: BubbleShapeStyle = BubbleShapeStyle.ROUNDED,
     val gradientBubbles: Boolean = false,
-    val wallpaper: WallpaperConfig = WallpaperConfig()
+    val wallpaper: WallpaperConfig = WallpaperConfig(),
+    val borderEnabled: Boolean = false,
+    val borderKey: String = DEFAULT_KEY,
+    val textKey: String = DEFAULT_KEY
 ) {
     val isDefault: Boolean
         get() = outgoingKey == DEFAULT_KEY &&
@@ -151,7 +154,10 @@ data class ChatStyle(
             accentKey == DEFAULT_KEY &&
             shape == BubbleShapeStyle.ROUNDED &&
             !gradientBubbles &&
-            !wallpaper.hasVisual
+            !wallpaper.hasVisual &&
+            !borderEnabled &&
+            borderKey == DEFAULT_KEY &&
+            textKey == DEFAULT_KEY
 
     val outgoingArgb: Long?
         get() = ChatStylePalette.outgoingColor(outgoingKey)
@@ -161,6 +167,12 @@ data class ChatStyle(
 
     val accentArgb: Long?
         get() = ChatStylePalette.accentColor(accentKey)
+
+    val borderArgb: Long?
+        get() = ChatStylePalette.borderColor(borderKey)
+
+    val textArgb: Long?
+        get() = ChatStylePalette.textColor(textKey)
 
     companion object {
         const val DEFAULT_KEY = "default"
@@ -215,6 +227,36 @@ object ChatStylePalette {
         ChatColorPreset("slate", 0xFF455A64L)
     )
 
+    val borderPresets: List<ChatColorPreset> = listOf(
+        ChatColorPreset("blue", 0xFF0B57D0L),
+        ChatColorPreset("sky", 0xFF38BDF8L),
+        ChatColorPreset("teal", 0xFF00796BL),
+        ChatColorPreset("emerald", 0xFF2E7D32L),
+        ChatColorPreset("purple", 0xFF7B1FA2L),
+        ChatColorPreset("berry", 0xFFC2185BL),
+        ChatColorPreset("crimson", 0xFFD32F2FL),
+        ChatColorPreset("coral", 0xFFE64A19L),
+        ChatColorPreset("amber", 0xFFF59E0BL),
+        ChatColorPreset("gold", 0xFFD4AF37L),
+        ChatColorPreset("slate", 0xFF546E7AL),
+        ChatColorPreset("white", 0xFFFFFFFFL)
+    )
+
+    val textPresets: List<ChatColorPreset> = listOf(
+        ChatColorPreset("black", 0xFF111111L),
+        ChatColorPreset("white", 0xFFFFFFFFL),
+        ChatColorPreset("navy", 0xFF0D2B52L),
+        ChatColorPreset("blue", 0xFF0B57D0L),
+        ChatColorPreset("teal", 0xFF004D40L),
+        ChatColorPreset("emerald", 0xFF1B5E20L),
+        ChatColorPreset("purple", 0xFF4A148CL),
+        ChatColorPreset("berry", 0xFF880E4FL),
+        ChatColorPreset("crimson", 0xFFB71C1CL),
+        ChatColorPreset("amber", 0xFFE65100L),
+        ChatColorPreset("cream", 0xFFFFF8E1L),
+        ChatColorPreset("slate", 0xFF37474FL)
+    )
+
     fun outgoingColor(key: String?): Long? =
         if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
         else outgoingPresets.firstOrNull { it.key == key }?.argb
@@ -226,6 +268,14 @@ object ChatStylePalette {
     fun accentColor(key: String?): Long? =
         if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
         else accentPresets.firstOrNull { it.key == key }?.argb
+
+    fun borderColor(key: String?): Long? =
+        if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
+        else borderPresets.firstOrNull { it.key == key }?.argb
+
+    fun textColor(key: String?): Long? =
+        if (key.isNullOrBlank() || key == ChatStyle.DEFAULT_KEY) null
+        else textPresets.firstOrNull { it.key == key }?.argb
 
     /**
      * Picks black or white text maximizing WCAG relative contrast against [argb].

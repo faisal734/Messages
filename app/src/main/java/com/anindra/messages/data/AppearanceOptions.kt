@@ -63,7 +63,14 @@ enum class AppIconStyle(val key: String, val aliasClass: String) {
     DEFAULT("default", "com.anindra.messages.LauncherDefault"),
     AMOLED("amoled", "com.anindra.messages.LauncherAmoled"),
     PASTEL("pastel", "com.anindra.messages.LauncherPastel"),
-    MONO("mono", "com.anindra.messages.LauncherMono");
+    MONO("mono", "com.anindra.messages.LauncherMono"),
+    GLOSSY("glossy", "com.anindra.messages.LauncherGlossy"),
+    EMERALD("emerald", "com.anindra.messages.LauncherEmerald"),
+    VIOLET("violet", "com.anindra.messages.LauncherViolet"),
+    CORAL("coral", "com.anindra.messages.LauncherCoral"),
+    TEAL("teal", "com.anindra.messages.LauncherTeal"),
+    GOLD("gold", "com.anindra.messages.LauncherGold"),
+    CRIMSON("crimson", "com.anindra.messages.LauncherCrimson");
 
     companion object {
         fun fromKey(key: String?): AppIconStyle =

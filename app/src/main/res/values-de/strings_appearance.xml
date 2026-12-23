@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">Jetzt starten</string>
     <string name="onboarding_skip">Vorerst überspringen</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">Glänzend</string>
+    <string name="appearance_icon_emerald">Smaragd</string>
+    <string name="appearance_icon_violet">Violett</string>
+    <string name="appearance_icon_coral">Koralle</string>
+    <string name="appearance_icon_teal">Blaugrün</string>
+    <string name="appearance_icon_gold">Gold</string>
+    <string name="appearance_icon_crimson">Karmesin</string>
+    <string name="chat_style_tab_icon">App-Symbol</string>
+    <string name="chat_style_icon_subtitle">Wählen Sie ein App-Symbol für den Startbildschirm</string>
+    <string name="chat_style_text_color">Nachrichtentextfarbe</string>
+    <string name="chat_style_bubble_border">Rahmen um Nachricht</string>
+    <string name="chat_style_border_color">Rahmenfarbe</string>
+    <string name="chat_trash_confirm_title">Nachricht in den Papierkorb?</string>
+    <string name="chat_trash_confirm_message">Diese Nachricht wird in den Papierkorb verschoben und kann wiederhergestellt werden.</string>
+    <string name="convo_trash_confirm_title">Unterhaltung in den Papierkorb?</string>
+    <string name="convo_trash_confirm_message">Diese Unterhaltung wird in den Papierkorb verschoben und kann wiederhergestellt werden.</string>
 </resources>

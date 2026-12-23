@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">Rozpocznij</string>
     <string name="onboarding_skip">Pomiń na razie</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">Błyszcząca</string>
+    <string name="appearance_icon_emerald">Szmaragd</string>
+    <string name="appearance_icon_violet">Fiolet</string>
+    <string name="appearance_icon_coral">Koral</string>
+    <string name="appearance_icon_teal">Morski</string>
+    <string name="appearance_icon_gold">Złoty</string>
+    <string name="appearance_icon_crimson">Karmazyn</string>
+    <string name="chat_style_tab_icon">Ikona</string>
+    <string name="chat_style_icon_subtitle">Wybierz styl ikony aplikacji na ekran główny</string>
+    <string name="chat_style_text_color">Kolor tekstu wiadomości</string>
+    <string name="chat_style_bubble_border">Ramka wokół wiadomości</string>
+    <string name="chat_style_border_color">Kolor ramki</string>
+    <string name="chat_trash_confirm_title">Przenieść do kosza?</string>
+    <string name="chat_trash_confirm_message">Ta wiadomość zostanie przeniesiona do kosza i będzie można ją przywrócić.</string>
+    <string name="convo_trash_confirm_title">Przenieść rozmowę do kosza?</string>
+    <string name="convo_trash_confirm_message">Ta rozmowa zostanie przeniesiona do kosza i będzie można ją przywrócić.</string>
 </resources>

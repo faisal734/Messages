@@ -346,6 +346,7 @@ fun ConversationsScreen(
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val selectionActive = ConversationSelection.isActive(selectedIds)
     var permanentDeleteTarget by remember { mutableStateOf<Conversation?>(null) }
+    var trashSwipeTarget by remember { mutableStateOf<Conversation?>(null) }
     // Recompute row-level settings whenever any setting changes (SettingsStore is a
     // singleton, so keying on the object would freeze these at first composition).
     val settingsRevision by vm.settings.revision.collectAsState()
@@ -752,14 +753,22 @@ fun ConversationsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        Text(
-                            stringResource(R.string.conversations_messages),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.conversations_messages),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                stringResource(R.string.developer_credit_faisal),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         val starHaptics = LocalHapticFeedback.current
                         val starredLabel = stringResource(R.string.starred_messages_title)
                         val lockedChatsLabel = stringResource(R.string.locked_chats_title)
@@ -1138,7 +1147,10 @@ fun ConversationsScreen(
                                         )
                                     }
                                 },
-                                onDelete = { moveToTrash(convo) },
+                                onDelete = {
+                                    if (vm.settings.permanentDeleteEnabled) moveToTrash(convo)
+                                    else trashSwipeTarget = convo
+                                },
                                 onArchive = { archiveWithUndo(convo) },
                                 onToggleRead = { markReadWithUndo(convo) },
                                 onTogglePin = { pinWithUndo(convo) },
@@ -1338,6 +1350,16 @@ fun ConversationsScreen(
                 vm.deleteConversation(convo.id)
             },
             onDismiss = { permanentDeleteTarget = null }
+        )
+    }
+
+    trashSwipeTarget?.let { convo ->
+        TrashConversationConfirmDialog(
+            onConfirm = {
+                trashSwipeTarget = null
+                moveToTrash(convo)
+            },
+            onDismiss = { trashSwipeTarget = null }
         )
     }
 

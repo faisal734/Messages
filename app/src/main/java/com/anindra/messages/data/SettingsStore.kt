@@ -143,6 +143,7 @@ class SettingsStore(context: Context) {
         const val FONT_CAIRO = "cairo"
         const val FONT_IBM_PLEX_ARABIC = "ibm_plex_arabic"
         const val FONT_TAJAWAL = "tajawal"
+        internal val REMOVED_ENGLISH_FONTS = setOf(FONT_DM_SANS, FONT_INTER, FONT_FIGTREE, FONT_POPPINS)
         const val KEY_BLOCKED_KEYWORDS = "blocked_keywords"
         const val KEY_CHAT_ZOOM_PREFIX = "chat_zoom_"
         const val KEY_CHAT_STYLE_OUT_PREFIX = "chat_style_out_"
@@ -150,6 +151,9 @@ class SettingsStore(context: Context) {
         const val KEY_CHAT_STYLE_ACCENT_PREFIX = "chat_style_accent_"
         const val KEY_CHAT_STYLE_SHAPE_PREFIX = "chat_style_shape_"
         const val KEY_CHAT_STYLE_GRADIENT_PREFIX = "chat_style_grad_"
+        const val KEY_CHAT_STYLE_BORDER_ON_PREFIX = "chat_style_border_on_"
+        const val KEY_CHAT_STYLE_BORDER_COLOR_PREFIX = "chat_style_border_color_"
+        const val KEY_CHAT_STYLE_TEXT_COLOR_PREFIX = "chat_style_text_color_"
         const val KEY_CHAT_WP_IMAGE_PREFIX = "chat_wp_img_"
         const val KEY_CHAT_WP_PATTERN_PREFIX = "chat_wp_pat_"
         const val KEY_CHAT_WP_DIM_PREFIX = "chat_wp_dim_"
@@ -217,7 +221,7 @@ class SettingsStore(context: Context) {
     }
 
     var themeMode: String
-        get() = prefs.getString(KEY_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
+        get() = prefs.getString(KEY_THEME, THEME_LIGHT) ?: THEME_LIGHT
         set(v) { prefs.edit().putString(KEY_THEME, v).apply(); _revision.value++ }
 
     /**
@@ -722,7 +726,10 @@ class SettingsStore(context: Context) {
         }
 
     var fontFamily: String
-        get() = prefs.getString(KEY_FONT_FAMILY, FONT_CAIRO) ?: FONT_CAIRO
+        get() {
+            val stored = prefs.getString(KEY_FONT_FAMILY, FONT_CAIRO) ?: FONT_CAIRO
+            return if (stored in REMOVED_ENGLISH_FONTS) FONT_CAIRO else stored
+        }
         set(v) { prefs.edit().putString(KEY_FONT_FAMILY, v).apply(); _revision.value++ }
 
     var numeralStyle: String
@@ -828,7 +835,7 @@ class SettingsStore(context: Context) {
         set(v) { prefs.edit().putBoolean(KEY_GRADIENT_BUBBLES, v).apply(); _revision.value++ }
 
     var frostedBarsEnabled: Boolean
-        get() = prefs.getBoolean(KEY_FROSTED_BARS, true)
+        get() = prefs.getBoolean(KEY_FROSTED_BARS, false)
         set(v) { prefs.edit().putBoolean(KEY_FROSTED_BARS, v).apply(); _revision.value++ }
 
     var floatingDatePillEnabled: Boolean
@@ -873,6 +880,9 @@ class SettingsStore(context: Context) {
             prefs.contains(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_WP_IMAGE_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
 
@@ -883,7 +893,7 @@ class SettingsStore(context: Context) {
         return defaultChatStyle
     }
 
-    /** Per-conversation bubble colors, accent, shape, gradient, and wallpaper overrides. */
+    /** Per-conversation bubble colors, accent, border, text color, shape, gradient, and wallpaper overrides. */
     fun chatStyleFor(conversationId: Long): ChatStyle = ChatStyle(
         outgoingKey = prefs.getString(KEY_CHAT_STYLE_OUT_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
             ?: ChatStyle.DEFAULT_KEY,
@@ -895,6 +905,11 @@ class SettingsStore(context: Context) {
             prefs.getString(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId, BubbleShapeStyle.ROUNDED.key)
         ),
         gradientBubbles = prefs.getBoolean(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId, false),
+        borderEnabled = prefs.getBoolean(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId, false),
+        borderKey = prefs.getString(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
+            ?: ChatStyle.DEFAULT_KEY,
+        textKey = prefs.getString(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId, ChatStyle.DEFAULT_KEY)
+            ?: ChatStyle.DEFAULT_KEY,
         wallpaper = WallpaperConfig(
             imagePath = prefs.getString(KEY_CHAT_WP_IMAGE_PREFIX + conversationId, "") ?: "",
             pattern = WallpaperPattern.fromKey(
@@ -913,6 +928,9 @@ class SettingsStore(context: Context) {
             .putString(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId, style.accentKey)
             .putString(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId, style.shape.key)
             .putBoolean(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId, style.gradientBubbles)
+            .putBoolean(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId, style.borderEnabled)
+            .putString(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId, style.borderKey)
+            .putString(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId, style.textKey)
             .putString(KEY_CHAT_WP_IMAGE_PREFIX + conversationId, style.wallpaper.imagePath)
             .putString(KEY_CHAT_WP_PATTERN_PREFIX + conversationId, style.wallpaper.pattern.key)
             .putInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, style.wallpaper.dimPercent.coerceIn(0, 85))
@@ -929,6 +947,9 @@ class SettingsStore(context: Context) {
             .remove(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId)
             .remove(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId)
             .remove(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_BORDER_ON_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_BORDER_COLOR_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_IMAGE_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_DIM_PREFIX + conversationId)

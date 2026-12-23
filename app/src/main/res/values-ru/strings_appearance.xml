@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">Начать</string>
     <string name="onboarding_skip">Пропустить пока</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">Глянец</string>
+    <string name="appearance_icon_emerald">Изумруд</string>
+    <string name="appearance_icon_violet">Фиолетовый</string>
+    <string name="appearance_icon_coral">Коралл</string>
+    <string name="appearance_icon_teal">Бирюзовый</string>
+    <string name="appearance_icon_gold">Золотой</string>
+    <string name="appearance_icon_crimson">Малиновый</string>
+    <string name="chat_style_tab_icon">Значок</string>
+    <string name="chat_style_icon_subtitle">Выберите значок приложения для главного экрана</string>
+    <string name="chat_style_text_color">Цвет текста сообщения</string>
+    <string name="chat_style_bubble_border">Рамка вокруг сообщения</string>
+    <string name="chat_style_border_color">Цвет рамки</string>
+    <string name="chat_trash_confirm_title">Переместить в корзину?</string>
+    <string name="chat_trash_confirm_message">Это сообщение будет перемещено в корзину, его можно будет восстановить.</string>
+    <string name="convo_trash_confirm_title">Переместить чат в корзину?</string>
+    <string name="convo_trash_confirm_message">Эта переписка будет перемещена в корзину, её можно будет восстановить.</string>
 </resources>

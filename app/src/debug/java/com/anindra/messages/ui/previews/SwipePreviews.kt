@@ -114,6 +114,30 @@ private fun PermanentDeleteMessageDialogPreview() {
 }
 
 @PreviewLightDark
+@Preview(name = "Trash message confirm dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun TrashMessageConfirmDialogPreview() {
+    Stage {
+        com.anindra.messages.ui.TrashMessageConfirmDialog(
+            onConfirm = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Trash conversation confirm dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun TrashConversationConfirmDialogPreview() {
+    Stage {
+        com.anindra.messages.ui.TrashConversationConfirmDialog(
+            onConfirm = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
 @Preview(name = "Message swipe action dialog", showBackground = true, widthDp = 380)
 @Composable
 private fun MessageSwipeActionDialogPreview() {

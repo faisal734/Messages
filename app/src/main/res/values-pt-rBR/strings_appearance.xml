@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">Começar</string>
     <string name="onboarding_skip">Pular por enquanto</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">Brilhante</string>
+    <string name="appearance_icon_emerald">Esmeralda</string>
+    <string name="appearance_icon_violet">Violeta</string>
+    <string name="appearance_icon_coral">Coral</string>
+    <string name="appearance_icon_teal">Azul-petróleo</string>
+    <string name="appearance_icon_gold">Dourado</string>
+    <string name="appearance_icon_crimson">Carmesim</string>
+    <string name="chat_style_tab_icon">Ícone</string>
+    <string name="chat_style_icon_subtitle">Escolha um estilo de ícone para a tela inicial</string>
+    <string name="chat_style_text_color">Cor do texto da mensagem</string>
+    <string name="chat_style_bubble_border">Borda ao redor da mensagem</string>
+    <string name="chat_style_border_color">Cor da borda</string>
+    <string name="chat_trash_confirm_title">Mover mensagem para a lixeira?</string>
+    <string name="chat_trash_confirm_message">Esta mensagem será movida para a lixeira e poderá ser restaurada.</string>
+    <string name="convo_trash_confirm_title">Mover conversa para a lixeira?</string>
+    <string name="convo_trash_confirm_message">Esta conversa será movida para a lixeira e poderá ser restaurada.</string>
 </resources>

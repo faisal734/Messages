@@ -10,13 +10,17 @@ class AppFontsTest {
     @Test
     fun mapsEachKeyToItsFamily() {
         assertEquals(FontFamily.Default, AppFonts.familyFor(SettingsStore.FONT_SYSTEM))
-        assertEquals(DmSansFontFamily, AppFonts.familyFor(SettingsStore.FONT_DM_SANS))
-        assertEquals(InterFontFamily, AppFonts.familyFor(SettingsStore.FONT_INTER))
-        assertEquals(FigtreeFontFamily, AppFonts.familyFor(SettingsStore.FONT_FIGTREE))
-        assertEquals(PoppinsFontFamily, AppFonts.familyFor(SettingsStore.FONT_POPPINS))
         assertEquals(CairoFontFamily, AppFonts.familyFor(SettingsStore.FONT_CAIRO))
         assertEquals(IbmPlexArabicFontFamily, AppFonts.familyFor(SettingsStore.FONT_IBM_PLEX_ARABIC))
         assertEquals(TajawalFontFamily, AppFonts.familyFor(SettingsStore.FONT_TAJAWAL))
+    }
+
+    @Test
+    fun removedEnglishFontsFallBackToCairo() {
+        assertEquals(CairoFontFamily, AppFonts.familyFor(SettingsStore.FONT_DM_SANS))
+        assertEquals(CairoFontFamily, AppFonts.familyFor(SettingsStore.FONT_INTER))
+        assertEquals(CairoFontFamily, AppFonts.familyFor(SettingsStore.FONT_FIGTREE))
+        assertEquals(CairoFontFamily, AppFonts.familyFor(SettingsStore.FONT_POPPINS))
     }
 
     @Test
@@ -27,7 +31,7 @@ class AppFontsTest {
     @Test
     fun optionsStartWithSystemAndAreDistinct() {
         assertEquals(SettingsStore.FONT_SYSTEM, AppFonts.options.first())
-        assertEquals(8, AppFonts.options.size)
+        assertEquals(4, AppFonts.options.size)
         assertEquals(AppFonts.options.size, AppFonts.options.toSet().size)
     }
 }

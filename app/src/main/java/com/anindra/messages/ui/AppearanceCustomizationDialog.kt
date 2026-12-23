@@ -640,50 +640,19 @@ fun AppearanceCustomizationDialog(
                             SectionLabel(stringResource(R.string.appearance_app_icon_title))
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 AppIconStyle.entries.forEach { style ->
-                                    val selected = iconStyle == style
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .clickable {
-                                                iconStyle = style
-                                                settings.appIconStyle = style
-                                                AppIconManager.apply(context, style)
-                                            }
-                                            .padding(6.dp)
-                                            .testTag("appearance_icon_${style.key}")
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(iconPreviewContainer(style))
-                                                .border(
-                                                    width = if (selected) 2.5.dp else 1.dp,
-                                                    color = if (selected) cs.primary else cs.outlineVariant,
-                                                    shape = RoundedCornerShape(14.dp)
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (selected) {
-                                                Icon(
-                                                    Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    tint = iconPreviewInk(style),
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                            }
+                                    AppIconTile(
+                                        style = style,
+                                        selected = iconStyle == style,
+                                        testTag = "appearance_icon_${style.key}",
+                                        onClick = {
+                                            iconStyle = style
+                                            settings.appIconStyle = style
+                                            AppIconManager.apply(context, style)
                                         }
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            text = appIconLabel(style),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (selected) cs.primary else cs.onSurfaceVariant
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -905,30 +874,6 @@ private fun badgeStyleLabel(style: UnreadBadgeStyle): String = when (style) {
     UnreadBadgeStyle.CIRCLE -> stringResource(R.string.appearance_badge_circle)
     UnreadBadgeStyle.DOT -> stringResource(R.string.appearance_badge_dot)
     UnreadBadgeStyle.OUTLINED -> stringResource(R.string.appearance_badge_outlined)
-}
-
-@Composable
-private fun appIconLabel(style: AppIconStyle): String = when (style) {
-    AppIconStyle.DEFAULT -> stringResource(R.string.appearance_icon_default)
-    AppIconStyle.AMOLED -> stringResource(R.string.appearance_icon_amoled)
-    AppIconStyle.PASTEL -> stringResource(R.string.appearance_icon_pastel)
-    AppIconStyle.MONO -> stringResource(R.string.appearance_icon_mono)
-}
-
-@Composable
-private fun iconPreviewContainer(style: AppIconStyle) = when (style) {
-    AppIconStyle.DEFAULT -> MaterialTheme.colorScheme.primary
-    AppIconStyle.AMOLED -> MaterialTheme.colorScheme.scrim
-    AppIconStyle.PASTEL -> MaterialTheme.colorScheme.primaryContainer
-    AppIconStyle.MONO -> MaterialTheme.colorScheme.surfaceContainerHighest
-}
-
-@Composable
-private fun iconPreviewInk(style: AppIconStyle) = when (style) {
-    AppIconStyle.DEFAULT -> MaterialTheme.colorScheme.onPrimary
-    AppIconStyle.AMOLED -> MaterialTheme.colorScheme.primary
-    AppIconStyle.PASTEL -> MaterialTheme.colorScheme.onPrimaryContainer
-    AppIconStyle.MONO -> MaterialTheme.colorScheme.onSurface
 }
 
 @Composable

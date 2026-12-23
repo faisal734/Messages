@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">شروع استفاده</string>
     <string name="onboarding_skip">فعلاً رد کردن</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">براق</string>
+    <string name="appearance_icon_emerald">زمردی</string>
+    <string name="appearance_icon_violet">بنفش</string>
+    <string name="appearance_icon_coral">مرجانی</string>
+    <string name="appearance_icon_teal">فیروزه‌ای</string>
+    <string name="appearance_icon_gold">طلایی</string>
+    <string name="appearance_icon_crimson">زرشکی</string>
+    <string name="chat_style_tab_icon">آیکون برنامه</string>
+    <string name="chat_style_icon_subtitle">سبک آیکون برنامه را برای صفحه اصلی انتخاب کنید</string>
+    <string name="chat_style_text_color">رنگ متن پیام</string>
+    <string name="chat_style_bubble_border">کادر دور پیام</string>
+    <string name="chat_style_border_color">رنگ کادر</string>
+    <string name="chat_trash_confirm_title">انتقال پیام به زباله‌دان؟</string>
+    <string name="chat_trash_confirm_message">این پیام به زباله‌دان منتقل می‌شود و بعداً قابل بازیابی است.</string>
+    <string name="convo_trash_confirm_title">انتقال گفتگو به زباله‌دان؟</string>
+    <string name="convo_trash_confirm_message">این گفتگو به زباله‌دان منتقل می‌شود و بعداً قابل بازیابی است.</string>
 </resources>

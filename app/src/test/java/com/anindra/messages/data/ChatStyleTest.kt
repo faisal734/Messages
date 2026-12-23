@@ -92,4 +92,23 @@ class ChatStyleTest {
         val tail = BubbleShapeStyle.TAIL.corners(BubblePosition.SINGLE, isMe = true)
         assertTrue(tail.bottomEnd < tail.topStart)
     }
+
+    @Test
+    fun borderAndTextColorOverridesAffectIsDefaultAndResolvePresets() {
+        assertNull(ChatStyle.DEFAULT.borderArgb)
+        assertNull(ChatStyle.DEFAULT.textArgb)
+        assertFalse(ChatStyle.DEFAULT.borderEnabled)
+
+        val bordered = ChatStyle(borderEnabled = true)
+        assertFalse(bordered.isDefault)
+
+        val borderColored = ChatStyle(borderEnabled = true, borderKey = "gold")
+        assertNotNull(borderColored.borderArgb)
+        assertNull(ChatStylePalette.borderColor("nonexistent"))
+
+        val textColored = ChatStyle(textKey = "navy")
+        assertFalse(textColored.isDefault)
+        assertNotNull(textColored.textArgb)
+        assertNull(ChatStylePalette.textColor("nonexistent"))
+    }
 }

@@ -113,58 +113,66 @@ internal fun OnboardingSetupScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(top = 12.dp, bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Spacer(Modifier.height(20.dp))
-
-                // Hero app emblem
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = cs.primary,
-                    shadowElevation = 8.dp,
-                    tonalElevation = 6.dp,
-                    modifier = Modifier.size(76.dp)
+                // Compact horizontal hero header with developer attribution under app title
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Forum,
-                            contentDescription = stringResource(R.string.app_name),
-                            tint = cs.onPrimary,
-                            modifier = Modifier.size(38.dp)
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = cs.primary,
+                        shadowElevation = 4.dp,
+                        tonalElevation = 4.dp,
+                        modifier = Modifier.size(54.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Forum,
+                                contentDescription = stringResource(R.string.app_name),
+                                tint = cs.onPrimary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onboarding_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(R.string.developer_credit_faisal),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("developer_credit_pill")
                         )
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = stringResource(R.string.onboarding_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = cs.onBackground,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.onboarding_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = cs.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-
-                Spacer(Modifier.height(16.dp))
-
                 // Setup readiness progress bar
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = cs.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -173,7 +181,7 @@ internal fun OnboardingSetupScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.onboarding_progress_label),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = cs.onSurface
                             )
@@ -183,7 +191,7 @@ internal fun OnboardingSetupScreen(
                                     snapshot.completedCount,
                                     snapshot.totalCount
                                 ).inAppNumerals(),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = cs.primary
                             )
@@ -192,7 +200,7 @@ internal fun OnboardingSetupScreen(
                             progress = { animatedProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(5.dp)
                                 .clip(CircleShape),
                             color = cs.primary,
                             trackColor = cs.primaryContainer,
@@ -201,12 +209,12 @@ internal fun OnboardingSetupScreen(
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
-
-                // Setup cards
+                // Setup cards packed cleanly to fit on standard phones without scrolling
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SetupStepCard(
                         icon = Icons.Rounded.MarkChatRead,
@@ -245,13 +253,6 @@ internal fun OnboardingSetupScreen(
                         onAction = onRequestNotificationsPermission
                     )
                 }
-
-                Spacer(Modifier.height(18.dp))
-
-                // Developer attribution pill
-                DeveloperCreditPill()
-
-                Spacer(Modifier.height(16.dp))
             }
 
             // Bottom sticky actions
@@ -344,14 +345,14 @@ private fun SetupStepCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (granted) cs.primary else cs.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -359,12 +360,12 @@ private fun SetupStepCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (granted) cs.onPrimary else cs.onSecondaryContainer,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 Text(
                     text = title,
@@ -378,7 +379,7 @@ private fun SetupStepCard(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -48,10 +49,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.anindra.messages.R
 import com.anindra.messages.data.MessageSwipeAction
 import kotlinx.coroutines.launch
@@ -84,15 +88,18 @@ internal fun MessageSwipeAction.icon(): ImageVector = when (this) {
 }
 
 /**
- * Physical horizontal swipe wrapper for chat message bubbles.
+ * Horizontal swipe wrapper for chat message bubbles.
  *
- * Uses [absoluteOffset] intentionally so physical directions never mirror in RTL:
- * - Physical LEFT swipe (dragX < 0) runs [leftAction] (default: options tray).
- * - Physical RIGHT swipe (dragX > 0) runs [rightAction] (default: Reply).
+ * Uses [AbsoluteAlignment], [absolutePadding], and [absoluteOffset] together so
+ * the revealed action tray always matches the physical space freed behind the
+ * bubble in both LTR and RTL. The primary (menu) action always opens inward
+ * toward the center of the screen so sent and received bubbles never disappear
+ * off-screen when swiped.
  */
 @Composable
 internal fun SwipeableMessageItem(
     enabled: Boolean,
+    isMe: Boolean = false,
     canReply: Boolean,
     hasBody: Boolean = true,
     isRevealed: Boolean,
@@ -116,17 +123,23 @@ internal fun SwipeableMessageItem(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val cs = MaterialTheme.colorScheme
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val bubbleOnPhysicalLeft = (isMe == isRtl)
+
+    // In RTL: sent bubbles sit on the physical LEFT (swipe RIGHT inward to reveal tray on left),
+    // received bubbles sit on the physical RIGHT (swipe LEFT inward to reveal tray on right).
+    val swipeRightAction = if (bubbleOnPhysicalLeft) leftAction else rightAction
+    val swipeLeftAction = if (bubbleOnPhysicalLeft) rightAction else leftAction
 
     val effTrayCount = MessageSwipeAction.trayCount(showTrayNote, showTrayTrash, showTrayDeleteForever)
         .coerceAtLeast(1)
     val effectiveNote = showTrayNote || (!showTrayTrash && !showTrayDeleteForever)
     val revealWidthPx = with(density) { (effTrayCount * 50 + 14).dp.toPx() }
-    val thresholdPx = with(density) { 64.dp.toPx() }
-    val maxDirectPullPx = with(density) { 92.dp.toPx() }
+    val thresholdPx = with(density) { 56.dp.toPx() }
+    val maxDirectPullPx = with(density) { 64.dp.toPx() }
 
-    val allowLeft = enabled && leftAction.canRunOn(hasBody = hasBody, canReply = canReply)
-    val allowRight = enabled && rightAction.canRunOn(hasBody = hasBody, canReply = canReply)
+    val allowLeft = enabled && swipeLeftAction.canRunOn(hasBody = hasBody, canReply = canReply)
+    val allowRight = enabled && swipeRightAction.canRunOn(hasBody = hasBody, canReply = canReply)
 
     val offsetX = remember { Animatable(0f) }
     var hapticFired by remember { mutableStateOf(false) }
@@ -166,11 +179,11 @@ internal fun SwipeableMessageItem(
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        // Physical LEFT edge (revealed when swiping RIGHT)
-        if (rightProgress > 0.04f || (isRevealed && rightAction.isMenu && currentOffset > 0f)) {
-            if (rightAction.isMenu) {
+        // Physical LEFT edge (revealed when bubble is dragged RIGHT, offsetX > 0)
+        if (rightProgress > 0.04f || (isRevealed && swipeRightAction.isMenu && currentOffset > 0f)) {
+            val trayZ = if (isRevealed && swipeRightAction.isMenu && currentOffset > 0f) 2f else 0f
+            if (swipeRightAction.isMenu) {
                 MessageSwipeActionTray(
-                    alignment = Alignment.CenterStart,
                     alpha = if (isRevealed && currentOffset > 0f) 1f else rightProgress,
                     showNote = effectiveNote,
                     showTrash = showTrayTrash,
@@ -178,55 +191,68 @@ internal fun SwipeableMessageItem(
                     onNote = { closeAndRun(onAddNote) },
                     onTrash = { closeAndRun(onMoveToTrash) },
                     onDeleteForever = { closeAndRun(onDeleteForever) },
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp)
+                    modifier = Modifier
+                        .align(AbsoluteAlignment.CenterLeft)
+                        .absolutePadding(left = 6.dp)
+                        .zIndex(trayZ)
                 )
             } else {
                 DirectSwipeBadge(
-                    action = rightAction,
+                    action = swipeRightAction,
                     progress = rightProgress,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
+                    modifier = Modifier
+                        .align(AbsoluteAlignment.CenterLeft)
+                        .absolutePadding(left = 12.dp)
+                        .zIndex(0f)
                 )
             }
         }
 
-        // Physical RIGHT edge (revealed when swiping LEFT)
-        if (leftProgress > 0.04f || (isRevealed && leftAction.isMenu && currentOffset <= 0f)) {
-            if (leftAction.isMenu) {
+        // Physical RIGHT edge (revealed when bubble is dragged LEFT, offsetX < 0)
+        if (leftProgress > 0.04f || (isRevealed && swipeLeftAction.isMenu && currentOffset < 0f)) {
+            val trayZ = if (isRevealed && swipeLeftAction.isMenu && currentOffset < 0f) 2f else 0f
+            if (swipeLeftAction.isMenu) {
                 MessageSwipeActionTray(
-                    alignment = Alignment.CenterEnd,
-                    alpha = if (isRevealed && currentOffset <= 0f) 1f else leftProgress,
+                    alpha = if (isRevealed && currentOffset < 0f) 1f else leftProgress,
                     showNote = effectiveNote,
                     showTrash = showTrayTrash,
                     showDeleteForever = showTrayDeleteForever,
                     onNote = { closeAndRun(onAddNote) },
                     onTrash = { closeAndRun(onMoveToTrash) },
                     onDeleteForever = { closeAndRun(onDeleteForever) },
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
+                    modifier = Modifier
+                        .align(AbsoluteAlignment.CenterRight)
+                        .absolutePadding(right = 6.dp)
+                        .zIndex(trayZ)
                 )
             } else {
                 DirectSwipeBadge(
-                    action = leftAction,
+                    action = swipeLeftAction,
                     progress = leftProgress,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)
+                    modifier = Modifier
+                        .align(AbsoluteAlignment.CenterRight)
+                        .absolutePadding(right = 12.dp)
+                        .zIndex(0f)
                 )
             }
         }
 
-        // Foreground bubble shifted physically left/right regardless of RTL
+        // Foreground bubble shifted physically left/right matching the tray alignment above
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .zIndex(1f)
                 .absoluteOffset { IntOffset(offsetX.value.roundToInt(), 0) }
-                .pointerInput(allowLeft, allowRight, leftAction, rightAction, hapticsEnabled, revealWidthPx) {
+                .pointerInput(allowLeft, allowRight, swipeLeftAction, swipeRightAction, hapticsEnabled, revealWidthPx) {
                     if (!allowLeft && !allowRight) return@pointerInput
                     val minAllowed = when {
                         !allowLeft -> 0f
-                        leftAction.isMenu -> -revealWidthPx
+                        swipeLeftAction.isMenu -> -revealWidthPx
                         else -> -maxDirectPullPx
                     }
                     val maxAllowed = when {
                         !allowRight -> 0f
-                        rightAction.isMenu -> revealWidthPx
+                        swipeRightAction.isMenu -> revealWidthPx
                         else -> maxDirectPullPx
                     }
                     detectHorizontalDragGestures(
@@ -236,8 +262,8 @@ internal fun SwipeableMessageItem(
                         onDragCancel = {
                             scope.launch {
                                 val target = when {
-                                    allowLeft && leftAction.isMenu && offsetX.value <= -thresholdPx -> -revealWidthPx
-                                    allowRight && rightAction.isMenu && offsetX.value >= thresholdPx -> revealWidthPx
+                                    allowLeft && swipeLeftAction.isMenu && offsetX.value <= -thresholdPx -> -revealWidthPx
+                                    allowRight && swipeRightAction.isMenu && offsetX.value >= thresholdPx -> revealWidthPx
                                     else -> 0f
                                 }
                                 onRevealChange(target != 0f)
@@ -249,21 +275,21 @@ internal fun SwipeableMessageItem(
                             scope.launch {
                                 when {
                                     allowRight && current >= thresholdPx -> {
-                                        if (rightAction.isMenu) {
+                                        if (swipeRightAction.isMenu) {
                                             onRevealChange(true)
                                             offsetX.animateTo(revealWidthPx, spring(stiffness = Spring.StiffnessMediumLow))
                                         } else {
-                                            fireAction(rightAction)
+                                            fireAction(swipeRightAction)
                                             onRevealChange(false)
                                             offsetX.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
                                         }
                                     }
                                     allowLeft && current <= -thresholdPx -> {
-                                        if (leftAction.isMenu) {
+                                        if (swipeLeftAction.isMenu) {
                                             onRevealChange(true)
                                             offsetX.animateTo(-revealWidthPx, spring(stiffness = Spring.StiffnessMediumLow))
                                         } else {
-                                            fireAction(leftAction)
+                                            fireAction(swipeLeftAction)
                                             onRevealChange(false)
                                             offsetX.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
                                         }
@@ -335,7 +361,6 @@ private fun DirectSwipeBadge(
 
 @Composable
 private fun MessageSwipeActionTray(
-    alignment: Alignment,
     alpha: Float,
     showNote: Boolean,
     showTrash: Boolean,
@@ -442,6 +467,84 @@ internal fun PermanentDeleteMessageDialog(
                 modifier = Modifier.testTag("confirm_permanent_delete_message_button")
             ) {
                 Text(stringResource(R.string.chat_delete_forever_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
+}
+
+/** Confirmation dialog for moving a single message to Trash from swipe actions. */
+@Composable
+internal fun TrashMessageConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.Delete,
+                contentDescription = null,
+                tint = cs.error
+            )
+        },
+        title = {
+            DialogText(stringResource(R.string.chat_trash_confirm_title))
+        },
+        text = {
+            DialogText(stringResource(R.string.chat_trash_confirm_message))
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = cs.error),
+                modifier = Modifier.testTag("confirm_trash_message_button")
+            ) {
+                Text(stringResource(R.string.chat_swipe_trash))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
+}
+
+/** Confirmation dialog for moving a conversation to Trash from inbox swipe gestures. */
+@Composable
+internal fun TrashConversationConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.Delete,
+                contentDescription = null,
+                tint = cs.error
+            )
+        },
+        title = {
+            DialogText(stringResource(R.string.convo_trash_confirm_title))
+        },
+        text = {
+            DialogText(stringResource(R.string.convo_trash_confirm_message))
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = cs.error),
+                modifier = Modifier.testTag("confirm_trash_convo_button")
+            ) {
+                Text(stringResource(R.string.chat_swipe_trash))
             }
         },
         dismissButton = {

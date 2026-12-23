@@ -23,6 +23,9 @@ class AppearanceOptionsTest {
         WallpaperPattern.entries.forEach { assertEquals(it, WallpaperPattern.fromKey(it.key)) }
         assertEquals(WallpaperPattern.NONE, WallpaperPattern.fromKey("unknown"))
 
+        assertEquals(11, AppIconStyle.entries.size)
+        assertEquals(AppIconStyle.entries.size, AppIconStyle.entries.map { it.key }.toSet().size)
+        assertEquals(AppIconStyle.entries.size, AppIconStyle.entries.map { it.aliasClass }.toSet().size)
         AppIconStyle.entries.forEach { assertEquals(it, AppIconStyle.fromKey(it.key)) }
         assertEquals(AppIconStyle.DEFAULT, AppIconStyle.fromKey("unknown"))
     }

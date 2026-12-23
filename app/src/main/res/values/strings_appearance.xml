@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">Get started</string>
     <string name="onboarding_skip">Skip for now</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">Glossy</string>
+    <string name="appearance_icon_emerald">Emerald</string>
+    <string name="appearance_icon_violet">Violet</string>
+    <string name="appearance_icon_coral">Coral</string>
+    <string name="appearance_icon_teal">Teal</string>
+    <string name="appearance_icon_gold">Gold</string>
+    <string name="appearance_icon_crimson">Crimson</string>
+    <string name="chat_style_tab_icon">Logo icon</string>
+    <string name="chat_style_icon_subtitle">Choose an app icon style for your home screen</string>
+    <string name="chat_style_text_color">Message text color</string>
+    <string name="chat_style_bubble_border">Frame around message</string>
+    <string name="chat_style_border_color">Frame color</string>
+    <string name="chat_trash_confirm_title">Move message to Trash?</string>
+    <string name="chat_trash_confirm_message">This message will be moved to Trash and can be restored later.</string>
+    <string name="convo_trash_confirm_title">Move conversation to Trash?</string>
+    <string name="convo_trash_confirm_message">This conversation will be moved to Trash and can be restored later.</string>
 </resources>

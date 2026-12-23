@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">开始使用</string>
     <string name="onboarding_skip">暂不设置</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">光泽</string>
+    <string name="appearance_icon_emerald">祖母绿</string>
+    <string name="appearance_icon_violet">紫罗兰</string>
+    <string name="appearance_icon_coral">珊瑚</string>
+    <string name="appearance_icon_teal">青色</string>
+    <string name="appearance_icon_gold">黑金</string>
+    <string name="appearance_icon_crimson">绯红</string>
+    <string name="chat_style_tab_icon">应用图标</string>
+    <string name="chat_style_icon_subtitle">为主屏幕选择应用图标样式</string>
+    <string name="chat_style_text_color">消息文字颜色</string>
+    <string name="chat_style_bubble_border">消息边框</string>
+    <string name="chat_style_border_color">边框颜色</string>
+    <string name="chat_trash_confirm_title">移至回收站？</string>
+    <string name="chat_trash_confirm_message">此消息将移至回收站，您稍后可以恢复。</string>
+    <string name="convo_trash_confirm_title">将对话移至回收站？</string>
+    <string name="convo_trash_confirm_message">此对话将移至回收站，您稍后可以恢复。</string>
 </resources>

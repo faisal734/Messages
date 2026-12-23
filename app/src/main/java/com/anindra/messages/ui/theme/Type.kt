@@ -47,26 +47,19 @@ val TajawalFontFamily: FontFamily = FontFamily(
 )
 
 object AppFonts {
-    /** Selectable fonts, in picker order (default first). */
+    /** Selectable fonts, in picker order (default system first, Arabic fonts next). */
     val options: List<String> = listOf(
         SettingsStore.FONT_SYSTEM,
-        SettingsStore.FONT_DM_SANS,
-        SettingsStore.FONT_INTER,
-        SettingsStore.FONT_FIGTREE,
-        SettingsStore.FONT_POPPINS,
         SettingsStore.FONT_CAIRO,
         SettingsStore.FONT_IBM_PLEX_ARABIC,
         SettingsStore.FONT_TAJAWAL
     )
 
     fun familyFor(key: String): FontFamily = when (key) {
-        SettingsStore.FONT_DM_SANS -> DmSansFontFamily
-        SettingsStore.FONT_INTER -> InterFontFamily
-        SettingsStore.FONT_FIGTREE -> FigtreeFontFamily
-        SettingsStore.FONT_POPPINS -> PoppinsFontFamily
         SettingsStore.FONT_CAIRO -> CairoFontFamily
         SettingsStore.FONT_IBM_PLEX_ARABIC -> IbmPlexArabicFontFamily
         SettingsStore.FONT_TAJAWAL -> TajawalFontFamily
+        in SettingsStore.REMOVED_ENGLISH_FONTS -> CairoFontFamily
         else -> FontFamily.Default
     }
 }

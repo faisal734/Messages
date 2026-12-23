@@ -88,16 +88,20 @@ class FreshInstallDefaultsTest {
     fun everyFontFamilyIsStillOfferedInSettings() {
         listOf(
             SettingsStore.FONT_SYSTEM,
-            SettingsStore.FONT_DM_SANS,
-            SettingsStore.FONT_INTER,
-            SettingsStore.FONT_FIGTREE,
-            SettingsStore.FONT_POPPINS,
             SettingsStore.FONT_CAIRO,
             SettingsStore.FONT_IBM_PLEX_ARABIC,
             SettingsStore.FONT_TAJAWAL
         ).forEach { key ->
-            assertTrue("font option '$key' must stay selectable", key.isNotEmpty())
+            assertTrue("font option '$key' must stay selectable", AppFonts.options.contains(key))
         }
-        assertEquals(8, AppFonts.options.size)
+        assertEquals(4, AppFonts.options.size)
+    }
+
+    @Test
+    fun theDefaultThemeIsLight() {
+        assertTrue(
+            "default themeMode must be THEME_LIGHT",
+            store.contains("prefs.getString(KEY_THEME, THEME_LIGHT) ?: THEME_LIGHT")
+        )
     }
 }

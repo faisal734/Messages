@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">はじめる</string>
     <string name="onboarding_skip">今はスキップ</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">光沢</string>
+    <string name="appearance_icon_emerald">エメラルド</string>
+    <string name="appearance_icon_violet">バイオレット</string>
+    <string name="appearance_icon_coral">コーラル</string>
+    <string name="appearance_icon_teal">ティール</string>
+    <string name="appearance_icon_gold">ゴールド</string>
+    <string name="appearance_icon_crimson">クリムゾン</string>
+    <string name="chat_style_tab_icon">アイコン</string>
+    <string name="chat_style_icon_subtitle">ホーム画面のアプリアイコンを選択</string>
+    <string name="chat_style_text_color">メッセージ文字色</string>
+    <string name="chat_style_bubble_border">メッセージの枠線</string>
+    <string name="chat_style_border_color">枠線の色</string>
+    <string name="chat_trash_confirm_title">ゴミ箱に移動しますか？</string>
+    <string name="chat_trash_confirm_message">このメッセージはゴミ箱に移動され、後で復元できます。</string>
+    <string name="convo_trash_confirm_title">会話をゴミ箱に移動しますか？</string>
+    <string name="convo_trash_confirm_message">この会話はゴミ箱に移動され、後で復元できます。</string>
 </resources>

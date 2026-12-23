@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">शुरू करें</string>
     <string name="onboarding_skip">अभी छोड़ें</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">ग्लॉसी</string>
+    <string name="appearance_icon_emerald">पन्ना</string>
+    <string name="appearance_icon_violet">बैंगनी</string>
+    <string name="appearance_icon_coral">कोरल</string>
+    <string name="appearance_icon_teal">टील</string>
+    <string name="appearance_icon_gold">सुनहरा</string>
+    <string name="appearance_icon_crimson">क्रिमसन</string>
+    <string name="chat_style_tab_icon">ऐप आइकन</string>
+    <string name="chat_style_icon_subtitle">अपनी होम स्क्रीन के लिए ऐप आइकन चुनें</string>
+    <string name="chat_style_text_color">संदेश टेक्स्ट का रंग</string>
+    <string name="chat_style_bubble_border">संदेश के चारों ओर फ़्रेम</string>
+    <string name="chat_style_border_color">फ़्रेम का रंग</string>
+    <string name="chat_trash_confirm_title">संदेश ट्रैश में भेजें?</string>
+    <string name="chat_trash_confirm_message">यह संदेश ट्रैश में चला जाएगा और बाद में वापस लाया जा सकेगा।</string>
+    <string name="convo_trash_confirm_title">बातचीत ट्रैश में भेजें?</string>
+    <string name="convo_trash_confirm_message">यह बातचीत ट्रैश में चली जाएगी और बाद में वापस लाई जा सकेगी।</string>
 </resources>

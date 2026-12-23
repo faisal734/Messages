@@ -23,11 +23,16 @@ private fun ChatStyleDialogPreview() {
                 outgoingKey = "teal",
                 incomingKey = "cool_blue",
                 accentKey = "teal",
-                shape = BubbleShapeStyle.SOFT
+                shape = BubbleShapeStyle.SOFT,
+                borderEnabled = true,
+                borderKey = "gold",
+                textKey = "navy"
             ),
             onApply = {},
             onReset = {},
-            onDismiss = {}
+            onDismiss = {},
+            initialIconStyle = com.anindra.messages.data.AppIconStyle.EMERALD,
+            onApplyIcon = {}
         )
     }
 }
@@ -66,6 +71,20 @@ private fun ChatStyleSwatchPreview() {
 }
 
 @PreviewLightDark
+@Preview(name = "App icon tile", showBackground = true)
+@Composable
+private fun AppIconTilePreview() {
+    MessagesTheme {
+        com.anindra.messages.ui.AppIconTile(
+            style = com.anindra.messages.data.AppIconStyle.GOLD,
+            selected = true,
+            testTag = "icon_preview",
+            onClick = {}
+        )
+    }
+}
+
+@PreviewLightDark
 @Preview(name = "Message note editor", showBackground = true, widthDp = 360)
 @Composable
 private fun MessageNoteEditorDialogPreview() {
@@ -85,7 +104,7 @@ private fun MessageNoteEditorDialogPreview() {
 private fun BubbleShapeLabelPreview() {
     MessagesTheme {
         androidx.compose.material3.Text(
-            text = com.anindra.messages.ui.bubbleShapeLabel(BubbleShapeStyle.OUTLINE)
+            text = "${com.anindra.messages.ui.bubbleShapeLabel(BubbleShapeStyle.OUTLINE)} · ${com.anindra.messages.ui.appIconLabel(com.anindra.messages.data.AppIconStyle.GOLD)}"
         )
     }
 }

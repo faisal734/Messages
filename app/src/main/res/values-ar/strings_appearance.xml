@@ -139,4 +139,20 @@
     <string name="onboarding_cta_start">ابدأ الاستخدام</string>
     <string name="onboarding_skip">تخطي حالياً</string>
     <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
+    <string name="appearance_icon_glossy">لامعة</string>
+    <string name="appearance_icon_emerald">زمردية</string>
+    <string name="appearance_icon_violet">بنفسجية</string>
+    <string name="appearance_icon_coral">مرجانية</string>
+    <string name="appearance_icon_teal">تركواز</string>
+    <string name="appearance_icon_gold">ذهبية داكنة</string>
+    <string name="appearance_icon_crimson">قرمزية</string>
+    <string name="chat_style_tab_icon">أيقونة الشعار</string>
+    <string name="chat_style_icon_subtitle">اختر شكل أيقونة شعار التطبيق على الشاشة الرئيسية</string>
+    <string name="chat_style_text_color">لون خط الرسالة</string>
+    <string name="chat_style_bubble_border">إطار حول الرسالة</string>
+    <string name="chat_style_border_color">لون الإطار</string>
+    <string name="chat_trash_confirm_title">نقل الرسالة إلى سلة المحذوفات؟</string>
+    <string name="chat_trash_confirm_message">سيتم نقل هذه الرسالة إلى سلة المحذوفات ويمكنك استرجاعها لاحقاً.</string>
+    <string name="convo_trash_confirm_title">نقل المحادثة إلى سلة المحذوفات؟</string>
+    <string name="convo_trash_confirm_message">سيتم نقل هذه المحادثة إلى سلة المحذوفات ويمكنك استرجاعها لاحقاً.</string>
 </resources>

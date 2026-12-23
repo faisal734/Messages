@@ -66,6 +66,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -129,6 +131,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.StickyNote2
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -439,8 +442,10 @@ internal fun ChatBubble(
         msg.isMe && !isSelected && !isOutlinedBubble
     val gradientPartnerColor = baseFill.gradientPartner()
     val bubbleFill = if (isOutlinedBubble) baseFill.copy(alpha = if (msg.isMe) 0.2f else 0.14f) else baseFill
+    val customTextColor = chatStyle.textArgb?.let { Color(it) }
     val bubbleInk = when {
         isSelected -> cs.onSelectedBubble
+        customTextColor != null -> customTextColor
         isOutlinedBubble -> cs.onSurface
         useGradientBubble -> contrastInkForColors(baseFill, gradientPartnerColor)
         msg.isMe -> outgoingInk
@@ -448,6 +453,7 @@ internal fun ChatBubble(
     }
     val bubbleMetaInk = if (isSelected) cs.onSelectedBubble.copy(alpha = 0.8f) else bubbleInk.copy(alpha = 0.68f)
     val bubbleAccent = chatStyle.accentArgb?.let { Color(it) } ?: cs.primary
+    val customBorderColor = chatStyle.borderArgb?.let { Color(it) } ?: bubbleAccent
     val context = LocalContext.current
     var pendingUrl by remember { mutableStateOf<String?>(null) }
     val isLockedAndHidden = msg.locked && !isUnlocked
@@ -597,7 +603,14 @@ internal fun ChatBubble(
                             Surface(
                                 color = bubbleFill,
                                 shape = chatStyle.shape.corners(BubblePosition.SINGLE, msg.isMe).toShape(),
-                                border = if (isSearchFocus) BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha)) else null,
+                                border = when {
+                                    isSearchFocus -> BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha))
+                                    (chatStyle.borderEnabled || isOutlinedBubble) && !isSelected -> BorderStroke(
+                                        1.75.dp,
+                                        if (chatStyle.borderArgb != null || msg.isMe) customBorderColor else customBorderColor.copy(alpha = 0.7f)
+                                    )
+                                    else -> null
+                                },
                                 tonalElevation = 0.5.dp,
                                 shadowElevation = 0.5.dp,
                                 modifier = Modifier.widthIn(max = 260.dp).padding(top = 2.dp)
@@ -678,7 +691,14 @@ internal fun ChatBubble(
                     val gradientMid = androidx.compose.ui.graphics.lerp(baseFill, gradientPartner, 0.48f)
                     val bubbleBorder = when {
                         isSearchFocus -> BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha))
-                        isOutlinedBubble -> BorderStroke(1.5.dp, if (msg.isMe) bubbleAccent else bubbleAccent.copy(alpha = 0.55f))
+                        chatStyle.borderEnabled && !isSelected -> BorderStroke(
+                            1.75.dp,
+                            if (chatStyle.borderArgb != null || msg.isMe) customBorderColor else customBorderColor.copy(alpha = 0.7f)
+                        )
+                        isOutlinedBubble -> BorderStroke(
+                            1.5.dp,
+                            if (chatStyle.borderArgb != null || msg.isMe) customBorderColor else customBorderColor.copy(alpha = 0.55f)
+                        )
                         isLight && !isSelected && !msg.isMe -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.48f))
                         isLight && !isSelected && msg.isMe -> BorderStroke(0.75.dp, bubbleAccent.copy(alpha = 0.16f))
                         else -> null
@@ -851,34 +871,67 @@ internal fun ChatBubble(
             }
 
             if (!isLockedAndHidden && note.isNotBlank()) {
+                val noteShape = if (msg.isMe) {
+                    RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomStart = 14.dp, bottomEnd = 14.dp)
+                } else {
+                    RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomStart = 14.dp, bottomEnd = 14.dp)
+                }
+                val noteAccent = cs.tertiary
                 Surface(
                     onClick = onEditNote,
-                    shape = RoundedCornerShape(12.dp),
-                    color = cs.tertiaryContainer.copy(alpha = 0.72f),
-                    border = BorderStroke(0.5.dp, cs.tertiary.copy(alpha = 0.35f)),
+                    shape = noteShape,
+                    color = cs.surfaceContainerHigh,
+                    tonalElevation = 1.dp,
+                    border = BorderStroke(0.75.dp, noteAccent.copy(alpha = 0.38f)),
                     modifier = Modifier
-                        .padding(top = 3.dp)
-                        .widthIn(max = 260.dp)
+                        .padding(top = 2.dp)
+                        .widthIn(min = 96.dp, max = 272.dp)
                         .testTag("message_note_pill")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        modifier = Modifier
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.StickyNote2,
-                            contentDescription = null,
-                            tint = cs.onTertiaryContainer,
-                            modifier = Modifier.size(13.dp)
+                        Box(
+                            modifier = Modifier
+                                .width(3.5.dp)
+                                .fillMaxHeight()
+                                .background(noteAccent)
                         )
-                        Text(
-                            text = note,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cs.onTertiaryContainer,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 9.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.StickyNote2,
+                                contentDescription = stringResource(R.string.chat_note_action),
+                                tint = noteAccent,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(14.dp)
+                            )
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = cs.onSurface,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = cs.onSurfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(12.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1410,6 +1463,7 @@ fun ChatScreen(
 
     var detailsMessage by remember { mutableStateOf<Message?>(null) }
     var noteTargetMessage by remember { mutableStateOf<Message?>(null) }
+    var trashMessageTarget by remember { mutableStateOf<Message?>(null) }
     var permanentDeleteMessageTarget by remember { mutableStateOf<Message?>(null) }
     var swipedMessageId by remember { mutableStateOf<Long?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
@@ -2236,8 +2290,8 @@ fun ChatScreen(
                 Modifier.background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            barCs.chatBar.copy(alpha = 0.84f),
-                            barCs.chatBar.copy(alpha = 0.96f)
+                            barCs.chatBar.copy(alpha = 0.96f),
+                            barCs.chatBar
                         )
                     )
                 )
@@ -2612,9 +2666,19 @@ fun ChatScreen(
         val globalWallpaper = LocalWallpaperConfig.current
         val effectiveWallpaper = if (chatStyle.wallpaper.hasVisual) chatStyle.wallpaper else globalWallpaper
         val floatingDateEnabled = LocalFloatingDatePill.current
-        LaunchedEffect(selectionActive, listState.isScrollInProgress) {
-            if (selectionActive || listState.isScrollInProgress) {
-                swipedMessageId = null
+        LaunchedEffect(selectionActive) {
+            if (selectionActive) swipedMessageId = null
+        }
+        LaunchedEffect(listState, swipedMessageId) {
+            if (swipedMessageId == null) return@LaunchedEffect
+            val startIndex = listState.firstVisibleItemIndex
+            val startOffset = listState.firstVisibleItemScrollOffset
+            snapshotFlow {
+                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            }.collect { (idx, off) ->
+                if (idx != startIndex || kotlin.math.abs(off - startOffset) > 16) {
+                    swipedMessageId = null
+                }
             }
         }
         val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -2738,6 +2802,7 @@ fun ChatScreen(
                         val msgTrayNote = remember(settingsRevision) { vm.settings.messageSwipeTrayNote }
                         SwipeableMessageItem(
                             enabled = msgSwipeEnabled && !selectionActive && !msg.locked,
+                            isMe = msg.isMe,
                             canReply = msg.body.isNotBlank() && !msg.locked && SavedMessages.canCompose(convo?.address ?: ""),
                             hasBody = msg.body.isNotBlank(),
                             isRevealed = swipedMessageId == msg.id,
@@ -2762,19 +2827,7 @@ fun ChatScreen(
                                 }
                             },
                             onAddNote = { noteTargetMessage = msg },
-                            onMoveToTrash = {
-                                vm.deleteMessage(msg.id)
-                                scope.launch {
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = context.getString(R.string.chat_message_deleted),
-                                        actionLabel = context.getString(R.string.action_undo),
-                                        duration = SnackbarDuration.Long
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        vm.restoreMessage(msg.id)
-                                    }
-                                }
-                            },
+                            onMoveToTrash = { trashMessageTarget = msg },
                             onDeleteForever = { permanentDeleteMessageTarget = msg },
                             onToggleStar = {
                                 val next = !msg.starred
@@ -3111,6 +3164,26 @@ fun ChatScreen(
         )
     }
 
+    trashMessageTarget?.let { target ->
+        TrashMessageConfirmDialog(
+            onConfirm = {
+                trashMessageTarget = null
+                vm.deleteMessage(target.id)
+                scope.launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.chat_message_deleted),
+                        actionLabel = context.getString(R.string.action_undo),
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        vm.restoreMessage(target.id)
+                    }
+                }
+            },
+            onDismiss = { trashMessageTarget = null }
+        )
+    }
+
     permanentDeleteMessageTarget?.let { target ->
         PermanentDeleteMessageDialog(
             onConfirm = {
@@ -3394,7 +3467,12 @@ fun ChatScreen(
                 showChatStyleDialog = false
             },
             onDismiss = { showChatStyleDialog = false },
-            wallpaperScopeKey = "chat_$conversationId"
+            wallpaperScopeKey = "chat_$conversationId",
+            initialIconStyle = vm.settings.appIconStyle,
+            onApplyIcon = { style ->
+                vm.settings.appIconStyle = style
+                com.anindra.messages.AppIconManager.apply(context, style)
+            }
         )
     }
     if (showAssignCategoryDialog) {
@@ -3771,8 +3849,9 @@ internal fun ChatTopBar(
     Column {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = if (frostedTop) topCs.chatBar.copy(alpha = 0.86f)
-            else topCs.chatBar
+            containerColor = if (frostedTop) topCs.chatBar.copy(alpha = 0.97f)
+            else topCs.chatBar,
+            scrolledContainerColor = topCs.chatBar
         ),
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -4615,28 +4694,45 @@ internal fun MessageDetailsDialog(
             }
 
             if (note.isNotBlank()) {
+                val noteAccent = cs.tertiary
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = cs.tertiaryContainer.copy(alpha = 0.7f),
+                    color = cs.surfaceContainerHigh,
+                    border = BorderStroke(0.75.dp, noteAccent.copy(alpha = 0.38f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.StickyNote2,
-                            contentDescription = null,
-                            tint = cs.onTertiaryContainer,
-                            modifier = Modifier.size(18.dp)
+                        Box(
+                            modifier = Modifier
+                                .width(4.dp)
+                                .fillMaxHeight()
+                                .background(noteAccent)
                         )
-                        Text(
-                            text = note,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onTertiaryContainer,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.StickyNote2,
+                                contentDescription = stringResource(R.string.chat_note_action),
+                                tint = noteAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = cs.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
@@ -4673,56 +4769,74 @@ internal fun MessageDetailsDialog(
                 }
             }
 
-            // Expand toggle + actions row
-            Row(
+            // Two-row actions layout prevents cramped vertical button wrapping in RTL/long locales
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TextButton(
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.heightIn(min = 48.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        stringResource(
-                            if (expanded) R.string.message_detail_less else R.string.message_detail_more
-                        )
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                if (onEditNote != null && !message.locked) {
-                    OutlinedButton(
-                        onClick = onEditNote,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("message_details_note_button")
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.StickyNote2,
+                            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = null,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(Modifier.width(5.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text(
-                            stringResource(
-                                if (note.isBlank()) R.string.chat_note_add else R.string.chat_note_edit
-                            )
+                            text = stringResource(
+                                if (expanded) R.string.message_detail_less else R.string.message_detail_more
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (onEditNote != null && !message.locked) {
+                        OutlinedButton(
+                            onClick = onEditNote,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("message_details_note_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.StickyNote2,
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(
+                                    if (note.isBlank()) R.string.chat_note_add else R.string.chat_note_edit
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
                 Button(
                     onClick = onDismiss,
                     shape = CircleShape,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("message_details_close_button")
                 ) {
-                    Text(stringResource(R.string.chat_close))
+                    Text(
+                        text = stringResource(R.string.chat_close),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
