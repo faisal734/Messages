@@ -1345,18 +1345,16 @@ fun ConversationsScreen(
         val targetId = lockNotifDialogTargetId
         NotificationDisplayModeDialog(
             title = stringResource(R.string.notif_display_mode_dialog_chat_title),
-            selected = vm.settings.notificationDisplayModeFor(targetId),
-            allowDefaultOption = true,
+            selected = null,
+            allowDefaultOption = false,
+            mandatory = true,
             appDefaultMode = vm.settings.notificationDisplayMode,
             onSelect = { mode ->
                 vm.settings.setNotificationDisplayModeFor(targetId, mode)
                 lockNotifDialogTargetId = -1L
                 showNotice(context.getString(R.string.chat_locked_access_hint))
             },
-            onDismiss = {
-                lockNotifDialogTargetId = -1L
-                showNotice(context.getString(R.string.chat_locked_access_hint))
-            }
+            onDismiss = {}
         )
     }
 }
@@ -1911,7 +1909,43 @@ internal fun ConversationRow(
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
-                if (convo.unreadCount > 0) UnreadBadge(convo.unreadCount) else Spacer(Modifier.height(20.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (convo.messageCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.testTag("conversation_message_count")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.Chat,
+                                    contentDescription = stringResource(R.string.chat_message_count, convo.messageCount),
+                                    modifier = Modifier.size(11.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = convo.messageCount.toString().inAppNumerals(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                    if (convo.unreadCount > 0) {
+                        UnreadBadge(convo.unreadCount)
+                    } else if (convo.messageCount == 0) {
+                        Spacer(Modifier.height(20.dp))
+                    }
+                }
             }
             if (selectionMode) {
                 Spacer(Modifier.width(12.dp))

@@ -75,4 +75,21 @@ class ChatStyleTest {
         assertEquals(mine.topEnd, theirs.topStart)
         assertTrue(mine.topEnd < mine.topStart)
     }
+
+    @Test
+    fun allEightBubbleShapesRoundTripAndExposeGeometryFlags() {
+        assertEquals(8, BubbleShapeStyle.entries.size)
+        for (shape in BubbleShapeStyle.entries) {
+            assertEquals(shape, BubbleShapeStyle.fromKey(shape.key))
+        }
+        assertTrue(BubbleShapeStyle.OUTLINE.isOutlined)
+        assertFalse(BubbleShapeStyle.ROUNDED.isOutlined)
+        assertTrue(BubbleShapeStyle.CUT.isCutCorner)
+        assertFalse(BubbleShapeStyle.PILL.isCutCorner)
+        val pill = BubbleShapeStyle.PILL.corners(BubblePosition.SINGLE, isMe = true)
+        assertEquals(pill.topStart, pill.bottomEnd)
+        assertTrue(pill.topStart >= 24f)
+        val tail = BubbleShapeStyle.TAIL.corners(BubblePosition.SINGLE, isMe = true)
+        assertTrue(tail.bottomEnd < tail.topStart)
+    }
 }

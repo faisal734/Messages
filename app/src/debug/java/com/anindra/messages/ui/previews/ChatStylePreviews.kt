@@ -64,3 +64,28 @@ private fun ChatStyleSwatchPreview() {
         )
     }
 }
+
+@PreviewLightDark
+@Preview(name = "Message note editor", showBackground = true, widthDp = 360)
+@Composable
+private fun MessageNoteEditorDialogPreview() {
+    MessagesTheme {
+        com.anindra.messages.ui.MessageNoteEditorDialog(
+            initialNote = "Call back tomorrow at 10 AM",
+            onSave = {},
+            onDelete = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Bubble shape label", showBackground = true)
+@Composable
+private fun BubbleShapeLabelPreview() {
+    MessagesTheme {
+        androidx.compose.material3.Text(
+            text = com.anindra.messages.ui.bubbleShapeLabel(BubbleShapeStyle.OUTLINE)
+        )
+    }
+}

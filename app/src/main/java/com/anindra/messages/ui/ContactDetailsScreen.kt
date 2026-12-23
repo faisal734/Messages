@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -210,11 +211,14 @@ onBack: () -> Unit,
     var showNotifStyleDialog by remember { mutableStateOf(false) }
     var showAutoDeleteDialog by remember { mutableStateOf(false) }
     var showAssignCategoryDialog by remember { mutableStateOf(false) }
+    var showChatStyleDialog by remember { mutableStateOf(false) }
     var lockingPromptActive by remember { mutableStateOf(false) }
     val customCategories = remember(bubbleRevision) { vm.settings.customCategories }
     val appNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayMode }
     val convoNotifMode = remember(bubbleRevision) { vm.settings.notificationDisplayModeFor(conversationId) }
     val autoDeleteConfig = remember(bubbleRevision, conversationId) { vm.settings.chatAutoDeleteFor(conversationId) }
+    val hasCustomStyle = remember(bubbleRevision, conversationId) { vm.settings.hasCustomChatStyle(conversationId) }
+    val effectiveChatStyle = remember(bubbleRevision, conversationId) { vm.settings.effectiveChatStyleFor(conversationId) }
     val currentConvo = convo!!
     val isChatMuted = remember(currentConvo.mutedUntil) { MuteDuration.isMuted(currentConvo.mutedUntil) }
     val isChatLocked = currentConvo.isLocked
@@ -567,6 +571,17 @@ onBack: () -> Unit,
                     )
                 }
                 DetailCardRow(
+                    icon = Icons.Rounded.Palette,
+                    iconColor = if (hasCustomStyle) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    title = stringResource(R.string.contact_chat_style_title),
+                    subtitle = stringResource(
+                        if (hasCustomStyle) R.string.contact_chat_style_custom else R.string.contact_chat_style_default
+                    ),
+                    drillIn = true,
+                    onClick = { showChatStyleDialog = true }
+                )
+                DetailCardRow(
                     icon = Icons.Rounded.Lock,
                     title = stringResource(R.string.chat_lock_title),
                     subtitle = stringResource(
@@ -828,8 +843,9 @@ onBack: () -> Unit,
     if (showNotifStyleDialog) {
         NotificationDisplayModeDialog(
             title = stringResource(R.string.notif_display_mode_dialog_chat_title),
-            selected = convoNotifMode,
+            selected = if (lockingPromptActive) null else convoNotifMode,
             allowDefaultOption = !lockingPromptActive,
+            mandatory = lockingPromptActive,
             appDefaultMode = appNotifMode,
             onSelect = { picked ->
                 vm.settings.setNotificationDisplayModeFor(conversationId, picked)
@@ -844,16 +860,27 @@ onBack: () -> Unit,
                 }
             },
             onDismiss = {
-                showNotifStyleDialog = false
-                if (lockingPromptActive) {
-                    lockingPromptActive = false
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.chat_locked_access_hint),
-                        Toast.LENGTH_LONG
-                    ).show()
+                if (!lockingPromptActive) {
+                    showNotifStyleDialog = false
                 }
             }
+        )
+    }
+
+    if (showChatStyleDialog) {
+        ChatStyleDialog(
+            initialStyle = effectiveChatStyle,
+            onApply = {
+                vm.settings.setChatStyle(conversationId, it)
+                showChatStyleDialog = false
+            },
+            onReset = {
+                vm.settings.clearChatStyle(conversationId)
+                showChatStyleDialog = false
+            },
+            onDismiss = { showChatStyleDialog = false },
+            wallpaperScopeKey = "chat_$conversationId",
+            isPerChat = true
         )
     }
 

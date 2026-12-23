@@ -47,15 +47,15 @@ class SettingsSearchNewUiTest {
     }
 
     @Test
-    fun aRepeatedLabelIsKeptSeparatePerScreen() {
-        val copies = SettingsSearch.NEW_OPTIONS.filter {
+    fun scheduledListAndToggleHaveDistinctLabelsPerScreen() {
+        val listRows = SettingsSearch.NEW_OPTIONS.filter {
             it.rowRes == com.anindra.messages.R.string.settings_scheduled_title
         }
-        assertEquals(2, copies.size)
-        assertEquals(
-            setOf(SettingsSearch.Route.SETTINGS, SettingsSearch.Route.ADVANCED),
-            copies.map { it.route }.toSet()
-        )
+        val toggleRows = SettingsSearch.NEW_OPTIONS.filter {
+            it.rowRes == com.anindra.messages.R.string.settings_scheduled_enable_title
+        }
+        assertEquals(listOf(SettingsSearch.Route.SETTINGS), listRows.map { it.route })
+        assertEquals(listOf(SettingsSearch.Route.ADVANCED), toggleRows.map { it.route })
     }
 
     @Test

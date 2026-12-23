@@ -12,14 +12,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Reply
@@ -27,16 +34,18 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,10 +55,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,9 +80,11 @@ data class PendingReply(
 internal fun ReplyPreviewBar(
     reply: PendingReply,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    accentColorOverride: Color? = null
 ) {
     val cs = MaterialTheme.colorScheme
+    val accent = accentColorOverride ?: cs.primary
     val overhead = MessageReplyCodec.quoteOverheadChars(reply.snippet)
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -91,7 +104,7 @@ internal fun ReplyPreviewBar(
                     .width(3.dp)
                     .height(34.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(cs.primary)
+                    .background(accent)
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -102,7 +115,7 @@ internal fun ReplyPreviewBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Reply,
                         contentDescription = null,
-                        tint = cs.primary,
+                        tint = accent,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
@@ -110,7 +123,7 @@ internal fun ReplyPreviewBar(
                             if (reply.isExcerpt) R.string.reply_excerpt_label else R.string.reply_label
                         ),
                         style = MaterialTheme.typography.labelMedium,
-                        color = cs.primary,
+                        color = accent,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
@@ -177,21 +190,32 @@ internal fun InlineQuotedMessage(
                 style = MaterialTheme.typography.bodySmall,
                 color = textColor.copy(alpha = 0.82f),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }
 }
 
-/** Dialog letting the user drag-select an exact part of a message to reply with a minimal quote. */
+/** Bottom sheet letting the user pick a quick sentence/line or drag-select an exact part of a message to reply with a minimal quote. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SelectExcerptReplyDialog(
     messageBody: String,
     onConfirmExcerpt: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val cleanBody = remember(messageBody) {
         MessageReplyCodec.parse(messageBody)?.replyBody ?: messageBody
+    }
+    val quickParts = remember(cleanBody) {
+        cleanBody
+            .split(Regex("[\\r\\n]+|(?<=[.!؟!?؛;])\\s+"))
+            .map { it.trim() }
+            .filter { it.length >= 2 }
+            .distinct()
+            .take(8)
     }
     var fieldValue by remember(cleanBody) { mutableStateOf(TextFieldValue(cleanBody)) }
     val selectedText = remember(fieldValue) {
@@ -202,54 +226,192 @@ internal fun SelectExcerptReplyDialog(
             ""
         }
     }
-    AlertDialog(
+    val previewSnippet = remember(selectedText) {
+        if (selectedText.isNotEmpty()) MessageReplyCodec.makeSnippet(selectedText, isExcerpt = true)
+        else ""
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reply_excerpt_dialog_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.reply_excerpt_dialog_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = fieldValue,
-                    onValueChange = { updated ->
-                        // Keep text immutable while allowing free selection handle movement.
-                        fieldValue = TextFieldValue(text = cleanBody, selection = updated.selection)
-                    },
-                    readOnly = true,
-                    maxLines = 8,
-                    modifier = Modifier.fillMaxWidth().testTag("excerpt_selector_field")
-                )
-                if (selectedText.isNotEmpty()) {
-                    val preview = MessageReplyCodec.makeSnippet(selectedText, isExcerpt = true)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = cs.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(cs.primaryContainer)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Reply,
+                        contentDescription = null,
+                        tint = cs.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.reply_excerpt_preview, preview),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        text = stringResource(R.string.reply_excerpt_dialog_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = cs.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.reply_excerpt_dialog_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = selectedText.isNotEmpty(),
-                onClick = {
-                    val snippet = MessageReplyCodec.makeSnippet(selectedText, isExcerpt = true)
-                    if (snippet.isNotEmpty()) onConfirmExcerpt(snippet)
-                },
-                modifier = Modifier.testTag("excerpt_reply_confirm")
-            ) {
-                Text(stringResource(R.string.reply_excerpt_action))
+
+            if (quickParts.size > 1) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.reply_excerpt_quick_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = cs.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        quickParts.forEach { part ->
+                            val isSelected = selectedText == part
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    val idx = cleanBody.indexOf(part)
+                                    if (idx >= 0) {
+                                        fieldValue = TextFieldValue(
+                                            text = cleanBody,
+                                            selection = TextRange(idx, idx + part.length)
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = part,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = cs.primaryContainer,
+                                    selectedLabelColor = cs.onPrimaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_cancel))
+
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = cs.surface,
+                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                BasicTextField(
+                    value = fieldValue,
+                    onValueChange = { updated ->
+                        fieldValue = TextFieldValue(text = cleanBody, selection = updated.selection)
+                    },
+                    readOnly = true,
+                    textStyle = directionalStyle(
+                        MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface),
+                        cleanBody
+                    ),
+                    cursorBrush = SolidColor(cs.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 84.dp, max = 200.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp)
+                        .testTag("excerpt_selector_field")
+                )
+            }
+
+            if (previewSnippet.isNotEmpty()) {
+                val overhead = MessageReplyCodec.quoteOverheadChars(previewSnippet)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = cs.primaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height(30.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(cs.primary)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = previewSnippet,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = cs.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(R.string.reply_cost_chars, overhead).inAppNumerals(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = cs.primary
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+                Button(
+                    enabled = previewSnippet.isNotEmpty(),
+                    onClick = {
+                        if (previewSnippet.isNotEmpty()) onConfirmExcerpt(previewSnippet)
+                    },
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .heightIn(min = 48.dp)
+                        .testTag("excerpt_reply_confirm")
+                ) {
+                    Text(stringResource(R.string.reply_excerpt_action))
+                }
             }
         }
-    )
+    }
 }
 
 /** Bottom sheet shown when tapping a phone number inside an SMS bubble. */

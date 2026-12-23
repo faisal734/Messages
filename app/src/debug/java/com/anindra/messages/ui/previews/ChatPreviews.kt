@@ -70,6 +70,7 @@ private fun ChatTopBarPreview() {
             numberIsBlocked = false,
             blockingEnabled = true,
             sendCountdown = 0,
+            messageCount = 42,
             onBack = {}, onOpenDetails = {}, onMenuToggle = {}, onMenuDismiss = {},
             onSimSelect = { _, _ -> }, onArchive = {}, onDelete = {}, onBlock = {},
             onUnblock = {}, onAddPeople = {}, onSearch = {}
@@ -83,6 +84,7 @@ private fun ChatTopBarPreview() {
             numberIsBlocked = true,
             blockingEnabled = true,
             sendCountdown = 12,
+            messageCount = 128,
             onBack = {}, onOpenDetails = {}, onMenuToggle = {}, onMenuDismiss = {},
             onSimSelect = { _, _ -> }, onArchive = {}, onDelete = {}, onBlock = {},
             onUnblock = {}, onAddPeople = {}, onSearch = {}
@@ -126,7 +128,10 @@ private fun MessageSelectionToolbarPreview() {
             count = 3,
             allLocked = false,
             allStarred = false,
+            totalSelectableCount = 12,
+            allSelected = false,
             onSelectAll = {},
+            onDeselectAll = {},
             onSelectText = {},
             saveTarget = MmsSupport.SaveTarget.AUDIO,
             onSaveMedia = {},
@@ -139,13 +144,15 @@ private fun MessageSelectionToolbarPreview() {
             onDelete = {},
             onLockUnlock = {}
         )
-        // Locked selection: the lock action becomes unlock, and the
-        // per-message actions that need a single message are dropped.
+        // All selectable messages selected: toggle shows Deselect all.
         MessageSelectionToolbar(
             count = 2,
             allLocked = true,
             allStarred = true,
+            totalSelectableCount = 2,
+            allSelected = true,
             onSelectAll = {},
+            onDeselectAll = {},
             onSelectText = null,
             saveTarget = null,
             onSaveMedia = {},

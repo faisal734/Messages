@@ -67,7 +67,25 @@ object ReactionFallback {
         return s.removePrefix("\"").removeSuffix("\"").trim()
     }
 
-    /** An emoji is non-ASCII; keeps plain sentences from matching. */
-    private fun looksLikeEmoji(token: String): Boolean =
-        token.length <= 16 && token.any { it.code > 0x7F }
+    /** True only for real emoji/symbol tokens; rejects letters (including Arabic/non-ASCII words) so ordinary messages are never misclassified as reactions. */
+    internal fun looksLikeEmoji(token: String): Boolean {
+        if (token.isEmpty() || token.length > 16) return false
+        var hasEmoji = false
+        var i = 0
+        while (i < token.length) {
+            val cp = token.codePointAt(i)
+            i += Character.charCount(cp)
+            if (Character.isLetter(cp)) return false
+            if (isEmojiCodePoint(cp)) hasEmoji = true
+        }
+        return hasEmoji
+    }
+
+    private fun isEmojiCodePoint(cp: Int): Boolean =
+        Character.getType(cp) == Character.OTHER_SYMBOL.toInt() ||
+            cp in 0x1F000..0x1FAFF ||
+            cp in 0x2600..0x27BF ||
+            cp in 0x2300..0x23FF ||
+            cp in 0x2B00..0x2BFF ||
+            cp == 0x20E3
 }

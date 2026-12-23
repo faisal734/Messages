@@ -45,7 +45,13 @@ enum class WallpaperPattern(val key: String) {
     DOTS("dots"),
     GRID("grid"),
     DIAGONAL("diagonal"),
-    DIAMONDS("diamonds");
+    DIAMONDS("diamonds"),
+    AURORA("aurora"),
+    WAVES("waves"),
+    SPARKLES("sparkles"),
+    BLOBS("blobs"),
+    GEOMETRIC("geometric"),
+    GRAIN("grain");
 
     companion object {
         fun fromKey(key: String?): WallpaperPattern =
@@ -69,7 +75,8 @@ data class WallpaperConfig(
     val imagePath: String = "",
     val pattern: WallpaperPattern = WallpaperPattern.NONE,
     val dimPercent: Int = 30,
-    val blurDp: Int = 0
+    val blurDp: Int = 0,
+    val patternOpacityPercent: Int = 100
 ) {
     val hasVisual: Boolean
         get() = imagePath.isNotBlank() || pattern != WallpaperPattern.NONE

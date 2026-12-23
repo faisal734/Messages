@@ -98,3 +98,27 @@ private fun FailedMessageRowPreview() {
         )
     }
 }
+
+@PreviewLightDark
+@Preview(name = "Wallpaper pattern preview card", showBackground = true)
+@Composable
+private fun WallpaperPatternPreviewCardPreview() {
+    MessagesTheme {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(12.dp)) {
+            com.anindra.messages.ui.WallpaperPatternPreviewCard(
+                pattern = WallpaperPattern.AURORA,
+                label = "Aurora",
+                selected = true,
+                testTag = "preview_aurora",
+                onClick = {}
+            )
+            com.anindra.messages.ui.WallpaperPatternPreviewCard(
+                pattern = WallpaperPattern.WAVES,
+                label = "Waves",
+                selected = false,
+                testTag = "preview_waves",
+                onClick = {}
+            )
+        }
+    }
+}

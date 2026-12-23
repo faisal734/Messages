@@ -1752,8 +1752,11 @@ internal fun bubbleBackHandled(bubbleMode: Boolean, backClosesBubble: Boolean, s
 
 open class MainActivity : FragmentActivity() {
 
+    private var permissionRefreshTick by androidx.compose.runtime.mutableIntStateOf(0)
+
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            permissionRefreshTick++
             if (grants[Manifest.permission.READ_SMS] == true) {
                 val repo = (application as MessagesApplication).repository
                 if (repo.needsInitialImport) {
@@ -1789,6 +1792,7 @@ open class MainActivity : FragmentActivity() {
 
     private val defaultSmsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            permissionRefreshTick++
             // If the role granted READ_SMS, start the initial import immediately.
             if (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
                 val repo = (application as MessagesApplication).repository
@@ -1798,9 +1802,12 @@ open class MainActivity : FragmentActivity() {
                 }
                 repo.observeProviderChanges()
             }
-            // The role dialog has just resolved, either way: whatever it did
-            // not hand over silently is asked for now, and only that.
-            requestMissingSmsPermissions()
+            // During first-launch onboarding, the user controls each step cleanly;
+            // outside onboarding keep the existing automatic follow-up prompt.
+            val onboardingDone = (application as MessagesApplication).repository.settings.onboardingCompleted
+            if (onboardingDone) {
+                requestMissingSmsPermissions()
+            }
         }
 
     private var navRoute by androidx.compose.runtime.mutableStateOf("list")
@@ -2098,6 +2105,55 @@ open class MainActivity : FragmentActivity() {
                     LocalWallpaperConfig provides globalWallpaper,
                     LocalNumeralStyle provides numeralStyle
                 ) {
+                val onboardingDone = remember(appSettingsRev) { vm.settings.onboardingCompleted }
+                val hasDirectTarget = pendingOpenAddress != null ||
+                    pendingOpenConversationId != null ||
+                    pendingShareBody.isNotEmpty() ||
+                    pendingShareMedia.isNotEmpty()
+                if (com.anindra.messages.data.OnboardingState.shouldShow(
+                        completed = onboardingDone,
+                        isBubbleLaunch = isBubbleLaunch(intent),
+                        hasDirectTarget = hasDirectTarget
+                    )
+                ) {
+                    val snapshot = remember(permissionRefreshTick) {
+                        currentOnboardingSnapshot()
+                    }
+                    com.anindra.messages.ui.OnboardingSetupScreen(
+                        snapshot = snapshot,
+                        onRequestDefaultSms = { launchDefaultSmsRole() },
+                        onRequestSmsPermissions = {
+                            val missing = com.anindra.messages.data.LaunchPermissions.SMS_SET.filter {
+                                checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+                            }
+                            if (missing.isNotEmpty()) {
+                                permissionLauncher.launch(missing.toTypedArray())
+                            } else {
+                                permissionRefreshTick++
+                            }
+                        },
+                        onRequestContactsPermission = {
+                            if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                                permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+                            } else {
+                                permissionRefreshTick++
+                            }
+                        },
+                        onRequestNotificationsPermission = {
+                            if (Build.VERSION.SDK_INT >= 33 &&
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                            } else {
+                                permissionRefreshTick++
+                            }
+                        },
+                        onFinish = {
+                            vm.settings.onboardingCompleted = true
+                        }
+                    )
+                    return@CompositionLocalProvider
+                }
                 // The home-list query that opened the chat, so the chat can
                 // highlight and scroll to the matching message. Null for every
                 // other way into a chat (new, scheduled, spam, intent).
@@ -2155,7 +2211,7 @@ open class MainActivity : FragmentActivity() {
                 }
 
                 androidx.compose.runtime.LaunchedEffect(Unit) {
-                    if (navRoute != "settings") {
+                    if (vm.settings.onboardingCompleted && navRoute != "settings") {
                         kotlinx.coroutines.delay(1500)
                         val roleManager = getSystemService(RoleManager::class.java)
                         val isDefaultSms = roleManager.isRoleHeld(RoleManager.ROLE_SMS) ||
@@ -2250,22 +2306,7 @@ open class MainActivity : FragmentActivity() {
                         confirmButton = {
                             androidx.compose.material3.TextButton(onClick = {
                                 showDefaultSmsDialog = false
-                                val roleManager = getSystemService(RoleManager::class.java)
-                                if (roleManager.isRoleAvailable(RoleManager.ROLE_SMS)) {
-                                    defaultSmsLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_SMS))
-                                } else {
-                                    // Roles are absent on some OEM builds. The legacy
-                                    // picker still works there; without this the
-                                    // button did nothing at all.
-                                    defaultSmsLauncher.launch(
-                                        android.content.Intent(
-                                            android.provider.Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT
-                                        ).putExtra(
-                                            android.provider.Telephony.Sms.Intents.EXTRA_PACKAGE_NAME,
-                                            packageName
-                                        )
-                                    )
-                                }
+                                launchDefaultSmsRole()
                             }) { androidx.compose.material3.Text(stringResource(R.string.default_sms_set)) }
                         },
                         dismissButton = {
@@ -2576,6 +2617,7 @@ open class MainActivity : FragmentActivity() {
                                             navRoute = "starred"
                                         },
                                         onOpenAbout = { navRoute = "about" },
+                                        onOpenNotifications = { navRoute = "notif-settings" },
                                         onSearchNavigate = { route, row ->
                                             settingsJumpTarget = row
                                             navRoute = route
@@ -2843,8 +2885,38 @@ open class MainActivity : FragmentActivity() {
         if (needed.isNotEmpty()) permissionLauncher.launch(needed.toTypedArray())
     }
 
+    private fun launchDefaultSmsRole() {
+        val roleManager = getSystemService(RoleManager::class.java)
+        if (roleManager.isRoleAvailable(RoleManager.ROLE_SMS)) {
+            defaultSmsLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_SMS))
+        } else {
+            defaultSmsLauncher.launch(
+                Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+                    .putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, packageName)
+            )
+        }
+    }
+
+    private fun currentOnboardingSnapshot(): com.anindra.messages.data.OnboardingState.SetupSnapshot {
+        val defaultSms = smsRoleHeld()
+        val smsGranted = defaultSms || com.anindra.messages.data.LaunchPermissions.SMS_SET.all {
+            checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+        }
+        val contactsGranted =
+            checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        return com.anindra.messages.data.OnboardingState.SetupSnapshot(
+            isDefaultSms = defaultSms,
+            hasSmsPermissions = smsGranted,
+            hasContactsPermission = contactsGranted,
+            hasNotificationsPermission = notificationsGranted
+        )
+    }
+
     override fun onResume() {
         super.onResume()
+        permissionRefreshTick++
         com.anindra.messages.sms.ForegroundTracker.setAppForeground(true)
         val repo = (application as MessagesApplication).repository
         CoroutineScope(Dispatchers.IO).launch {

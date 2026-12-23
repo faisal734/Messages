@@ -2,11 +2,13 @@ package com.anindra.messages.ui.previews
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import com.anindra.messages.ui.SwipeConversationItem
 import com.anindra.messages.ui.SwipeableConversationItem
 
@@ -66,6 +68,61 @@ private fun SwipeRowPreview() {
             onToggleRead = {},
             onTogglePin = {},
             onBlock = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Swipeable message item", showBackground = true, widthDp = 380)
+@Composable
+private fun SwipeableMessageItemPreview() {
+    Stage {
+        com.anindra.messages.ui.SwipeableMessageItem(
+            enabled = true,
+            canReply = true,
+            isRevealed = true,
+            onRevealChange = {},
+            onReply = {},
+            onAddNote = {},
+            onMoveToTrash = {},
+            onDeleteForever = {}
+        ) {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+            ) {
+                androidx.compose.material3.Text(
+                    text = "Swipe left for actions, right to reply",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Permanent delete message dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun PermanentDeleteMessageDialogPreview() {
+    Stage {
+        com.anindra.messages.ui.PermanentDeleteMessageDialog(
+            onConfirm = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Preview(name = "Message swipe action dialog", showBackground = true, widthDp = 380)
+@Composable
+private fun MessageSwipeActionDialogPreview() {
+    Stage {
+        com.anindra.messages.ui.MessageSwipeActionDialog(
+            current = com.anindra.messages.data.MessageSwipeAction.ACTIONS_MENU,
+            direction = com.anindra.messages.ui.SwipeDirection.LEFT,
+            onPick = {},
+            onDismiss = {}
         )
     }
 }

@@ -154,6 +154,13 @@ fun InboxSettingsScreen(
     val blockedNumbers by vm.blockedNumbers().collectAsState(initial = emptyList())
 
     if (showSwipeActions) {
+        val msgSwipeEnabled = remember(revision) { vm.settings.messageSwipeEnabled }
+        val msgLeftAction = remember(revision) { vm.settings.messageSwipeLeftAction }
+        val msgRightAction = remember(revision) { vm.settings.messageSwipeRightAction }
+        val msgHaptics = remember(revision) { vm.settings.messageSwipeHapticsEnabled }
+        val msgTrayTrash = remember(revision) { vm.settings.messageSwipeTrayTrash }
+        val msgTrayForever = remember(revision) { vm.settings.messageSwipeTrayDeleteForever }
+        val msgTrayNote = remember(revision) { vm.settings.messageSwipeTrayNote }
         SwipeActionsScreen(
             leftAction = leftAction,
             rightAction = rightAction,
@@ -165,7 +172,22 @@ fun InboxSettingsScreen(
                 rightAction = picked
                 vm.settings.swipeRightAction = picked
             },
-            onBack = { showSwipeActions = false }
+            onBack = { showSwipeActions = false },
+            messageSwipeEnabled = msgSwipeEnabled,
+            messageLeftAction = msgLeftAction,
+            messageRightAction = msgRightAction,
+            messageHapticsEnabled = msgHaptics,
+            showTrayTrash = msgTrayTrash,
+            showTrayDeleteForever = msgTrayForever,
+            showTrayNote = msgTrayNote,
+            onMessageSwipeEnabledChange = { vm.settings.messageSwipeEnabled = it },
+            onMessageLeftChange = { vm.settings.messageSwipeLeftAction = it },
+            onMessageRightChange = { vm.settings.messageSwipeRightAction = it },
+            onMessageHapticsChange = { vm.settings.messageSwipeHapticsEnabled = it },
+            onTrayTrashChange = { vm.settings.messageSwipeTrayTrash = it },
+            onTrayDeleteForeverChange = { vm.settings.messageSwipeTrayDeleteForever = it },
+            onTrayNoteChange = { vm.settings.messageSwipeTrayNote = it },
+            onResetMessageDefaults = { vm.settings.resetMessageSwipeDefaults() }
         )
         return
     }

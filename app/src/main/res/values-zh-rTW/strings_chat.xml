@@ -251,4 +251,5 @@
     <string name="custom_cat_comma_hint">多個項目請以逗號分隔</string>
     <string name="custom_cat_manual_only">手動指定</string>
     <string name="custom_cat_assign_title">新增至分類</string>
+    <string name="message_status_unknown">狀態未知</string>
 </resources>

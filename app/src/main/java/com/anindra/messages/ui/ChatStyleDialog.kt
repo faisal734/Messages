@@ -1,5 +1,6 @@
 package com.anindra.messages.ui
 
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,10 +12,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,60 +29,88 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.R
 import com.anindra.messages.data.BubbleShapeStyle
 import com.anindra.messages.data.ChatColorPreset
 import com.anindra.messages.data.ChatStyle
 import com.anindra.messages.data.ChatStylePalette
+import com.anindra.messages.data.WallpaperPattern
+import com.anindra.messages.data.WallpaperStore
 import com.anindra.messages.ui.theme.incomingBubble
 import com.anindra.messages.ui.theme.outgoingBubble
 
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalContext
-import com.anindra.messages.data.WallpaperConfig
-import com.anindra.messages.data.WallpaperPattern
-import com.anindra.messages.data.WallpaperStore
+private data class ChatStyleCombo(
+    val key: String,
+    val outgoingKey: String,
+    val incomingKey: String,
+    val accentKey: String
+)
 
+private val HARMONIOUS_COMBOS = listOf(
+    ChatStyleCombo("default", ChatStyle.DEFAULT_KEY, ChatStyle.DEFAULT_KEY, ChatStyle.DEFAULT_KEY),
+    ChatStyleCombo("ocean", "ocean", "cool_blue", "blue"),
+    ChatStyleCombo("emerald", "emerald", "sage", "emerald"),
+    ChatStyleCombo("teal", "teal", "soft_mint", "teal"),
+    ChatStyleCombo("violet", "purple", "lilac", "purple"),
+    ChatStyleCombo("berry", "berry", "blush", "berry"),
+    ChatStyleCombo("sunset", "coral", "sand", "coral"),
+    ChatStyleCombo("midnight", "slate", "charcoal", "indigo")
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatStyleDialog(
     initialStyle: ChatStyle,
     onApply: (ChatStyle) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
-    wallpaperScopeKey: String = "chat_default"
+    wallpaperScopeKey: String = "chat_default",
+    isPerChat: Boolean = true
 ) {
     var draft by remember(initialStyle) { mutableStateOf(initialStyle) }
+    var activeTab by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val wpPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -90,32 +122,97 @@ internal fun ChatStyleDialog(
         }
     }
 
-    val previewIncomingBg = draft.incomingArgb?.let { Color(it) } ?: cs.incomingBubble
-    val previewIncomingInk = draft.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onSurface
-    val previewOutgoingBg = draft.outgoingArgb?.let { Color(it) } ?: cs.outgoingBubble
-    val previewOutgoingInk = draft.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onPrimaryContainer
+    val previewIncomingBase = draft.incomingArgb?.let { Color(it) } ?: cs.incomingBubble
+    val previewOutgoingBase = draft.outgoingArgb?.let { Color(it) } ?: cs.outgoingBubble
     val previewAccent = draft.accentArgb?.let { Color(it) } ?: cs.primary
     val previewOnAccent = draft.accentArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onPrimary
 
-    AlertDialog(
+    val isOutlined = draft.shape.isOutlined
+    val previewIncomingBg = if (isOutlined) previewIncomingBase.copy(alpha = 0.16f) else previewIncomingBase
+    val previewIncomingInk = if (isOutlined) cs.onSurface else {
+        draft.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onSurface
+    }
+    val previewIncomingBorder = if (isOutlined) BorderStroke(1.5.dp, previewAccent.copy(alpha = 0.65f)) else null
+
+    val outgoingPartner = previewOutgoingBase.gradientPartner()
+    val useOutGradient = draft.gradientBubbles && !isOutlined
+    val previewOutgoingBg = if (isOutlined) previewOutgoingBase.copy(alpha = 0.2f) else previewOutgoingBase
+    val previewOutgoingInk = when {
+        isOutlined -> cs.onSurface
+        useOutGradient -> contrastInkForColors(previewOutgoingBase, outgoingPartner)
+        else -> draft.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.onPrimaryContainer
+    }
+    val previewOutgoingBorder = if (isOutlined) BorderStroke(1.5.dp, previewAccent) else null
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_style_title)) },
-        text = {
-            Column(
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = cs.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp)
+        ) {
+            // Header
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = cs.surfaceContainerLow,
-                    border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    text = stringResource(R.string.chat_style_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = cs.onSurface
+                )
+                TextButton(
+                    onClick = {
+                        WallpaperStore.clearImage(context, wallpaperScopeKey)
+                        draft = ChatStyle.DEFAULT
+                        onReset()
+                    },
+                    modifier = Modifier.testTag("chat_style_reset_button")
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(
+                            if (isPerChat) R.string.chat_style_use_default else R.string.chat_style_reset
+                        )
+                    )
+                }
+            }
+
+            // Sticky live preview strip
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = cs.surfaceContainerLowest,
+                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (draft.wallpaper.hasVisual) {
+                        WallpaperLayer(
+                            config = draft.wallpaper,
+                            modifier = Modifier.matchParentSize()
+                        )
+                    }
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -123,13 +220,14 @@ internal fun ChatStyleDialog(
                         ) {
                             Surface(
                                 color = previewIncomingBg,
-                                shape = draft.shape.corners(BubblePosition.SINGLE, isMe = false).toShape()
+                                border = previewIncomingBorder,
+                                shape = draft.shape.composeShape(BubblePosition.SINGLE, isMe = false)
                             ) {
                                 Text(
                                     text = stringResource(R.string.chat_style_preview_incoming),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = previewIncomingInk,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
                                 )
                             }
                         }
@@ -138,15 +236,14 @@ internal fun ChatStyleDialog(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            val outShape = draft.shape.corners(BubblePosition.SINGLE, isMe = true).toShape()
+                            val outShape = draft.shape.composeShape(BubblePosition.SINGLE, isMe = true)
                             Surface(
-                                color = if (draft.gradientBubbles) Color.Transparent else previewOutgoingBg,
+                                color = if (useOutGradient) Color.Transparent else previewOutgoingBg,
+                                border = previewOutgoingBorder,
                                 shape = outShape,
-                                modifier = if (draft.gradientBubbles) {
+                                modifier = if (useOutGradient) {
                                     Modifier.background(
-                                        Brush.linearGradient(
-                                            listOf(previewOutgoingBg, previewOutgoingBg.gradientPartner())
-                                        ),
+                                        Brush.linearGradient(listOf(previewOutgoingBase, outgoingPartner)),
                                         shape = outShape
                                     )
                                 } else {
@@ -157,13 +254,13 @@ internal fun ChatStyleDialog(
                                     text = stringResource(R.string.chat_style_preview_outgoing),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = previewOutgoingInk,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(34.dp)
                                     .clip(CircleShape)
                                     .background(previewAccent),
                                 contentAlignment = Alignment.Center
@@ -178,171 +275,413 @@ internal fun ChatStyleDialog(
                         }
                     }
                 }
+            }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.chat_style_shape),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = cs.onSurfaceVariant
-                    )
-                    Row(
+            Spacer(Modifier.height(12.dp))
+
+            // 3-tab selector pill bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(CircleShape)
+                    .background(cs.surfaceContainerHighest)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                val tabs = listOf(
+                    Triple(0, Icons.Rounded.Palette, R.string.chat_style_tab_colors),
+                    Triple(1, Icons.Rounded.Style, R.string.chat_style_tab_bubbles),
+                    Triple(2, Icons.Rounded.Wallpaper, R.string.chat_style_tab_wallpaper)
+                )
+                tabs.forEach { (idx, icon, labelRes) ->
+                    val isSel = activeTab == idx
+                    Surface(
+                        onClick = { activeTab = idx },
+                        shape = CircleShape,
+                        color = if (isSel) cs.surface else Color.Transparent,
+                        tonalElevation = if (isSel) 2.dp else 0.dp,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("chat_style_tab_$idx")
                     ) {
-                        BubbleShapeStyle.entries.forEach { shape ->
-                            val label = stringResource(
-                                when (shape) {
-                                    BubbleShapeStyle.ROUNDED -> R.string.chat_style_shape_rounded
-                                    BubbleShapeStyle.SOFT -> R.string.chat_style_shape_soft
-                                    BubbleShapeStyle.SHARP -> R.string.chat_style_shape_sharp
-                                    BubbleShapeStyle.LEAF -> R.string.chat_style_shape_leaf
-                                }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (isSel) cs.primary else cs.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
                             )
-                            val isSelected = draft.shape == shape
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { draft = draft.copy(shape = shape) },
-                                label = { Text(label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = previewAccent.copy(alpha = 0.18f),
-                                    selectedLabelColor = cs.onSurface
-                                ),
-                                modifier = Modifier.testTag("chat_style_shape_${shape.key}")
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSel) cs.primary else cs.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
+            }
 
-                ChatStyleColorRow(
-                    title = stringResource(R.string.chat_style_outgoing_color),
-                    presets = ChatStylePalette.outgoingPresets,
-                    selectedKey = draft.outgoingKey,
-                    defaultPreviewColor = cs.outgoingBubble,
-                    accentRingColor = previewAccent,
-                    tagPrefix = "outgoing",
-                    onSelect = { draft = draft.copy(outgoingKey = it) }
-                )
+            Spacer(Modifier.height(10.dp))
 
-                ChatStyleColorRow(
-                    title = stringResource(R.string.chat_style_incoming_color),
-                    presets = ChatStylePalette.incomingPresets,
-                    selectedKey = draft.incomingKey,
-                    defaultPreviewColor = cs.incomingBubble,
-                    accentRingColor = previewAccent,
-                    tagPrefix = "incoming",
-                    onSelect = { draft = draft.copy(incomingKey = it) }
-                )
-
-                ChatStyleColorRow(
-                    title = stringResource(R.string.chat_style_accent_color),
-                    presets = ChatStylePalette.accentPresets,
-                    selectedKey = draft.accentKey,
-                    defaultPreviewColor = cs.primary,
-                    accentRingColor = previewAccent,
-                    tagPrefix = "accent",
-                    onSelect = { draft = draft.copy(accentKey = it) }
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { draft = draft.copy(gradientBubbles = !draft.gradientBubbles) }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.appearance_gradient_bubbles),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Switch(
-                        checked = draft.gradientBubbles,
-                        onCheckedChange = { draft = draft.copy(gradientBubbles = it) }
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.appearance_wallpaper_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = cs.onSurfaceVariant
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            wpPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }) {
-                            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.appearance_wallpaper_pick))
+            // Scrollable tab content
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 210.dp, max = 330.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                when (activeTab) {
+                    0 -> {
+                        // One-tap harmonious presets
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionLabel(stringResource(R.string.chat_style_presets))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                HARMONIOUS_COMBOS.forEach { combo ->
+                                    val isMatch = draft.outgoingKey == combo.outgoingKey &&
+                                        draft.incomingKey == combo.incomingKey &&
+                                        draft.accentKey == combo.accentKey
+                                    val outColor = ChatStylePalette.outgoingColor(combo.outgoingKey)?.let { Color(it) } ?: cs.outgoingBubble
+                                    val inColor = ChatStylePalette.incomingColor(combo.incomingKey)?.let { Color(it) } ?: cs.incomingBubble
+                                    val accColor = ChatStylePalette.accentColor(combo.accentKey)?.let { Color(it) } ?: cs.primary
+                                    Surface(
+                                        onClick = {
+                                            draft = draft.copy(
+                                                outgoingKey = combo.outgoingKey,
+                                                incomingKey = combo.incomingKey,
+                                                accentKey = combo.accentKey
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = if (isMatch) cs.primaryContainer.copy(alpha = 0.55f) else cs.surface,
+                                        border = BorderStroke(
+                                            width = if (isMatch) 2.dp else 1.dp,
+                                            color = if (isMatch) cs.primary else cs.outlineVariant.copy(alpha = 0.45f)
+                                        ),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("chat_style_preset_${combo.key}")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy((-6).dp)
+                                        ) {
+                                            Box(
+                                                Modifier
+                                                    .size(22.dp)
+                                                    .clip(CircleShape)
+                                                    .background(inColor)
+                                                    .border(1.dp, cs.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                                            )
+                                            Box(
+                                                Modifier
+                                                    .size(22.dp)
+                                                    .clip(CircleShape)
+                                                    .background(outColor)
+                                                    .border(1.dp, cs.surface, CircleShape)
+                                            )
+                                            Box(
+                                                Modifier
+                                                    .size(16.dp)
+                                                    .clip(CircleShape)
+                                                    .background(accColor)
+                                                    .border(1.dp, cs.surface, CircleShape)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        if (draft.wallpaper.imagePath.isNotBlank()) {
-                            OutlinedButton(onClick = {
-                                WallpaperStore.clearImage(context, wallpaperScopeKey)
-                                draft = draft.copy(wallpaper = draft.wallpaper.copy(imagePath = ""))
-                            }) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.appearance_wallpaper_clear))
+
+                        ChatStyleColorRow(
+                            title = stringResource(R.string.chat_style_outgoing_color),
+                            presets = ChatStylePalette.outgoingPresets,
+                            selectedKey = draft.outgoingKey,
+                            defaultPreviewColor = cs.outgoingBubble,
+                            accentRingColor = previewAccent,
+                            tagPrefix = "outgoing",
+                            onSelect = { draft = draft.copy(outgoingKey = it) }
+                        )
+
+                        ChatStyleColorRow(
+                            title = stringResource(R.string.chat_style_incoming_color),
+                            presets = ChatStylePalette.incomingPresets,
+                            selectedKey = draft.incomingKey,
+                            defaultPreviewColor = cs.incomingBubble,
+                            accentRingColor = previewAccent,
+                            tagPrefix = "incoming",
+                            onSelect = { draft = draft.copy(incomingKey = it) }
+                        )
+
+                        ChatStyleColorRow(
+                            title = stringResource(R.string.chat_style_accent_color),
+                            presets = ChatStylePalette.accentPresets,
+                            selectedKey = draft.accentKey,
+                            defaultPreviewColor = cs.primary,
+                            accentRingColor = previewAccent,
+                            tagPrefix = "accent",
+                            onSelect = { draft = draft.copy(accentKey = it) }
+                        )
+                    }
+
+                    1 -> {
+                        SectionLabel(stringResource(R.string.chat_style_shape))
+                        val shapePairs = remember { BubbleShapeStyle.entries.chunked(2) }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shapePairs.forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    pair.forEach { shape ->
+                                        val isSelected = draft.shape == shape
+                                        val label = bubbleShapeLabel(shape)
+                                        val miniShape = shape.composeShape(BubblePosition.SINGLE, isMe = true)
+                                        Surface(
+                                            onClick = { draft = draft.copy(shape = shape) },
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = if (isSelected) cs.primaryContainer.copy(alpha = 0.5f) else cs.surface,
+                                            border = BorderStroke(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) previewAccent else cs.outlineVariant.copy(alpha = 0.4f)
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 56.dp)
+                                                .testTag("chat_style_shape_${shape.key}")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSelected) cs.onSurface else cs.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Surface(
+                                                    shape = miniShape,
+                                                    color = if (shape.isOutlined) Color.Transparent else previewAccent.copy(alpha = 0.85f),
+                                                    border = if (shape.isOutlined) BorderStroke(1.5.dp, previewAccent) else null,
+                                                    modifier = Modifier.size(width = 36.dp, height = 22.dp)
+                                                ) {}
+                                            }
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = cs.surface,
+                            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.3f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable { draft = draft.copy(gradientBubbles = !draft.gradientBubbles) }
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.appearance_gradient_bubbles),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = cs.onSurface
+                                )
+                                Switch(
+                                    checked = draft.gradientBubbles,
+                                    onCheckedChange = { draft = draft.copy(gradientBubbles = it) }
+                                )
                             }
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        WallpaperPattern.entries.forEach { pat ->
-                            FilterChip(
-                                selected = draft.wallpaper.imagePath.isBlank() && draft.wallpaper.pattern == pat,
+
+                    else -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
                                 onClick = {
-                                    draft = draft.copy(
-                                        wallpaper = draft.wallpaper.copy(imagePath = "", pattern = pat)
+                                    wpPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
                                 },
-                                label = { Text(wallpaperPatternLabel(pat)) }
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.appearance_wallpaper_pick))
+                            }
+                            if (draft.wallpaper.imagePath.isNotBlank()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        WallpaperStore.clearImage(context, wallpaperScopeKey)
+                                        draft = draft.copy(wallpaper = draft.wallpaper.copy(imagePath = ""))
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.appearance_wallpaper_clear))
+                                }
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            WallpaperPattern.entries.forEach { pat ->
+                                val isSel = draft.wallpaper.imagePath.isBlank() && draft.wallpaper.pattern == pat
+                                WallpaperPatternPreviewCard(
+                                    pattern = pat,
+                                    label = wallpaperPatternLabel(pat),
+                                    selected = isSel,
+                                    opacityPercent = draft.wallpaper.patternOpacityPercent,
+                                    testTag = "chat_style_pattern_${pat.key}",
+                                    onClick = {
+                                        if (draft.wallpaper.imagePath.isNotBlank()) {
+                                            WallpaperStore.clearImage(context, wallpaperScopeKey)
+                                        }
+                                        draft = draft.copy(
+                                            wallpaper = draft.wallpaper.copy(imagePath = "", pattern = pat)
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        if (draft.wallpaper.imagePath.isBlank() && draft.wallpaper.pattern != WallpaperPattern.NONE) {
+                            Text(
+                                text = stringResource(
+                                    R.string.appearance_wallpaper_opacity,
+                                    draft.wallpaper.patternOpacityPercent
+                                ).inAppNumerals(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = cs.onSurfaceVariant
                             )
+                            Slider(
+                                value = draft.wallpaper.patternOpacityPercent.toFloat(),
+                                onValueChange = {
+                                    draft = draft.copy(
+                                        wallpaper = draft.wallpaper.copy(patternOpacityPercent = it.toInt())
+                                    )
+                                },
+                                valueRange = 20f..100f
+                            )
+                        }
+                        if (draft.wallpaper.imagePath.isNotBlank()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.appearance_wallpaper_dim,
+                                    draft.wallpaper.dimPercent
+                                ).inAppNumerals(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = cs.onSurfaceVariant
+                            )
+                            Slider(
+                                value = draft.wallpaper.dimPercent.toFloat(),
+                                onValueChange = {
+                                    draft = draft.copy(
+                                        wallpaper = draft.wallpaper.copy(dimPercent = it.toInt())
+                                    )
+                                },
+                                valueRange = 0f..80f
+                            )
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.appearance_wallpaper_blur,
+                                        draft.wallpaper.blurDp
+                                    ).inAppNumerals(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = cs.onSurfaceVariant
+                                )
+                                Slider(
+                                    value = draft.wallpaper.blurDp.toFloat(),
+                                    onValueChange = {
+                                        draft = draft.copy(
+                                            wallpaper = draft.wallpaper.copy(blurDp = it.toInt())
+                                        )
+                                    },
+                                    valueRange = 0f..24f
+                                )
+                            }
                         }
                     }
                 }
+                Spacer(Modifier.height(4.dp))
+            }
 
-                TextButton(
-                    onClick = {
-                        WallpaperStore.clearImage(context, wallpaperScopeKey)
-                        draft = ChatStyle.DEFAULT
-                        onReset()
-                    },
-                    modifier = Modifier.testTag("chat_style_reset_button")
+            Spacer(Modifier.height(10.dp))
+
+            // Sticky bottom action bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("chat_style_cancel_button")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.RestartAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.chat_style_reset))
+                    Text(stringResource(R.string.common_cancel))
+                }
+                Button(
+                    onClick = { onApply(draft) },
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .heightIn(min = 48.dp)
+                        .testTag("chat_style_apply_button")
+                ) {
+                    Text(stringResource(R.string.chat_style_apply))
                 }
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("chat_style_cancel_button")
-            ) {
-                Text(stringResource(R.string.common_cancel))
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onApply(draft) },
-                modifier = Modifier.testTag("chat_style_apply_button")
-            ) {
-                Text(stringResource(R.string.chat_style_apply))
-            }
         }
-    )
+    }
+}
+
+@Composable
+internal fun bubbleShapeLabel(shape: BubbleShapeStyle): String = when (shape) {
+    BubbleShapeStyle.ROUNDED -> stringResource(R.string.chat_style_shape_rounded)
+    BubbleShapeStyle.SOFT -> stringResource(R.string.chat_style_shape_soft)
+    BubbleShapeStyle.SHARP -> stringResource(R.string.chat_style_shape_sharp)
+    BubbleShapeStyle.LEAF -> stringResource(R.string.chat_style_shape_leaf)
+    BubbleShapeStyle.PILL -> stringResource(R.string.chat_style_shape_pill)
+    BubbleShapeStyle.TAIL -> stringResource(R.string.chat_style_shape_tail)
+    BubbleShapeStyle.OUTLINE -> stringResource(R.string.chat_style_shape_outline)
+    BubbleShapeStyle.CUT -> stringResource(R.string.chat_style_shape_cut)
 }
 
 @Composable
@@ -401,12 +740,7 @@ internal fun ChatStyleSwatch(
     onClick: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val checkTint = Color(ChatStylePalette.contrastTextArgb(
-        ((color.alpha * 255).toLong() shl 24) or
-            ((color.red * 255).toLong() shl 16) or
-            ((color.green * 255).toLong() shl 8) or
-            (color.blue * 255).toLong()
-    ))
+    val checkTint = contrastInkForColor(color)
     Box(
         modifier = Modifier
             .size(48.dp)

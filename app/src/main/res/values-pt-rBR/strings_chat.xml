@@ -255,4 +255,5 @@
     <string name="custom_cat_comma_hint">Separe vários itens por vírgula</string>
     <string name="custom_cat_manual_only">Atribuição manual</string>
     <string name="custom_cat_assign_title">Adicionar à categoria</string>
+    <string name="message_status_unknown">Status desconhecido</string>
 </resources>

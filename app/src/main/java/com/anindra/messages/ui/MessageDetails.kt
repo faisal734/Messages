@@ -8,7 +8,7 @@ import com.anindra.messages.data.SavedMessages
 object MessageDetails {
     enum class Kind { SMS, MMS, LOCAL }
     enum class Direction { TO, FROM }
-    enum class Status { SENDING, SENT, DELIVERED, RECEIVED, FAILED, SAVED }
+    enum class Status { SENDING, SENT, DELIVERED, RECEIVED, FAILED, SAVED, UNKNOWN }
 
     fun kind(transport: String): Kind = when {
         transport.equals(SavedMessages.TRANSPORT_LOCAL, ignoreCase = true) -> Kind.LOCAL
@@ -21,10 +21,11 @@ object MessageDetails {
     fun status(status: String): Status = when (status) {
         SavedMessages.STATUS_SAVED -> Status.SAVED
         "sending" -> Status.SENDING
+        "sent" -> Status.SENT
         "delivered" -> Status.DELIVERED
         "received" -> Status.RECEIVED
         "failed" -> Status.FAILED
-        else -> Status.SENT
+        else -> Status.UNKNOWN
     }
 
     /** Epoch millis of the delivery confirmation, or null when the message was
@@ -56,7 +57,8 @@ object MessageDetails {
     /**
      * Maps Android Telephony.Sms `type` and `status` constants to app message status strings.
      * Constants used inline so this helper stays pure JVM and unit-testable without Robolectric:
-     * - MESSAGE_TYPE_INBOX = 1, MESSAGE_TYPE_FAILED = 5
+     * - MESSAGE_TYPE_INBOX = 1, MESSAGE_TYPE_SENT = 2, MESSAGE_TYPE_OUTBOX = 4,
+     *   MESSAGE_TYPE_FAILED = 5, MESSAGE_TYPE_QUEUED = 6
      * - STATUS_COMPLETE = 0, STATUS_PENDING = 32, STATUS_FAILED = 64
      */
     fun statusFromProvider(type: Int, providerStatus: Int): String = when {
@@ -64,7 +66,6 @@ object MessageDetails {
         type == 5 -> "failed"
         type == 4 || type == 6 -> "sending"
         type == 2 -> if (providerStatus == 0) "delivered" else "sent"
-        providerStatus == 0 -> "delivered"
         providerStatus == 64 -> "failed"
         providerStatus == 32 -> "sending"
         else -> "sending"

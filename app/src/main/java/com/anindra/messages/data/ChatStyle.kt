@@ -12,10 +12,17 @@ enum class BubbleShapeStyle(val key: String) {
     ROUNDED("rounded"),
     SOFT("soft"),
     SHARP("sharp"),
-    LEAF("leaf");
+    LEAF("leaf"),
+    PILL("pill"),
+    TAIL("tail"),
+    OUTLINE("outline"),
+    CUT("cut");
+
+    val isOutlined: Boolean get() = this == OUTLINE
+    val isCutCorner: Boolean get() = this == CUT
 
     fun corners(position: BubblePosition, isMe: Boolean): BubbleCorners = when (this) {
-        ROUNDED -> bubbleCorners(position, isMe)
+        ROUNDED, OUTLINE -> bubbleCorners(position, isMe)
         SOFT -> {
             val outer = 24f
             val tail = 6f
@@ -63,6 +70,53 @@ enum class BubbleShapeStyle(val key: String) {
                 BubblePosition.LAST ->
                     if (isMe) BubbleCorners(big, cut, big, big)
                     else BubbleCorners(cut, big, big, big)
+            }
+        }
+        PILL -> {
+            val outer = 28f
+            val joined = 10f
+            when (position) {
+                BubblePosition.SINGLE -> BubbleCorners(outer, outer, outer, outer)
+                BubblePosition.FIRST ->
+                    if (isMe) BubbleCorners(outer, outer, outer, joined)
+                    else BubbleCorners(outer, outer, joined, outer)
+                BubblePosition.MIDDLE ->
+                    if (isMe) BubbleCorners(outer, joined, outer, joined)
+                    else BubbleCorners(joined, outer, joined, outer)
+                BubblePosition.LAST ->
+                    if (isMe) BubbleCorners(outer, joined, outer, outer)
+                    else BubbleCorners(joined, outer, outer, outer)
+            }
+        }
+        TAIL -> {
+            val outer = 18f
+            val tail = 2f
+            val joined = 7f
+            when (position) {
+                BubblePosition.SINGLE, BubblePosition.LAST ->
+                    if (isMe) BubbleCorners(outer, outer, outer, tail)
+                    else BubbleCorners(outer, outer, tail, outer)
+                BubblePosition.FIRST ->
+                    if (isMe) BubbleCorners(outer, outer, outer, joined)
+                    else BubbleCorners(outer, outer, joined, outer)
+                BubblePosition.MIDDLE ->
+                    if (isMe) BubbleCorners(outer, joined, outer, joined)
+                    else BubbleCorners(joined, outer, joined, outer)
+            }
+        }
+        CUT -> {
+            val outer = 14f
+            val inner = 4f
+            when (position) {
+                BubblePosition.SINGLE, BubblePosition.FIRST ->
+                    if (isMe) BubbleCorners(outer, outer, outer, inner)
+                    else BubbleCorners(outer, outer, inner, outer)
+                BubblePosition.MIDDLE ->
+                    if (isMe) BubbleCorners(outer, inner, outer, inner)
+                    else BubbleCorners(inner, outer, inner, outer)
+                BubblePosition.LAST ->
+                    if (isMe) BubbleCorners(outer, inner, outer, outer)
+                    else BubbleCorners(inner, outer, outer, outer)
             }
         }
     }

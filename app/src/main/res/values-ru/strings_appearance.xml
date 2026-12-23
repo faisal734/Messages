@@ -58,4 +58,85 @@
     <string name="palette_rose">Розовый</string>
     <string name="palette_teal">Бирюзовый</string>
     <string name="palette_amber">Янтарь</string>
+    <string name="notif_display_mode_mandatory_hint">Выберите способ отображения уведомлений при блокировке, чтобы продолжить.</string>
+
+    <string name="chat_style_shape_pill">Капсула</string>
+    <string name="chat_style_shape_tail">Хвостик</string>
+    <string name="chat_style_shape_outline">Контур</string>
+    <string name="chat_style_shape_cut">Срез</string>
+
+    <string name="appearance_pattern_aurora">Аврора</string>
+    <string name="appearance_pattern_waves">Волны</string>
+    <string name="appearance_pattern_sparkles">Искры</string>
+    <string name="appearance_pattern_blobs">Пятна</string>
+    <string name="appearance_pattern_geometric">Геометрия</string>
+    <string name="appearance_pattern_grain">Зерно</string>
+    <string name="appearance_wallpaper_opacity">Прозрачность узора: %1$d%%</string>
+
+    <string name="chat_style_tab_colors">Цвета</string>
+    <string name="chat_style_tab_bubbles">Пузыри</string>
+    <string name="chat_style_tab_wallpaper">Фон</string>
+    <string name="chat_style_presets">Быстрые палитры</string>
+    <string name="chat_style_use_default">По умолчанию</string>
+    <string name="settings_default_chat_style_title">Стиль чата по умолчанию</string>
+    <string name="settings_default_chat_style_subtitle">Форма, цвета и фон для всех чатов</string>
+    <string name="contact_chat_style_title">Стиль чата</string>
+    <string name="contact_chat_style_custom">Активен свой стиль</string>
+    <string name="contact_chat_style_default">Используется стиль по умолчанию</string>
+
+    <string name="chat_note_action">Личная заметка</string>
+    <string name="chat_note_add">Добавить заметку</string>
+    <string name="chat_note_edit">Изменить заметку</string>
+    <string name="chat_note_title">Личная заметка</string>
+    <string name="chat_note_hint">Личная заметка только на этом устройстве…</string>
+    <string name="chat_note_delete">Удалить</string>
+    <string name="chat_note_save">Сохранить</string>
+
+    <string name="message_detail_more">Подробнее</string>
+    <string name="message_detail_less">Свернуть</string>
+    <string name="message_detail_chars_parts">%1$d симв. · %2$d ч.</string>
+
+    <string name="settings_scheduled_enable_title">Включить отложенные сообщения</string>
+    <string name="settings_system_notif_title">Системные настройки уведомлений</string>
+
+    <string name="reply_excerpt_quick_title">Быстрые фрагменты</string>
+
+    <string name="chat_message_count">%1$d сообщ.</string>
+    <string name="chat_delete_forever_title">Удалить навсегда?</string>
+    <string name="chat_delete_forever_message">Это сообщение будет удалено навсегда без возможности восстановления.</string>
+    <string name="chat_delete_forever_action">Удалить навсегда</string>
+    <string name="chat_swipe_trash">В корзину</string>
+    <string name="chat_swipe_delete_forever">Удалить навсегда</string>
+    <string name="chat_swipe_reply">Ответить</string>
+    <string name="chat_deselect_all">Снять выделение</string>
+    <string name="chat_delayed_canceled_toast">Отправка отменена</string>
+    <string name="chat_selected_of_total">Выбрано %1$d из %2$d</string>
+    <string name="chat_selected_count_only">Выбрано %1$d</string>
+
+    <string name="msg_swipe_section_title">Жесты смахивания сообщений</string>
+    <string name="msg_swipe_enable_title">Включить смахивание сообщений</string>
+    <string name="msg_swipe_enable_subtitle">Смахивайте сообщения в чате для быстрых действий</string>
+    <string name="msg_swipe_action_menu">Меню действий (Удалить, Корзина, Заметка)</string>
+    <string name="msg_swipe_haptics_title">Виброотклик при смахивании</string>
+    <string name="msg_swipe_reset_defaults">Сбросить жесты по умолчанию</string>
+    <string name="msg_swipe_footer">Действует внутри переписок. Направления влево и вправо фиксированы. По умолчанию: влево — меню действий, вправо — ответ.</string>
+
+    <string name="onboarding_title">Добро пожаловать в Сообщения</string>
+    <string name="onboarding_subtitle">Быстрая настройка для включения сообщений, контактов и уведомлений.</string>
+    <string name="onboarding_progress_label">Прогресс настройки</string>
+    <string name="onboarding_progress_count">%1$d / %2$d готово</string>
+    <string name="onboarding_step_default_title">Приложение SMS по умолчанию</string>
+    <string name="onboarding_step_default_subtitle">Отправляйте, получайте и управляйте SMS и MMS без лишних сложностей</string>
+    <string name="onboarding_step_sms_title">Разрешения SMS</string>
+    <string name="onboarding_step_sms_subtitle">Чтение, получение и отправка сообщений на устройстве</string>
+    <string name="onboarding_step_contacts_title">Доступ к контактам</string>
+    <string name="onboarding_step_contacts_subtitle">Отображение имён и фотографий в ваших переписках</string>
+    <string name="onboarding_step_notifications_title">Уведомления</string>
+    <string name="onboarding_step_notifications_subtitle">Мгновенные оповещения о новых сообщениях</string>
+    <string name="onboarding_allow">Разрешить</string>
+    <string name="onboarding_granted">Включено</string>
+    <string name="onboarding_cta_default">Сделать приложением по умолчанию</string>
+    <string name="onboarding_cta_start">Начать</string>
+    <string name="onboarding_skip">Пропустить пока</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

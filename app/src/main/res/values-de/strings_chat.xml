@@ -250,4 +250,5 @@
     <string name="custom_cat_comma_hint">Mehrere Einträge durch Komma trennen</string>
     <string name="custom_cat_manual_only">Manuelle Zuweisung</string>
     <string name="custom_cat_assign_title">Zur Kategorie hinzufügen</string>
+    <string name="message_status_unknown">Status unbekannt</string>
 </resources>

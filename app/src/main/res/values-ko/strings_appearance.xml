@@ -58,4 +58,85 @@
     <string name="palette_rose">로즈</string>
     <string name="palette_teal">청록</string>
     <string name="palette_amber">호박</string>
+    <string name="notif_display_mode_mandatory_hint">계속하려면 잠금 상태에서 알림 표시 방식을 선택하세요.</string>
+
+    <string name="chat_style_shape_pill">알약형</string>
+    <string name="chat_style_shape_tail">꼬리형</string>
+    <string name="chat_style_shape_outline">윤곽선</string>
+    <string name="chat_style_shape_cut">컷 코너</string>
+
+    <string name="appearance_pattern_aurora">오로라</string>
+    <string name="appearance_pattern_waves">웨이브</string>
+    <string name="appearance_pattern_sparkles">반짝임</string>
+    <string name="appearance_pattern_blobs">블롭</string>
+    <string name="appearance_pattern_geometric">기하학</string>
+    <string name="appearance_pattern_grain">그레인</string>
+    <string name="appearance_wallpaper_opacity">패턴 투명도: %1$d%%</string>
+
+    <string name="chat_style_tab_colors">색상</string>
+    <string name="chat_style_tab_bubbles">말풍선</string>
+    <string name="chat_style_tab_wallpaper">배경화면</string>
+    <string name="chat_style_presets">빠른 팔레트</string>
+    <string name="chat_style_use_default">기본값 사용</string>
+    <string name="settings_default_chat_style_title">기본 채팅 스타일</string>
+    <string name="settings_default_chat_style_subtitle">모든 채팅의 말풍선 모양, 색상 및 배경화면</string>
+    <string name="contact_chat_style_title">채팅 스타일</string>
+    <string name="contact_chat_style_custom">맞춤 스타일 사용 중</string>
+    <string name="contact_chat_style_default">기본 스타일 사용 중</string>
+
+    <string name="chat_note_action">개인 메모</string>
+    <string name="chat_note_add">메모 추가</string>
+    <string name="chat_note_edit">메모 편집</string>
+    <string name="chat_note_title">개인 메모</string>
+    <string name="chat_note_hint">이 기기에만 저장되는 비공개 메모…</string>
+    <string name="chat_note_delete">삭제</string>
+    <string name="chat_note_save">저장</string>
+
+    <string name="message_detail_more">자세히 보기</string>
+    <string name="message_detail_less">간단히</string>
+    <string name="message_detail_chars_parts">%1$d자 · %2$d개 분할</string>
+
+    <string name="settings_scheduled_enable_title">예약 메시지 사용</string>
+    <string name="settings_system_notif_title">시스템 알림 설정</string>
+
+    <string name="reply_excerpt_quick_title">빠른 문구</string>
+
+    <string name="chat_message_count">메시지 %1$d개</string>
+    <string name="chat_delete_forever_title">영구 삭제할까요?</string>
+    <string name="chat_delete_forever_message">이 메시지는 영구적으로 삭제되며 복구할 수 없습니다.</string>
+    <string name="chat_delete_forever_action">영구 삭제</string>
+    <string name="chat_swipe_trash">휴지통으로 이동</string>
+    <string name="chat_swipe_delete_forever">영구 삭제</string>
+    <string name="chat_swipe_reply">답장</string>
+    <string name="chat_deselect_all">선택 해제</string>
+    <string name="chat_delayed_canceled_toast">전송이 취소되었습니다</string>
+    <string name="chat_selected_of_total">%2$d개 중 %1$d개 선택됨</string>
+    <string name="chat_selected_count_only">%1$d개 선택됨</string>
+
+    <string name="msg_swipe_section_title">메시지 스와이프 제스처</string>
+    <string name="msg_swipe_enable_title">메시지 스와이프 사용</string>
+    <string name="msg_swipe_enable_subtitle">채팅 말풍선을 스와이프해 빠르게 작업</string>
+    <string name="msg_swipe_action_menu">옵션 메뉴 (영구 삭제, 휴지통, 메모)</string>
+    <string name="msg_swipe_haptics_title">스와이프 시 진동 피드백</string>
+    <string name="msg_swipe_reset_defaults">기본 제스처로 초기화</string>
+    <string name="msg_swipe_footer">대화 내부에 적용됩니다. 왼쪽과 오른쪽 방향은 고정됩니다. 기본값: 왼쪽은 옵션 메뉴, 오른쪽은 답장.</string>
+
+    <string name="onboarding_title">Messages에 오신 것을 환영합니다</string>
+    <string name="onboarding_subtitle">메시지, 연락처, 알림을 빠르게 설정하세요.</string>
+    <string name="onboarding_progress_label">설정 진행률</string>
+    <string name="onboarding_progress_count">%1$d / %2$d 준비됨</string>
+    <string name="onboarding_step_default_title">기본 SMS 앱</string>
+    <string name="onboarding_step_default_subtitle">SMS와 MMS를 간편하게 보내고 관리합니다</string>
+    <string name="onboarding_step_sms_title">SMS 권한</string>
+    <string name="onboarding_step_sms_subtitle">기기에서 메시지를 읽고, 받고, 보냅니다</string>
+    <string name="onboarding_step_contacts_title">연락처 접근</string>
+    <string name="onboarding_step_contacts_subtitle">대화 목록에 이름과 사진을 표시합니다</string>
+    <string name="onboarding_step_notifications_title">알림</string>
+    <string name="onboarding_step_notifications_subtitle">새 메시지가 도착하면 즉시 알림을 받습니다</string>
+    <string name="onboarding_allow">허용</string>
+    <string name="onboarding_granted">활성됨</string>
+    <string name="onboarding_cta_default">기본 앱으로 설정</string>
+    <string name="onboarding_cta_start">시작하기</string>
+    <string name="onboarding_skip">나중에 하기</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

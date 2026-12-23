@@ -49,6 +49,9 @@ class ReactionFallbackTest {
         )
         assertEquals(null, ReactionFallback.parse("Removed you from the group"))
         assertEquals(null, ReactionFallback.parse("تفاعل سريع اليوم"))
+        assertEquals(null, ReactionFallback.parse("تفاعل محمد مع رسالتك مرحبا"))
+        assertEquals(null, ReactionFallback.parse("تفاعل جميل على الصورة"))
+        assertEquals(null, ReactionFallback.parse("أزال أحمد من رسالتك كذا"))
     }
 
     @Test

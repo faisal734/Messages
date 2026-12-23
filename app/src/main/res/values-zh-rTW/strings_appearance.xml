@@ -58,4 +58,85 @@
     <string name="palette_rose">玫瑰粉</string>
     <string name="palette_teal">水鴨青</string>
     <string name="palette_amber">琥珀黃</string>
+    <string name="notif_display_mode_mandatory_hint">請選擇鎖定時通知的顯示方式以繼續。</string>
+
+    <string name="chat_style_shape_pill">膠囊</string>
+    <string name="chat_style_shape_tail">尖角</string>
+    <string name="chat_style_shape_outline">描邊</string>
+    <string name="chat_style_shape_cut">切角</string>
+
+    <string name="appearance_pattern_aurora">極光</string>
+    <string name="appearance_pattern_waves">波浪</string>
+    <string name="appearance_pattern_sparkles">星光</string>
+    <string name="appearance_pattern_blobs">柔斑</string>
+    <string name="appearance_pattern_geometric">幾何</string>
+    <string name="appearance_pattern_grain">顆粒</string>
+    <string name="appearance_wallpaper_opacity">圖案不透明度：%1$d%%</string>
+
+    <string name="chat_style_tab_colors">顏色</string>
+    <string name="chat_style_tab_bubbles">氣泡</string>
+    <string name="chat_style_tab_wallpaper">背景</string>
+    <string name="chat_style_presets">快捷配色</string>
+    <string name="chat_style_use_default">恢復預設</string>
+    <string name="settings_default_chat_style_title">預設聊天樣式</string>
+    <string name="settings_default_chat_style_subtitle">所有聊天的氣泡形狀、顏色與背景</string>
+    <string name="contact_chat_style_title">聊天樣式</string>
+    <string name="contact_chat_style_custom">已啟用自訂樣式</string>
+    <string name="contact_chat_style_default">正在使用預設樣式</string>
+
+    <string name="chat_note_action">個人備註</string>
+    <string name="chat_note_add">新增備註</string>
+    <string name="chat_note_edit">編輯備註</string>
+    <string name="chat_note_title">個人備註</string>
+    <string name="chat_note_hint">僅儲存在此裝置上的私密備註…</string>
+    <string name="chat_note_delete">刪除</string>
+    <string name="chat_note_save">儲存</string>
+
+    <string name="message_detail_more">更多詳細資訊</string>
+    <string name="message_detail_less">收合</string>
+    <string name="message_detail_chars_parts">%1$d 字元 · %2$d 段</string>
+
+    <string name="settings_scheduled_enable_title">啟用排程訊息</string>
+    <string name="settings_system_notif_title">系統通知設定</string>
+
+    <string name="reply_excerpt_quick_title">快捷片段</string>
+
+    <string name="chat_message_count">%1$d 則訊息</string>
+    <string name="chat_delete_forever_title">永久刪除？</string>
+    <string name="chat_delete_forever_message">此訊息將被永久刪除且無法復原。</string>
+    <string name="chat_delete_forever_action">永久刪除</string>
+    <string name="chat_swipe_trash">移至垃圾桶</string>
+    <string name="chat_swipe_delete_forever">永久刪除</string>
+    <string name="chat_swipe_reply">回覆</string>
+    <string name="chat_deselect_all">取消全選</string>
+    <string name="chat_delayed_canceled_toast">已取消傳送</string>
+    <string name="chat_selected_of_total">已選取 %1$d / %2$d</string>
+    <string name="chat_selected_count_only">已選取 %1$d</string>
+
+    <string name="msg_swipe_section_title">訊息滑動手勢</string>
+    <string name="msg_swipe_enable_title">啟用訊息滑動</string>
+    <string name="msg_swipe_enable_subtitle">在對話中滑動訊息以快速操作</string>
+    <string name="msg_swipe_action_menu">選項選單（永久刪除、垃圾桶、備註）</string>
+    <string name="msg_swipe_haptics_title">滑動觸覺回饋</string>
+    <string name="msg_swipe_reset_defaults">恢復預設手勢</string>
+    <string name="msg_swipe_footer">適用於對話內部。左右方向保持固定。預設：左滑顯示選項選單，右滑回覆。</string>
+
+    <string name="onboarding_title">歡迎使用訊息</string>
+    <string name="onboarding_subtitle">快速設定以啟用簡訊、聯絡人和通知權限。</string>
+    <string name="onboarding_progress_label">設定進度</string>
+    <string name="onboarding_progress_count">%1$d / %2$d 已就緒</string>
+    <string name="onboarding_step_default_title">預設簡訊應用程式</string>
+    <string name="onboarding_step_default_subtitle">順暢傳送、接收及管理簡訊與多媒體訊息</string>
+    <string name="onboarding_step_sms_title">簡訊權限</string>
+    <string name="onboarding_step_sms_subtitle">在裝置上讀取、接收與傳送訊息</string>
+    <string name="onboarding_step_contacts_title">聯絡人存取</string>
+    <string name="onboarding_step_contacts_subtitle">在對話中顯示聯絡人姓名與頭像</string>
+    <string name="onboarding_step_notifications_title">通知</string>
+    <string name="onboarding_step_notifications_subtitle">收到新訊息時立即提醒</string>
+    <string name="onboarding_allow">允許</string>
+    <string name="onboarding_granted">已啟用</string>
+    <string name="onboarding_cta_default">設為預設應用程式</string>
+    <string name="onboarding_cta_start">開始使用</string>
+    <string name="onboarding_skip">暫時略過</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

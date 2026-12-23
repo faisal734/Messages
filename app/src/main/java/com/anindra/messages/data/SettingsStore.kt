@@ -115,6 +115,14 @@ class SettingsStore(context: Context) {
         const val KEY_DRAFTS_ENABLED = "drafts_enabled"
         const val KEY_SWIPE_LEFT_ACTION = "swipe_left_action"
         const val KEY_SWIPE_RIGHT_ACTION = "swipe_right_action"
+        const val KEY_MSG_SWIPE_ENABLED = "msg_swipe_enabled"
+        const val KEY_MSG_SWIPE_LEFT_ACTION = "msg_swipe_left_action"
+        const val KEY_MSG_SWIPE_RIGHT_ACTION = "msg_swipe_right_action"
+        const val KEY_MSG_SWIPE_HAPTICS = "msg_swipe_haptics"
+        const val KEY_MSG_SWIPE_TRAY_TRASH = "msg_swipe_tray_trash"
+        const val KEY_MSG_SWIPE_TRAY_FOREVER = "msg_swipe_tray_forever"
+        const val KEY_MSG_SWIPE_TRAY_NOTE = "msg_swipe_tray_note"
+        const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_LINK_WARNING = "link_open_warning_enabled"
         const val KEY_FONT_FAMILY = "font_family"
         const val FONT_SYSTEM = "system"
@@ -146,6 +154,9 @@ class SettingsStore(context: Context) {
         const val KEY_CHAT_WP_PATTERN_PREFIX = "chat_wp_pat_"
         const val KEY_CHAT_WP_DIM_PREFIX = "chat_wp_dim_"
         const val KEY_CHAT_WP_BLUR_PREFIX = "chat_wp_blur_"
+        const val KEY_CHAT_WP_OPACITY_PREFIX = "chat_wp_opacity_"
+        const val KEY_MESSAGE_NOTE_PREFIX = "msg_note_"
+        const val DEFAULT_CHAT_STYLE_ID = 0L
         const val KEY_AVATAR_SHAPE = "avatar_shape"
         const val KEY_LIST_DENSITY = "list_density"
         const val KEY_PREVIEW_LINES = "preview_lines"
@@ -162,6 +173,7 @@ class SettingsStore(context: Context) {
         const val KEY_GLOBAL_WP_PATTERN = "global_wp_pat"
         const val KEY_GLOBAL_WP_DIM = "global_wp_dim"
         const val KEY_GLOBAL_WP_BLUR = "global_wp_blur"
+        const val KEY_GLOBAL_WP_OPACITY = "global_wp_opacity"
         const val KEY_BACKUP_TREE_URI = "backup_tree_uri"
         const val KEY_PERIODIC_BACKUP = "periodic_backup_enabled"
         const val KEY_PERIODIC_BACKUP_INTERVAL = "periodic_backup_interval"
@@ -645,6 +657,62 @@ class SettingsStore(context: Context) {
         return left to right
     }
 
+    /** Master toggle for swipe gestures inside a conversation. Enabled by default. */
+    var messageSwipeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_MSG_SWIPE_ENABLED, true)
+        set(v) { prefs.edit().putBoolean(KEY_MSG_SWIPE_ENABLED, v).apply(); _revision.value++ }
+
+    /** Physical left swipe inside chat; defaults to Note / Trash / Delete forever tray. */
+    var messageSwipeLeftAction: MessageSwipeAction
+        get() = MessageSwipeAction.fromStorage(
+            prefs.getInt(KEY_MSG_SWIPE_LEFT_ACTION, MessageSwipeAction.DEFAULT_LEFT.storageValue),
+            MessageSwipeAction.DEFAULT_LEFT
+        )
+        set(v) { prefs.edit().putInt(KEY_MSG_SWIPE_LEFT_ACTION, v.storageValue).apply(); _revision.value++ }
+
+    /** Physical right swipe inside chat; defaults to Reply. */
+    var messageSwipeRightAction: MessageSwipeAction
+        get() = MessageSwipeAction.fromStorage(
+            prefs.getInt(KEY_MSG_SWIPE_RIGHT_ACTION, MessageSwipeAction.DEFAULT_RIGHT.storageValue),
+            MessageSwipeAction.DEFAULT_RIGHT
+        )
+        set(v) { prefs.edit().putInt(KEY_MSG_SWIPE_RIGHT_ACTION, v.storageValue).apply(); _revision.value++ }
+
+    /** Haptic tick when a message swipe passes the action threshold. */
+    var messageSwipeHapticsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_MSG_SWIPE_HAPTICS, true)
+        set(v) { prefs.edit().putBoolean(KEY_MSG_SWIPE_HAPTICS, v).apply(); _revision.value++ }
+
+    var messageSwipeTrayTrash: Boolean
+        get() = prefs.getBoolean(KEY_MSG_SWIPE_TRAY_TRASH, true)
+        set(v) { prefs.edit().putBoolean(KEY_MSG_SWIPE_TRAY_TRASH, v).apply(); _revision.value++ }
+
+    var messageSwipeTrayDeleteForever: Boolean
+        get() = prefs.getBoolean(KEY_MSG_SWIPE_TRAY_FOREVER, true)
+        set(v) { prefs.edit().putBoolean(KEY_MSG_SWIPE_TRAY_FOREVER, v).apply(); _revision.value++ }
+
+    var messageSwipeTrayNote: Boolean
+        get() = prefs.getBoolean(KEY_MSG_SWIPE_TRAY_NOTE, true)
+        set(v) { prefs.edit().putBoolean(KEY_MSG_SWIPE_TRAY_NOTE, v).apply(); _revision.value++ }
+
+    fun resetMessageSwipeDefaults() {
+        prefs.edit()
+            .putBoolean(KEY_MSG_SWIPE_ENABLED, true)
+            .putInt(KEY_MSG_SWIPE_LEFT_ACTION, MessageSwipeAction.DEFAULT_LEFT.storageValue)
+            .putInt(KEY_MSG_SWIPE_RIGHT_ACTION, MessageSwipeAction.DEFAULT_RIGHT.storageValue)
+            .putBoolean(KEY_MSG_SWIPE_HAPTICS, true)
+            .putBoolean(KEY_MSG_SWIPE_TRAY_TRASH, true)
+            .putBoolean(KEY_MSG_SWIPE_TRAY_FOREVER, true)
+            .putBoolean(KEY_MSG_SWIPE_TRAY_NOTE, true)
+            .apply()
+        _revision.value++
+    }
+
+    /** False on a fresh install so the first-launch setup wizard is shown once. */
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+        set(v) { prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, v).apply(); _revision.value++ }
+
     var linkOpenWarningEnabled: Boolean
         get() = prefs.getBoolean(KEY_LINK_WARNING, true)
         set(v) {
@@ -780,7 +848,8 @@ class SettingsStore(context: Context) {
             imagePath = prefs.getString(KEY_GLOBAL_WP_IMAGE, "") ?: "",
             pattern = WallpaperPattern.fromKey(prefs.getString(KEY_GLOBAL_WP_PATTERN, WallpaperPattern.NONE.key)),
             dimPercent = prefs.getInt(KEY_GLOBAL_WP_DIM, 30).coerceIn(0, 85),
-            blurDp = prefs.getInt(KEY_GLOBAL_WP_BLUR, 0).coerceIn(0, 24)
+            blurDp = prefs.getInt(KEY_GLOBAL_WP_BLUR, 0).coerceIn(0, 24),
+            patternOpacityPercent = prefs.getInt(KEY_GLOBAL_WP_OPACITY, 100).coerceIn(20, 100)
         )
         set(v) {
             prefs.edit()
@@ -788,9 +857,31 @@ class SettingsStore(context: Context) {
                 .putString(KEY_GLOBAL_WP_PATTERN, v.pattern.key)
                 .putInt(KEY_GLOBAL_WP_DIM, v.dimPercent.coerceIn(0, 85))
                 .putInt(KEY_GLOBAL_WP_BLUR, v.blurDp.coerceIn(0, 24))
+                .putInt(KEY_GLOBAL_WP_OPACITY, v.patternOpacityPercent.coerceIn(20, 100))
                 .apply()
             _revision.value++
         }
+
+    /** Global default chat style applied to conversations without a custom override. */
+    var defaultChatStyle: ChatStyle
+        get() = chatStyleFor(DEFAULT_CHAT_STYLE_ID)
+        set(v) = setChatStyle(DEFAULT_CHAT_STYLE_ID, v)
+
+    fun hasCustomChatStyle(conversationId: Long): Boolean =
+        prefs.contains(KEY_CHAT_STYLE_OUT_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_IN_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_ACCENT_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_SHAPE_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_GRADIENT_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_WP_IMAGE_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
+
+    /** Effective chat style: per-conversation override if customized, otherwise global default. */
+    fun effectiveChatStyleFor(conversationId: Long): ChatStyle {
+        val own = chatStyleFor(conversationId)
+        if (hasCustomChatStyle(conversationId) && !own.isDefault) return own
+        return defaultChatStyle
+    }
 
     /** Per-conversation bubble colors, accent, shape, gradient, and wallpaper overrides. */
     fun chatStyleFor(conversationId: Long): ChatStyle = ChatStyle(
@@ -810,7 +901,8 @@ class SettingsStore(context: Context) {
                 prefs.getString(KEY_CHAT_WP_PATTERN_PREFIX + conversationId, WallpaperPattern.NONE.key)
             ),
             dimPercent = prefs.getInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, 30).coerceIn(0, 85),
-            blurDp = prefs.getInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, 0).coerceIn(0, 24)
+            blurDp = prefs.getInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, 0).coerceIn(0, 24),
+            patternOpacityPercent = prefs.getInt(KEY_CHAT_WP_OPACITY_PREFIX + conversationId, 100).coerceIn(20, 100)
         )
     )
 
@@ -825,6 +917,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_CHAT_WP_PATTERN_PREFIX + conversationId, style.wallpaper.pattern.key)
             .putInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, style.wallpaper.dimPercent.coerceIn(0, 85))
             .putInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, style.wallpaper.blurDp.coerceIn(0, 24))
+            .putInt(KEY_CHAT_WP_OPACITY_PREFIX + conversationId, style.wallpaper.patternOpacityPercent.coerceIn(20, 100))
             .apply()
         _revision.value++
     }
@@ -840,7 +933,26 @@ class SettingsStore(context: Context) {
             .remove(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_DIM_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_BLUR_PREFIX + conversationId)
+            .remove(KEY_CHAT_WP_OPACITY_PREFIX + conversationId)
             .apply()
+        _revision.value++
+    }
+
+    /** Personal local note attached to a single message (never sent over SMS/MMS). */
+    fun messageNoteFor(messageId: Long): String =
+        prefs.getString(KEY_MESSAGE_NOTE_PREFIX + messageId, "") ?: ""
+
+    fun setMessageNote(messageId: Long, note: String) {
+        val trimmed = note.trim()
+        prefs.edit().apply {
+            if (trimmed.isEmpty()) remove(KEY_MESSAGE_NOTE_PREFIX + messageId)
+            else putString(KEY_MESSAGE_NOTE_PREFIX + messageId, trimmed)
+        }.apply()
+        _revision.value++
+    }
+
+    fun clearMessageNote(messageId: Long) {
+        prefs.edit().remove(KEY_MESSAGE_NOTE_PREFIX + messageId).apply()
         _revision.value++
     }
 

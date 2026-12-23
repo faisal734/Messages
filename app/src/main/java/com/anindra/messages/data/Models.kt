@@ -43,7 +43,9 @@ data class Conversation(
     /** Per-conversation default SIM subscription ID, or -1 to follow global setting. */
     val preferredSubId: Int = -1,
     /** Whether the user marked this conversation as a favorite. */
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    /** Total non-deleted messages stored in this conversation. */
+    val messageCount: Int = 0
 )
 
 data class Message(

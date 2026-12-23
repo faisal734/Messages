@@ -697,7 +697,8 @@ class Repository(private val context: Context) {
             """SELECT c.id,c.address,c.name,c.snippet,c.timestamp,c.unread_count,c.last_is_me,
                c.archived,c.blocked,c.pinned,c.draft,c.draft_date,c.deleted_at,
                COALESCE(p.display_destination, c.address), c.group_title, c.group_avatar,
-               c.category, $MEMBERS_SQL, c.muted_until, c.is_locked, c.preferred_sub_id, c.is_favorite
+               c.category, $MEMBERS_SQL, c.muted_until, c.is_locked, c.preferred_sub_id, c.is_favorite,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at=0)
                FROM conversations c
                LEFT JOIN participants p ON p.normalized_destination = c.address
                WHERE c.deleted_at=0 ORDER BY c.pinned DESC, c.timestamp DESC""",
@@ -727,7 +728,8 @@ class Repository(private val context: Context) {
                         mutedUntil = c.getLong(18),
                         isLocked = c.getInt(19) == 1,
                         preferredSubId = c.getInt(20),
-                        isFavorite = c.getInt(21) == 1
+                        isFavorite = c.getInt(21) == 1,
+                        messageCount = c.getInt(22)
                     )
                 )
             }
@@ -742,7 +744,8 @@ class Repository(private val context: Context) {
             """SELECT c.id,c.address,c.name,c.snippet,c.timestamp,c.unread_count,c.last_is_me,
                c.archived,c.pinned,c.draft,c.draft_date,c.deleted_at,
                COALESCE(p.display_destination, c.address), c.group_title, c.group_avatar,
-               $MEMBERS_SQL, c.muted_until, c.is_locked, c.preferred_sub_id, c.is_favorite, c.category
+               $MEMBERS_SQL, c.muted_until, c.is_locked, c.preferred_sub_id, c.is_favorite, c.category,
+               (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at=0)
                FROM conversations c
                LEFT JOIN participants p ON p.normalized_destination = c.address
                WHERE c.id=? AND c.deleted_at=0""",
@@ -770,7 +773,8 @@ class Repository(private val context: Context) {
                     isLocked = c.getInt(17) == 1,
                     preferredSubId = c.getInt(18),
                     isFavorite = c.getInt(19) == 1,
-                    category = c.getString(20).orEmpty()
+                    category = c.getString(20).orEmpty(),
+                    messageCount = c.getInt(21)
                 )
             }
         }
@@ -2195,14 +2199,26 @@ class Repository(private val context: Context) {
         val clean = MessageBody.normalize(body)
         val convoId =
             getOrCreateConversationBlocking(address, null, subId, InboundKind.BLOCKED_KEYWORD)
-        db.writableDatabase.execSQL(
-            """INSERT INTO messages(conversation_id,body,timestamp,is_me,status,sys_id,transport,sub_id,
-               deleted_at,blocked_reason) VALUES(?,?,?,?,?,?,?,?,?,?)""",
-            arrayOf<Any?>(
-                convoId, clean, now, 0, "received", sysId, MmsSupport.TRANSPORT_SMS, subId,
-                now, TrashReason.BLOCKED_KEYWORD
+        val cv = ContentValues().apply {
+            put("conversation_id", convoId)
+            put("body", clean)
+            put("timestamp", now)
+            put("is_me", 0)
+            put("status", "received")
+            put("sys_id", sysId)
+            put("transport", MmsSupport.TRANSPORT_SMS)
+            put("sub_id", subId)
+            put("deleted_at", now)
+            put("blocked_reason", TrashReason.BLOCKED_KEYWORD)
+        }
+        val rowId = db.writableDatabase.insert("messages", null, cv)
+        if (rowId > 0L && sysId > 0L) {
+            db.writableDatabase.execSQL(
+                """INSERT OR IGNORE INTO message_provider_ids(message_id, transport, sys_id)
+                   VALUES(?,?,?)""",
+                arrayOf(rowId.toString(), MmsSupport.TRANSPORT_SMS, sysId.toString())
             )
-        )
+        }
         refreshConversationSnippetFor(convoId)
         notifyChanged()
         return convoId
@@ -2336,11 +2352,24 @@ class Repository(private val context: Context) {
         val now = System.currentTimeMillis()
         val clean = MessageBody.normalize(body)
         val convoId = getOrCreateConversationBlocking(address, null, subId, InboundKind.BLOCKED_NUMBER)
-        db.writableDatabase.execSQL(
-            """INSERT INTO messages(conversation_id,body,timestamp,is_me,status,sys_id,transport,sub_id)
-               VALUES(?,?,?,?,?,?,?,?)""",
-            arrayOf<Any?>(convoId, clean, now, 0, "received", sysId, MmsSupport.TRANSPORT_SMS, subId)
-        )
+        val cv = ContentValues().apply {
+            put("conversation_id", convoId)
+            put("body", clean)
+            put("timestamp", now)
+            put("is_me", 0)
+            put("status", "received")
+            put("sys_id", sysId)
+            put("transport", MmsSupport.TRANSPORT_SMS)
+            put("sub_id", subId)
+        }
+        val rowId = db.writableDatabase.insert("messages", null, cv)
+        if (rowId > 0L && sysId > 0L) {
+            db.writableDatabase.execSQL(
+                """INSERT OR IGNORE INTO message_provider_ids(message_id, transport, sys_id)
+                   VALUES(?,?,?)""",
+                arrayOf(rowId.toString(), MmsSupport.TRANSPORT_SMS, sysId.toString())
+            )
+        }
         db.writableDatabase.execSQL(
             """UPDATE conversations SET snippet=?,timestamp=?,last_is_me=0,
                unread_count=0,blocked=1,

@@ -219,4 +219,13 @@ class SelectionToolbarTest {
         assertNull(SelectionToolbar.saveTargetFor("file"))
         assertNull(SelectionToolbar.saveTargetFor(""))
     }
+
+    @Test
+    fun isAllSelectedMatchesSelectableIds() {
+        assertFalse(SelectionToolbar.isAllSelected(emptyList(), emptyList()))
+        assertFalse(SelectionToolbar.isAllSelected(listOf(1L), emptyList()))
+        assertFalse(SelectionToolbar.isAllSelected(listOf(1L), listOf(1L, 2L)))
+        assertTrue(SelectionToolbar.isAllSelected(listOf(1L, 2L), listOf(1L, 2L)))
+        assertTrue(SelectionToolbar.isAllSelected(listOf(2L, 1L, 99L), listOf(1L, 2L)))
+    }
 }

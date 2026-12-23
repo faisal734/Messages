@@ -8,6 +8,7 @@ import com.anindra.messages.data.KeywordFilter
 import com.anindra.messages.data.MessageBody
 import com.anindra.messages.data.ReactionFallback
 import com.anindra.messages.data.Repository
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,7 +26,8 @@ class SmsReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 processIncoming(context, intent)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to process incoming SMS broadcast action=${intent.action}", e)
             } finally {
                 wakeLock.safeRelease()
                 pendingResult.finish()
@@ -45,9 +47,14 @@ class SmsReceiver : BroadcastReceiver() {
 
         // A long SMS arrives as one broadcast holding every multipart PDU;
         // segments of the same sender must be joined or each shows up as its
-        // own message + notification.
-        val msgs = Telephony.Sms.Intents.getMessagesFromIntent(intent)
-            .filter { it.originatingAddress != null && !it.messageBody.isNullOrEmpty() }
+        // own message + notification. Preserve messages whose body is empty
+        // (rather than null) so valid blank SMS PDUs are not dropped silently.
+        val rawMsgs = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+        val droppedWithoutSender = rawMsgs.count { it.originatingAddress.isNullOrBlank() }
+        if (droppedWithoutSender > 0) {
+            Log.w(TAG, "Ignored $droppedWithoutSender SMS PDU(s) with missing originatingAddress")
+        }
+        val msgs = rawMsgs.filter { !it.originatingAddress.isNullOrBlank() && it.messageBody != null }
         val subId: Int = run {
             val fromIntent = intent.getIntExtra("subscription", -1)
             if (fromIntent > 0) return@run fromIntent
@@ -60,75 +67,128 @@ class SmsReceiver : BroadcastReceiver() {
             -1
         }
         for ((address, parts) in msgs.groupBy { it.originatingAddress!! }) {
-            val body = MessageBody.normalize(parts.joinToString("") { it.messageBody!! })
-
-            // Blocked sender: keep the message in the "Spam & blocked" folder
-            // (no notification, no sound) instead of dropping it.
-            if (repo.isAddressBlocked(address)) {
-                repo.receiveSpamMessage(address, body, subId = subId)
-                continue
+            try {
+                handleSenderMessage(context, repo, isDefaultHandler, address, parts, subId)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to persist incoming SMS from sender", e)
             }
+        }
+    }
 
-            // Blocked keyword: store it soft-deleted for Spam & blocked and skip
-            // the notification/sound. It does not go to Trash.
-            if (KeywordFilter.route(body, repo.settings.blockedKeywords) == KeywordFilter.Route.TRASH) {
-                repo.receiveBlockedMessage(address, body, subId = subId)
-                continue
+    private suspend fun handleSenderMessage(
+        context: Context,
+        repo: Repository,
+        isDefaultHandler: Boolean,
+        address: String,
+        parts: List<android.telephony.SmsMessage>,
+        subId: Int
+    ) {
+        val body = MessageBody.normalize(parts.joinToString("") { it.messageBody.orEmpty() })
+        val sentAt = parts.first().timestampMillis
+
+        val sysId = if (isDefaultHandler) {
+            insertIntoSystemInbox(context, address, body, sentAt, subId)
+        } else {
+            0L
+        }
+
+        // Blocked sender: keep the message in the "Spam & blocked" folder
+        // (no notification, no sound) instead of dropping it.
+        if (repo.isAddressBlocked(address)) {
+            persistWithRetry("receiveSpamMessage") {
+                repo.receiveSpamMessage(address, body, sysId = sysId, subId = subId)
             }
+            return
+        }
 
-            // A reaction sent by another of our devices arrives as text (#188):
-            // apply it to the referenced message instead of storing a bubble.
-            ReactionFallback.parse(body)?.let { reaction ->
-                val applied = repo.applyIncomingReaction(
-                    address, reaction.emoji, reaction.snippet, reaction.added
-                )
-                if (applied) continue
+        // Blocked keyword: store it soft-deleted for Spam & blocked and skip
+        // the notification/sound. It does not go to Trash.
+        if (KeywordFilter.route(body, repo.settings.blockedKeywords) == KeywordFilter.Route.TRASH) {
+            persistWithRetry("receiveBlockedMessage") {
+                repo.receiveBlockedMessage(address, body, sysId = sysId, subId = subId)
             }
+            return
+        }
 
-            var sysId = 0L
-            if (isDefaultHandler) {
-                try {
-                    val values = android.content.ContentValues().apply {
-                        put(Telephony.Sms.ADDRESS, address)
-                        put(Telephony.Sms.BODY, body)
-                        put(Telephony.Sms.DATE, System.currentTimeMillis())
-                        put(Telephony.Sms.DATE_SENT, parts.first().timestampMillis)
-                        put(Telephony.Sms.READ, 0)
-                        put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
-                        put(Telephony.Sms.SUBSCRIPTION_ID, subId)
-                    }
-                    sysId = context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
-                        ?.lastPathSegment?.toLongOrNull() ?: 0L
-                } catch (_: Exception) {
-                }
-            }
+        // A reaction sent by another of our devices arrives as text (#188):
+        // apply it to the referenced message instead of storing a bubble.
+        ReactionFallback.parse(body)?.let { reaction ->
+            val applied = repo.applyIncomingReaction(
+                address, reaction.emoji, reaction.snippet, reaction.added
+            )
+            if (applied) return
+        }
 
-            // A thread the user is already looking at is read on arrival: the
-            // badge must not climb for a message that is visible on screen, and
-            // the notification is redundant with the open chat.
-            val inForeground = ForegroundTracker.isAppInForeground
-            val threadOpen = ForegroundTracker.isConversationOpen(address)
-            val counts = NotificationPolicy.countsAsUnread(inForeground, threadOpen)
-            val convoId = repo.receiveMessage(
+        // A thread the user is already looking at is read on arrival: the
+        // badge must not climb for a message that is visible on screen, and
+        // the notification is redundant with the open chat.
+        val inForeground = ForegroundTracker.isAppInForeground
+        val threadOpen = ForegroundTracker.isConversationOpen(address)
+        val counts = NotificationPolicy.countsAsUnread(inForeground, threadOpen)
+        val convoId = persistWithRetry("receiveMessage") {
+            repo.receiveMessage(
                 address,
                 body,
                 sysId,
                 subId,
                 markUnread = counts,
-                sentAt = parts.first().timestampMillis
+                sentAt = sentAt
             )
-            // A code moves the thread to the OTP tab: the category was decided
-            // from the message that opened the thread, and a bank's OTPs arrive
-            // in the same thread as its debits.
-            if (OtpNotificationPolicy.carriesCode(body)) {
-                repo.promoteToOtpCategory(convoId, address, body)
-            }
-            if (NotificationPolicy.skipForOpenThread(inForeground, threadOpen)) continue
-            // Posted on the chat the message was just filed into, not on a fresh
-            // lookup of the sender: a group started from that chat carries the
-            // same number, and resolving it again posted the group's record for
-            // a private text (#524).
-            NotificationHelper.show(context, address, body, conversationId = convoId)
+        } ?: return
+        // A code moves the thread to the OTP tab: the category was decided
+        // from the message that opened the thread, and a bank's OTPs arrive
+        // in the same thread as its debits.
+        if (OtpNotificationPolicy.carriesCode(body)) {
+            repo.promoteToOtpCategory(convoId, address, body)
         }
+        if (NotificationPolicy.skipForOpenThread(inForeground, threadOpen)) return
+        // Posted on the chat the message was just filed into, not on a fresh
+        // lookup of the sender: a group started from that chat carries the
+        // same number, and resolving it again posted the group's record for
+        // a private text (#524).
+        NotificationHelper.show(context, address, body, conversationId = convoId)
+    }
+
+    private fun insertIntoSystemInbox(
+        context: Context,
+        address: String,
+        body: String,
+        sentAt: Long,
+        subId: Int
+    ): Long {
+        return try {
+            val values = android.content.ContentValues().apply {
+                put(Telephony.Sms.ADDRESS, address)
+                put(Telephony.Sms.BODY, body)
+                put(Telephony.Sms.DATE, System.currentTimeMillis())
+                put(Telephony.Sms.DATE_SENT, sentAt)
+                put(Telephony.Sms.READ, 0)
+                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
+                put(Telephony.Sms.SUBSCRIPTION_ID, subId)
+            }
+            context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
+                ?.lastPathSegment?.toLongOrNull() ?: 0L
+        } catch (e: Exception) {
+            Log.e(TAG, "System SMS inbox insert failed; message will still be stored locally", e)
+            0L
+        }
+    }
+
+    private fun persistWithRetry(label: String, action: () -> Long): Long? {
+        return try {
+            action()
+        } catch (first: Exception) {
+            Log.w(TAG, "$label failed on first attempt, retrying once", first)
+            try {
+                action()
+            } catch (second: Exception) {
+                Log.e(TAG, "$label failed after retry", second)
+                null
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "SmsReceiver"
     }
 }

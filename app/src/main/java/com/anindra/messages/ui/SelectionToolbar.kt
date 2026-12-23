@@ -59,6 +59,10 @@ object SelectionToolbar {
     fun selectAllCandidates(groups: List<List<Long>>, lockedIds: Set<Long>): List<Long> =
         groups.filter { group -> group.isNotEmpty() && group.none { it in lockedIds } }.flatten()
 
+    /** True when every selectable (unlocked) message id is currently selected. */
+    fun isAllSelected(selectedIds: Collection<Long>, selectableIds: Collection<Long>): Boolean =
+        selectableIds.isNotEmpty() && selectableIds.all { it in selectedIds }
+
     /** Whether Save is offered for this message, and which of the two it is.
      *  A voice note is never offered as "Save image" (#364). */
     fun saveTargetFor(mediaType: String): MmsSupport.SaveTarget? = when (mediaType) {

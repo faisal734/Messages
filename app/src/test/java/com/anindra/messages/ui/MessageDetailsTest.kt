@@ -39,7 +39,8 @@ class MessageDetailsTest {
         assertEquals(MessageDetails.Status.DELIVERED, MessageDetails.status("delivered"))
         assertEquals(MessageDetails.Status.RECEIVED, MessageDetails.status("received"))
         assertEquals(MessageDetails.Status.FAILED, MessageDetails.status("failed"))
-        assertEquals(MessageDetails.Status.SENT, MessageDetails.status("unknown"))
+        assertEquals(MessageDetails.Status.UNKNOWN, MessageDetails.status("unknown"))
+        assertEquals(MessageDetails.Status.UNKNOWN, MessageDetails.status(""))
     }
 
     @Test
@@ -99,5 +100,7 @@ class MessageDetailsTest {
         assertEquals("sending", MessageDetails.statusFromProvider(type = 4, providerStatus = 32))
         assertEquals("sending", MessageDetails.statusFromProvider(type = 6, providerStatus = 32))
         assertEquals("received", MessageDetails.statusFromProvider(type = 1, providerStatus = -1))
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 3, providerStatus = 0))
+        assertEquals("sending", MessageDetails.statusFromProvider(type = 99, providerStatus = 0))
     }
 }

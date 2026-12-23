@@ -58,4 +58,85 @@
     <string name="palette_rose">وردي</string>
     <string name="palette_teal">تركواز</string>
     <string name="palette_amber">كهرمان</string>
+    <string name="notif_display_mode_mandatory_hint">اختر طريقة عرض الإشعارات أثناء القفل للمتابعة.</string>
+
+    <string name="chat_style_shape_pill">كبسولة</string>
+    <string name="chat_style_shape_tail">ذيل بارز</string>
+    <string name="chat_style_shape_outline">بإطار</string>
+    <string name="chat_style_shape_cut">مشطوف</string>
+
+    <string name="appearance_pattern_aurora">شفق</string>
+    <string name="appearance_pattern_waves">أمواج</string>
+    <string name="appearance_pattern_sparkles">بريق</string>
+    <string name="appearance_pattern_blobs">فقاعات ناعمة</string>
+    <string name="appearance_pattern_geometric">هندسي</string>
+    <string name="appearance_pattern_grain">ملمس ناعم</string>
+    <string name="appearance_wallpaper_opacity">شفافية النمط: %1$d%%</string>
+
+    <string name="chat_style_tab_colors">الألوان</string>
+    <string name="chat_style_tab_bubbles">الفقاعات</string>
+    <string name="chat_style_tab_wallpaper">الخلفية</string>
+    <string name="chat_style_presets">قوالب سريعة</string>
+    <string name="chat_style_use_default">استخدام الافتراضي</string>
+    <string name="settings_default_chat_style_title">تنسيق المحادثات الافتراضي</string>
+    <string name="settings_default_chat_style_subtitle">شكل الفقاعات والألوان والخلفية لجميع المحادثات</string>
+    <string name="contact_chat_style_title">تخصيص المحادثة</string>
+    <string name="contact_chat_style_custom">تنسيق مخصص مفعّل</string>
+    <string name="contact_chat_style_default">يستخدم التنسيق الافتراضي</string>
+
+    <string name="chat_note_action">ملاحظة خاصة</string>
+    <string name="chat_note_add">إضافة ملاحظة</string>
+    <string name="chat_note_edit">تعديل الملاحظة</string>
+    <string name="chat_note_title">ملاحظة على الرسالة</string>
+    <string name="chat_note_hint">ملاحظة خاصة تُحفظ محلياً على جهازك فقط…</string>
+    <string name="chat_note_delete">حذف</string>
+    <string name="chat_note_save">حفظ</string>
+
+    <string name="message_detail_more">تفاصيل إضافية</string>
+    <string name="message_detail_less">أقل</string>
+    <string name="message_detail_chars_parts">%1$d حرف · %2$d جزء</string>
+
+    <string name="settings_scheduled_enable_title">تفعيل الرسائل المجدولة</string>
+    <string name="settings_system_notif_title">إعدادات إشعارات النظام</string>
+
+    <string name="reply_excerpt_quick_title">مقاطع سريعة</string>
+
+    <string name="chat_message_count">%1$d رسالة</string>
+    <string name="chat_delete_forever_title">حذف نهائي؟</string>
+    <string name="chat_delete_forever_message">سيتم حذف هذه الرسالة نهائياً ولا يمكن استرجاعها.</string>
+    <string name="chat_delete_forever_action">حذف نهائي</string>
+    <string name="chat_swipe_trash">نقل إلى سلة المحذوفات</string>
+    <string name="chat_swipe_delete_forever">حذف نهائي</string>
+    <string name="chat_swipe_reply">رد</string>
+    <string name="chat_deselect_all">إلغاء تحديد الكل</string>
+    <string name="chat_delayed_canceled_toast">تم إلغاء الإرسال</string>
+    <string name="chat_selected_of_total">تم تحديد %1$d من %2$d</string>
+    <string name="chat_selected_count_only">تم تحديد %1$d</string>
+
+    <string name="msg_swipe_section_title">إيماءات التمرير داخل المحادثة</string>
+    <string name="msg_swipe_enable_title">تفعيل التمرير على الرسائل</string>
+    <string name="msg_swipe_enable_subtitle">تمرير فقاعات الرسائل للوصول السريع للإجراءات</string>
+    <string name="msg_swipe_action_menu">قائمة الخيارات (حذف نهائي، سلة المحذوفات، ملاحظة)</string>
+    <string name="msg_swipe_haptics_title">الاهتزاز عند التمرير</string>
+    <string name="msg_swipe_reset_defaults">إعادة التعيين للافتراضي</string>
+    <string name="msg_swipe_footer">ينطبق على الرسائل داخل المحادثات. تبقى جهتا اليمين واليسار ثابتتين، والافتراضي: اليسار يعرض خيارات الحذف والملاحظة، واليمين للرد على الرسالة.</string>
+
+    <string name="onboarding_title">مرحباً بك في الرسائل</string>
+    <string name="onboarding_subtitle">إعداد سريع لتفعيل الرسائل وجهات الاتصال والتنبيهات في ثوانٍ.</string>
+    <string name="onboarding_progress_label">جاهزية الإعداد</string>
+    <string name="onboarding_progress_count">%1$d / %2$d جاهز</string>
+    <string name="onboarding_step_default_title">تطبيق الرسائل الافتراضي</string>
+    <string name="onboarding_step_default_subtitle">لإرسال واستقبال وإدارة الرسائل النصية والوسائط بشكل كامل</string>
+    <string name="onboarding_step_sms_title">صلاحيات الرسائل</string>
+    <string name="onboarding_step_sms_subtitle">قراءة واستقبال وإرسال الرسائل النصية على جهازك</string>
+    <string name="onboarding_step_contacts_title">جهات الاتصال</string>
+    <string name="onboarding_step_contacts_subtitle">إظهار أسماء وصور الأشخاص داخل المحادثات</string>
+    <string name="onboarding_step_notifications_title">الإشعارات</string>
+    <string name="onboarding_step_notifications_subtitle">استلام تنبيهات فورية عند وصول رسائل جديدة</string>
+    <string name="onboarding_allow">سماح</string>
+    <string name="onboarding_granted">مفعّل</string>
+    <string name="onboarding_cta_default">تعيين كافتراضي</string>
+    <string name="onboarding_cta_start">ابدأ الاستخدام</string>
+    <string name="onboarding_skip">تخطي حالياً</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

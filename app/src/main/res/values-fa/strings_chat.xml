@@ -256,4 +256,5 @@
     <string name="custom_cat_comma_hint">موارد را با ویرگول جدا کنید</string>
     <string name="custom_cat_manual_only">افزودن دستی</string>
     <string name="custom_cat_assign_title">افزودن به دسته‌بندی</string>
+    <string name="message_status_unknown">وضعیت نامشخص</string>
 </resources>

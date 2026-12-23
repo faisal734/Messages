@@ -255,4 +255,5 @@
     <string name="custom_cat_comma_hint">複数はカンマで区切ってください</string>
     <string name="custom_cat_manual_only">手動で追加</string>
     <string name="custom_cat_assign_title">カテゴリに追加</string>
+    <string name="message_status_unknown">ステータス不明</string>
 </resources>

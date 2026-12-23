@@ -55,4 +55,20 @@ class AppearanceOptionsTest {
         assertEquals(0xFFL, (darkPartner ushr 24) and 0xFFL)
         assertNotEquals(darkBase, darkPartner)
     }
+
+    @Test
+    fun newWallpaperPatternsHaveVisualAndDefaultFullOpacity() {
+        assertEquals(11, WallpaperPattern.entries.size)
+        assertEquals(100, WallpaperConfig().patternOpacityPercent)
+        listOf(
+            WallpaperPattern.AURORA,
+            WallpaperPattern.WAVES,
+            WallpaperPattern.SPARKLES,
+            WallpaperPattern.BLOBS,
+            WallpaperPattern.GEOMETRIC,
+            WallpaperPattern.GRAIN
+        ).forEach { pattern ->
+            assertTrue(WallpaperConfig(pattern = pattern, patternOpacityPercent = 65).hasVisual)
+        }
+    }
 }

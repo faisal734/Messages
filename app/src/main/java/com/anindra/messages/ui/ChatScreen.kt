@@ -122,13 +122,19 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StickyNote2
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -138,6 +144,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -157,6 +166,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -198,9 +208,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -412,16 +424,29 @@ internal fun ChatBubble(
     bubbleMetaDisplay: BubbleMetaDisplay = BubbleMetaDisplay.TIME_AND_STATUS,
     showDetails: Boolean = false,
     onPhoneClick: (String, String) -> Unit = { _, _ -> },
-    onQuoteClick: (String) -> Unit = {}
+    onQuoteClick: (String) -> Unit = {},
+    note: String = "",
+    onEditNote: () -> Unit = {}
 ) {
     val cs = MaterialTheme.colorScheme
     val outgoingBg = chatStyle.outgoingArgb?.let { Color(it) } ?: cs.waOutgoingBubble
     val outgoingInk = chatStyle.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.waOnOutgoingBubble
     val incomingBg = chatStyle.incomingArgb?.let { Color(it) } ?: cs.waIncomingBubble
     val incomingInk = chatStyle.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.waOnIncomingBubble
-    val bubbleFill = if (isSelected) cs.selectedBubble else if (msg.isMe) outgoingBg else incomingBg
-    val bubbleInk = if (isSelected) cs.onSelectedBubble else if (msg.isMe) outgoingInk else incomingInk
-    val bubbleMetaInk = if (isSelected) cs.onSelectedBubble.copy(alpha = 0.8f) else bubbleInk.copy(alpha = 0.65f)
+    val baseFill = if (isSelected) cs.selectedBubble else if (msg.isMe) outgoingBg else incomingBg
+    val isOutlinedBubble = chatStyle.shape.isOutlined && !isSelected
+    val useGradientBubble = (chatStyle.gradientBubbles || LocalGradientBubbles.current) &&
+        msg.isMe && !isSelected && !isOutlinedBubble
+    val gradientPartnerColor = baseFill.gradientPartner()
+    val bubbleFill = if (isOutlinedBubble) baseFill.copy(alpha = if (msg.isMe) 0.2f else 0.14f) else baseFill
+    val bubbleInk = when {
+        isSelected -> cs.onSelectedBubble
+        isOutlinedBubble -> cs.onSurface
+        useGradientBubble -> contrastInkForColors(baseFill, gradientPartnerColor)
+        msg.isMe -> outgoingInk
+        else -> incomingInk
+    }
+    val bubbleMetaInk = if (isSelected) cs.onSelectedBubble.copy(alpha = 0.8f) else bubbleInk.copy(alpha = 0.68f)
     val bubbleAccent = chatStyle.accentArgb?.let { Color(it) } ?: cs.primary
     val context = LocalContext.current
     var pendingUrl by remember { mutableStateOf<String?>(null) }
@@ -647,13 +672,13 @@ internal fun ChatBubble(
                     )
                 } else {
                     val isLight = cs.background.luminance() > 0.5f
-                    val useGradient = (chatStyle.gradientBubbles || LocalGradientBubbles.current) &&
-                        msg.isMe && !isSelected
-                    val bubbleShape = corners.toShape()
-                    val gradientPartner = bubbleFill.gradientPartner()
-                    val gradientMid = androidx.compose.ui.graphics.lerp(bubbleFill, gradientPartner, 0.48f)
+                    val useGradient = useGradientBubble
+                    val bubbleShape = chatStyle.shape.composeShape(position, msg.isMe)
+                    val gradientPartner = gradientPartnerColor
+                    val gradientMid = androidx.compose.ui.graphics.lerp(baseFill, gradientPartner, 0.48f)
                     val bubbleBorder = when {
                         isSearchFocus -> BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha))
+                        isOutlinedBubble -> BorderStroke(1.5.dp, if (msg.isMe) bubbleAccent else bubbleAccent.copy(alpha = 0.55f))
                         isLight && !isSelected && !msg.isMe -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.48f))
                         isLight && !isSelected && msg.isMe -> BorderStroke(0.75.dp, bubbleAccent.copy(alpha = 0.16f))
                         else -> null
@@ -662,15 +687,15 @@ internal fun ChatBubble(
                         color = if (useGradient) Color.Transparent else bubbleFill,
                         shape = bubbleShape,
                         border = bubbleBorder,
-                        tonalElevation = if (useGradient) 0.dp else 0.5.dp,
-                        shadowElevation = if (isLight && !isSelected) 1.5.dp else 0.5.dp,
+                        tonalElevation = if (useGradient || isOutlinedBubble) 0.dp else 0.5.dp,
+                        shadowElevation = if (isLight && !isSelected && !isOutlinedBubble) 1.5.dp else 0.dp,
                         modifier = Modifier
                             .widthIn(max = 300.dp)
                             .then(
                                 if (useGradient) {
                                     Modifier.background(
                                         brush = Brush.linearGradient(
-                                            colors = listOf(bubbleFill, gradientMid, gradientPartner)
+                                            colors = listOf(baseFill, gradientMid, gradientPartner)
                                         ),
                                         shape = bubbleShape
                                     )
@@ -825,11 +850,38 @@ internal fun ChatBubble(
                 }
             }
 
-            ExpandableMessageDetailsCard(
-                msg = msg,
-                visible = showDetails,
-                deliveryReports = deliveryReports
-            )
+            if (!isLockedAndHidden && note.isNotBlank()) {
+                Surface(
+                    onClick = onEditNote,
+                    shape = RoundedCornerShape(12.dp),
+                    color = cs.tertiaryContainer.copy(alpha = 0.72f),
+                    border = BorderStroke(0.5.dp, cs.tertiary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .padding(top = 3.dp)
+                        .widthIn(max = 260.dp)
+                        .testTag("message_note_pill")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.StickyNote2,
+                            contentDescription = null,
+                            tint = cs.onTertiaryContainer,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onTertiaryContainer,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1188,7 +1240,7 @@ fun ChatScreen(
     val bubbleMetaDisplay = remember(settingsRevision) { vm.settings.bubbleMetaDisplay }
     val chatWallpaperStyle = remember(settingsRevision) { vm.settings.chatWallpaperStyle }
     val quickTemplates = remember(settingsRevision) { vm.settings.quickTemplates }
-    val chatStyle = remember(settingsRevision, conversationId) { vm.settings.chatStyleFor(conversationId) }
+    val chatStyle = remember(settingsRevision, conversationId) { vm.settings.effectiveChatStyleFor(conversationId) }
     val autoDeleteConfig = remember(settingsRevision, conversationId) { vm.settings.chatAutoDeleteFor(conversationId) }
     val isSavedMessages = remember(convo?.address) { SavedMessages.isSaved(convo?.address) }
     var showTemplatesSheet by remember { mutableStateOf(false) }
@@ -1357,6 +1409,10 @@ fun ChatScreen(
     var showForwardPicker by remember { mutableStateOf(false) }
 
     var detailsMessage by remember { mutableStateOf<Message?>(null) }
+    var noteTargetMessage by remember { mutableStateOf<Message?>(null) }
+    var permanentDeleteMessageTarget by remember { mutableStateOf<Message?>(null) }
+    var swipedMessageId by remember { mutableStateOf<Long?>(null) }
+    val hapticFeedback = LocalHapticFeedback.current
     var reminderTargetMessage by remember { mutableStateOf<Message?>(null) }
     var customReminderMessage by remember { mutableStateOf<Message?>(null) }
     // The row the viewer is showing, not just its URI: Save writes the
@@ -2018,12 +2074,18 @@ fun ChatScreen(
                     ?.let { SelectionToolbar.saveTargetFor(it.mediaType) }
                 val singleReplyable = messages.singleOrNull { it.id in selectedMessageIds }
                     ?.takeIf { it.body.isNotBlank() && !it.locked }
+                val lockedIds = messages.filter { it.locked }.map { it.id }.toSet()
+                val selectableIds = SelectionToolbar.selectAllCandidates(selectionGroups(messages), lockedIds)
+                val allSelected = SelectionToolbar.isAllSelected(selectedMessageIds, selectableIds)
                 MessageSelectionToolbar(
                     count = selectedMessageIds.size,
                     allLocked = messages.filter { it.id in selectedMessageIds }.all { it.locked },
                     allStarred = messages.filter { it.id in selectedMessageIds }
                         .let { sel -> sel.isNotEmpty() && sel.all { it.starred } },
+                    totalSelectableCount = selectableIds.size,
+                    allSelected = allSelected,
                     onSelectAll = { selectAllMessages() },
+                    onDeselectAll = { clearSelection() },
                     onSelectText = messages.firstOrNull { it.id in selectedMessageIds }
                         ?.takeIf { it.body.isNotBlank() }
                         ?.let { m -> { startTextSelection(m.id) } },
@@ -2043,6 +2105,14 @@ fun ChatScreen(
                         reminderTargetMessage = messages.firstOrNull { it.id in selectedMessageIds }
                         clearSelection()
                     },
+                    onNote = messages.singleOrNull { it.id in selectedMessageIds }
+                        ?.takeIf { !it.locked }
+                        ?.let { target ->
+                            {
+                                noteTargetMessage = target
+                                clearSelection()
+                            }
+                        },
                     onReply = singleReplyable?.let { target ->
                         {
                             val snippet = MessageReplyCodec.makeSnippet(target.body, isExcerpt = false)
@@ -2093,6 +2163,7 @@ fun ChatScreen(
                 isFavorite = convo?.isFavorite == true,
                 autoDeleteConfig = autoDeleteConfig,
                 starredCount = starredCount,
+                messageCount = if (messages.isNotEmpty()) messages.size else (convo?.messageCount ?: 0),
                 onToggleFavorite = if (isSavedMessages) null else {
                     {
                         val next = convo?.isFavorite != true
@@ -2284,13 +2355,22 @@ fun ChatScreen(
                         delayedSend?.let { item ->
                             DelayedSendBanner(
                                 item = item,
-                                onSendNow = { vm.sendDelayedNow(conversationId) },
+                                onSendNow = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    vm.sendDelayedNow(conversationId)
+                                },
                                 onCancel = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                     val canceled = vm.cancelDelayedSend(conversationId)
                                     if (draft.isBlank() && !canceled.isNullOrEmpty()) {
                                         draft = canceled
                                         vm.saveDraft(conversationId, canceled)
                                     }
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.chat_delayed_canceled_toast),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             )
                         }
@@ -2298,7 +2378,8 @@ fun ChatScreen(
                     pendingReply?.let { reply ->
                         ReplyPreviewBar(
                             reply = reply,
-                            onDismiss = { pendingReply = null }
+                            onDismiss = { pendingReply = null },
+                            accentColorOverride = chatStyle.accentArgb?.let { Color(it) }
                         )
                     }
                     InputBar(
@@ -2531,6 +2612,11 @@ fun ChatScreen(
         val globalWallpaper = LocalWallpaperConfig.current
         val effectiveWallpaper = if (chatStyle.wallpaper.hasVisual) chatStyle.wallpaper else globalWallpaper
         val floatingDateEnabled = LocalFloatingDatePill.current
+        LaunchedEffect(selectionActive, listState.isScrollInProgress) {
+            if (selectionActive || listState.isScrollInProgress) {
+                swipedMessageId = null
+            }
+        }
         val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
         val listContentPadding = if (frostedBars) {
             PaddingValues(
@@ -2643,6 +2729,79 @@ fun ChatScreen(
                                 }
                             }
                         }
+                        val msgSwipeEnabled = remember(settingsRevision) { vm.settings.messageSwipeEnabled }
+                        val msgSwipeLeft = remember(settingsRevision) { vm.settings.messageSwipeLeftAction }
+                        val msgSwipeRight = remember(settingsRevision) { vm.settings.messageSwipeRightAction }
+                        val msgSwipeHaptics = remember(settingsRevision) { vm.settings.messageSwipeHapticsEnabled }
+                        val msgTrayTrash = remember(settingsRevision) { vm.settings.messageSwipeTrayTrash }
+                        val msgTrayForever = remember(settingsRevision) { vm.settings.messageSwipeTrayDeleteForever }
+                        val msgTrayNote = remember(settingsRevision) { vm.settings.messageSwipeTrayNote }
+                        SwipeableMessageItem(
+                            enabled = msgSwipeEnabled && !selectionActive && !msg.locked,
+                            canReply = msg.body.isNotBlank() && !msg.locked && SavedMessages.canCompose(convo?.address ?: ""),
+                            hasBody = msg.body.isNotBlank(),
+                            isRevealed = swipedMessageId == msg.id,
+                            leftAction = msgSwipeLeft,
+                            rightAction = msgSwipeRight,
+                            hapticsEnabled = msgSwipeHaptics,
+                            showTrayNote = msgTrayNote,
+                            showTrayTrash = msgTrayTrash,
+                            showTrayDeleteForever = msgTrayForever,
+                            onRevealChange = { open ->
+                                swipedMessageId = when {
+                                    open -> msg.id
+                                    swipedMessageId == msg.id -> null
+                                    else -> swipedMessageId
+                                }
+                            },
+                            onReply = {
+                                val snippet = MessageReplyCodec.makeSnippet(msg.body, isExcerpt = false)
+                                if (snippet.isNotEmpty()) {
+                                    pendingReply = PendingReply(msg.id, snippet, isExcerpt = false)
+                                    fieldFocus.requestFocus()
+                                }
+                            },
+                            onAddNote = { noteTargetMessage = msg },
+                            onMoveToTrash = {
+                                vm.deleteMessage(msg.id)
+                                scope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = context.getString(R.string.chat_message_deleted),
+                                        actionLabel = context.getString(R.string.action_undo),
+                                        duration = SnackbarDuration.Long
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        vm.restoreMessage(msg.id)
+                                    }
+                                }
+                            },
+                            onDeleteForever = { permanentDeleteMessageTarget = msg },
+                            onToggleStar = {
+                                val next = !msg.starred
+                                vm.setStarred(listOf(msg.id), next)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(if (next) R.string.chat_starred else R.string.chat_unstarred),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            onCopy = {
+                                val text = if (vm.settings.hideLinks) hideUrls(msg.body) else msg.body
+                                if (text.isNotBlank()) {
+                                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    cm.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.chat_messages_label), text))
+                                    Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            onForward = {
+                                if (!vm.settings.forwardingEnabled) {
+                                    Toast.makeText(context, context.getString(R.string.settings_forwarding_subtitle), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    forwardingMessageIds = listOf(msg.id)
+                                    showForwardPicker = true
+                                }
+                            }
+                        ) {
                         ChatBubble(
                             msg = msg,
                             albumMessages = albumMessages,
@@ -2656,15 +2815,13 @@ fun ChatScreen(
                                 null
                             },
                             onTap = {
-                                if (selectionActive) toggleRowSelection(rowIds)
-                                else {
+                                if (swipedMessageId != null) {
+                                    swipedMessageId = null
+                                } else if (selectionActive) {
+                                    toggleRowSelection(rowIds)
+                                } else {
                                     lastRevealAt = android.os.SystemClock.uptimeMillis()
-                                    android.util.Log.d(
-                                        "ChatScroll",
-                                        "reveal toggled; bottom follow held back"
-                                    )
-                                    if (isRevealed) revealed.removeAll(rowIds.toSet())
-                                    else revealed.addAll(rowIds)
+                                    detailsMessage = msg
                                 }
                             },
                             // Selection still wins over the preview, otherwise a
@@ -2719,8 +2876,11 @@ fun ChatScreen(
                                     jumpTargetId = messages[targetIdx].id
                                     jumpNonce++
                                 }
-                            }
+                            },
+                            note = remember(settingsRevision, msg.id) { vm.settings.messageNoteFor(msg.id) },
+                            onEditNote = { noteTargetMessage = msg }
                         )
+                        }
                     }
                 }
             }
@@ -2951,11 +3111,49 @@ fun ChatScreen(
         )
     }
 
+    permanentDeleteMessageTarget?.let { target ->
+        PermanentDeleteMessageDialog(
+            onConfirm = {
+                permanentDeleteMessageTarget = null
+                vm.deleteMessageForever(target.id)
+            },
+            onDismiss = { permanentDeleteMessageTarget = null }
+        )
+    }
+
     detailsMessage?.let { detail ->
+        val existingNote = remember(settingsRevision, detail.id) {
+            vm.settings.messageNoteFor(detail.id)
+        }
         MessageDetailsDialog(
             message = detail,
             address = convo?.address ?: "",
+            note = existingNote,
+            onEditNote = {
+                noteTargetMessage = detail
+                detailsMessage = null
+            },
             onDismiss = { detailsMessage = null }
+        )
+    }
+
+    noteTargetMessage?.let { target ->
+        val existingNote = remember(settingsRevision, target.id) {
+            vm.settings.messageNoteFor(target.id)
+        }
+        MessageNoteEditorDialog(
+            initialNote = existingNote,
+            onSave = { text ->
+                vm.settings.setMessageNote(target.id, text)
+                noteTargetMessage = null
+            },
+            onDelete = if (existingNote.isNotBlank()) {
+                {
+                    vm.settings.clearMessageNote(target.id)
+                    noteTargetMessage = null
+                }
+            } else null,
+            onDismiss = { noteTargetMessage = null }
         )
     }
 
@@ -3230,26 +3428,44 @@ internal fun MessageSelectionToolbar(
     onShare: () -> Unit,
     onViewDetails: () -> Unit,
     onRemind: (() -> Unit)? = null,
+    onNote: (() -> Unit)? = null,
     onReply: (() -> Unit)? = null,
     onReplyExcerpt: (() -> Unit)? = null,
     onDelete: () -> Unit,
-    onLockUnlock: () -> Unit
+    onLockUnlock: () -> Unit,
+    totalSelectableCount: Int = 0,
+    allSelected: Boolean = false,
+    onDeselectAll: (() -> Unit)? = null
 ) {
+    val cs = MaterialTheme.colorScheme
     var overflow by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth()) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.chatBar,
-            navigationIconContentColor = MaterialTheme.colorScheme.primary,
-            titleContentColor = MaterialTheme.colorScheme.primary,
-            actionIconContentColor = MaterialTheme.colorScheme.primary
+            containerColor = cs.chatBar,
+            navigationIconContentColor = cs.primary,
+            titleContentColor = cs.primary,
+            actionIconContentColor = cs.primary
         ),
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.icon_cancel_selection), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Close, stringResource(R.string.icon_cancel_selection), tint = cs.primary)
             }
         },
         title = {
-            Text(count.toString().inAppNumerals(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = if (totalSelectableCount > 0) {
+                    "${count.toString().inAppNumerals()} / ${totalSelectableCount.toString().inAppNumerals()}"
+                } else {
+                    count.toString().inAppNumerals()
+                },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = cs.primary,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.testTag("selection_count_text")
+            )
         },
         actions = {
             if (count == 1 && onReply != null) {
@@ -3303,8 +3519,19 @@ internal fun MessageSelectionToolbar(
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.chat_select_all)) },
-                            onClick = { overflow = false; onSelectAll() }
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (allSelected && onDeselectAll != null) R.string.chat_deselect_all
+                                        else R.string.chat_select_all
+                                    )
+                                )
+                            },
+                            onClick = {
+                                overflow = false
+                                if (allSelected && onDeselectAll != null) onDeselectAll()
+                                else onSelectAll()
+                            }
                         )
                         if (onSelectText != null) {
                             DropdownMenuItem(
@@ -3338,6 +3565,16 @@ internal fun MessageSelectionToolbar(
                                     onClick = { overflow = false; onRemind() }
                                 )
                             }
+                            if (onNote != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.chat_note_action)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.StickyNote2, contentDescription = null)
+                                    },
+                                    onClick = { overflow = false; onNote() },
+                                    modifier = Modifier.testTag("toolbar_note_action")
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.chat_share)) },
                                 onClick = { overflow = false; onShare() }
@@ -3352,6 +3589,67 @@ internal fun MessageSelectionToolbar(
             }
         }
     )
+    Surface(
+        color = cs.surfaceContainerHigh,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (totalSelectableCount > 0) {
+                        stringResource(
+                            R.string.chat_selected_of_total,
+                            count,
+                            totalSelectableCount
+                        ).inAppNumerals()
+                    } else {
+                        stringResource(R.string.chat_selected_count_only, count).inAppNumerals()
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(Modifier.width(8.dp))
+                TextButton(
+                    onClick = {
+                        if (allSelected && onDeselectAll != null) onDeselectAll()
+                        else onSelectAll()
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("toolbar_select_all_button")
+                ) {
+                    Icon(
+                        imageVector = if (allSelected && onDeselectAll != null) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (allSelected && onDeselectAll != null) R.string.chat_deselect_all
+                            else R.string.chat_select_all
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+        }
+    }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -3450,6 +3748,7 @@ internal fun ChatTopBar(
     isFavorite: Boolean = false,
     autoDeleteConfig: com.anindra.messages.data.ChatAutoDeleteConfig = com.anindra.messages.data.ChatAutoDeleteConfig.DISABLED,
     starredCount: Int = 0,
+    messageCount: Int = 0,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenStarred: (() -> Unit)? = null,
     onBack: () -> Unit,
@@ -3534,14 +3833,27 @@ internal fun ChatTopBar(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.width(4.dp))
+                            val autoLabel = stringResource(autoDeleteConfig.duration.labelRes())
+                            val subtitleText = if (messageCount > 0) {
+                                "$autoLabel · ${stringResource(R.string.chat_message_count, messageCount).inAppNumerals()}"
+                            } else autoLabel
                             Text(
-                                text = stringResource(autoDeleteConfig.duration.labelRes()),
+                                text = subtitleText,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    } else if (messageCount > 0) {
+                        Text(
+                            text = stringResource(R.string.chat_message_count, messageCount).inAppNumerals(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("chat_header_message_count")
+                        )
                     }
                 }
             }
@@ -3976,7 +4288,7 @@ private fun rememberLinkedText(
     searchQuery: String? = null,
     searchHighlightAlpha: Float = 1f
 ): AnnotatedString {
-    val linkColor = if (highlight) textColor.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary
+    val linkColor = if (highlight) textColor.copy(alpha = 0.92f) else MaterialTheme.colorScheme.primary
     val searchBackground = MaterialTheme.colorScheme.tertiaryContainer.copy(
         alpha = 0.6f * searchHighlightAlpha.coerceIn(0f, 1f)
     )
@@ -4119,14 +4431,16 @@ internal fun LinkWarningDialog(url: String, onDismiss: () -> Unit, onOpen: () ->
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MessageDetailsDialog(
     message: Message,
     address: String,
+    note: String = "",
+    onEditNote: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val kind = MessageDetails.kind(message.transport)
     val toSelf = MessageDetails.direction(message.isMe) == MessageDetails.Direction.TO
     val status = MessageDetails.status(message.status)
     val context = LocalContext.current
@@ -4138,6 +4452,7 @@ internal fun MessageDetailsDialog(
         MessageDetails.Status.RECEIVED -> stringResource(R.string.message_status_received)
         MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
         MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
+        MessageDetails.Status.UNKNOWN -> stringResource(R.string.message_status_unknown)
         MessageDetails.Status.SENT -> stringResource(R.string.message_status_sent)
     }
     val statusIcon = when (status) {
@@ -4146,6 +4461,7 @@ internal fun MessageDetailsDialog(
         MessageDetails.Status.RECEIVED -> Icons.Rounded.Check
         MessageDetails.Status.FAILED -> Icons.Rounded.ErrorOutline
         MessageDetails.Status.SAVED -> Icons.Rounded.Bookmark
+        MessageDetails.Status.UNKNOWN -> Icons.Rounded.Info
         MessageDetails.Status.SENT -> Icons.Rounded.Check
     }
     val statusBg = when (status) {
@@ -4160,176 +4476,307 @@ internal fun MessageDetailsDialog(
         MessageDetails.Status.SENDING -> cs.onSecondaryContainer
         else -> cs.primary
     }
-    val kindText = if (kind == MessageDetails.Kind.LOCAL) stringResource(R.string.message_status_saved)
-    else MessageDetails.kindLabel(kind)
     val peerText = if (SavedMessages.isSaved(address)) stringResource(R.string.saved_messages_title)
     else formatPhoneNumber(address)
+    val timeText = formatDateTime(message.timestamp, DateStyle.Day, is24Hour, calendar).inAppNumerals()
+    val delivery = MessageDetails.deliveryDetailState(message)
+    var expanded by remember(message.id) { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("message_details_dialog"),
-        title = { Text(stringResource(R.string.message_details_title)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = cs.surfaceContainerHigh,
+        modifier = Modifier.testTag("message_details_dialog")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Compact status header card
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = statusBg,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = statusBg,
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(cs.surface.copy(alpha = 0.78f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(cs.surface.copy(alpha = 0.72f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(statusIcon, contentDescription = null, tint = statusFg, modifier = Modifier.size(22.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = statusLabel,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = statusFg
-                            )
-                            Text(
-                                text = peerText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = statusFg.copy(alpha = 0.85f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = cs.surface.copy(alpha = 0.75f)
-                        ) {
-                            Text(
-                                text = kindText,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = statusFg,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                        Icon(
+                            statusIcon,
+                            contentDescription = null,
+                            tint = statusFg,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
-                }
-
-                val preview = if (message.locked) stringResource(R.string.chat_locked_preview) else message.body
-                if (preview.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = cs.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = preview,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = cs.onSurface,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            text = statusLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = statusFg
+                        )
+                        Text(
+                            text = peerText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = statusFg.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Text(
+                        text = timeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = statusFg.copy(alpha = 0.9f)
+                    )
                 }
+            }
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = cs.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+            // Concise timeline pill
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = cs.surface,
+                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.3f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DetailTimelineStep(
-                            icon = if (toSelf) Icons.Rounded.Check else Icons.Rounded.Schedule,
-                            label = stringResource(if (toSelf) R.string.message_detail_sent else R.string.message_detail_receive_row),
-                            value = formatDateTime(message.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals()
-                        )
-                        gregorianCompanion(message.timestamp, calendar)?.let {
-                            DetailRow(stringResource(R.string.message_detail_gregorian), it.inAppNumerals())
+                    DetailTimelineStep(
+                        icon = if (toSelf) Icons.Rounded.Check else Icons.Rounded.Schedule,
+                        label = stringResource(
+                            if (toSelf) R.string.message_detail_sent else R.string.message_detail_receive_row
+                        ),
+                        value = formatDateTime(message.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals()
+                    )
+                    when (delivery) {
+                        is MessageDetails.DeliveryDetailState.Exact -> {
+                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+                            DetailTimelineStep(
+                                icon = Icons.Rounded.DoneAll,
+                                label = stringResource(R.string.message_detail_delivered),
+                                value = formatDateTime(delivery.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals(),
+                                tint = cs.primary
+                            )
                         }
-                        when (val delivery = MessageDetails.deliveryDetailState(message)) {
-                            is MessageDetails.DeliveryDetailState.Exact -> {
-                                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
-                                DetailTimelineStep(
-                                    icon = Icons.Rounded.DoneAll,
-                                    label = stringResource(R.string.message_detail_delivered),
-                                    value = formatDateTime(delivery.timestamp, DateStyle.DayWithYear, is24Hour, calendar).inAppNumerals(),
-                                    tint = cs.primary
-                                )
-                            }
-                            MessageDetails.DeliveryDetailState.DeliveredNoTime -> {
-                                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
-                                DetailTimelineStep(
-                                    icon = Icons.Rounded.DoneAll,
-                                    label = stringResource(R.string.message_detail_delivered),
-                                    value = stringResource(R.string.message_detail_time_unavailable),
-                                    tint = cs.primary
-                                )
-                            }
-                            MessageDetails.DeliveryDetailState.None -> Unit
+                        MessageDetails.DeliveryDetailState.DeliveredNoTime -> {
+                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+                            DetailTimelineStep(
+                                icon = Icons.Rounded.DoneAll,
+                                label = stringResource(R.string.message_detail_delivered),
+                                value = stringResource(R.string.message_detail_time_unavailable),
+                                tint = cs.primary
+                            )
                         }
-                        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
-                        DetailRow(
-                            stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
-                            peerText
-                        )
-                        if (kind == MessageDetails.Kind.SMS && message.body.isNotBlank() && !message.locked) {
-                            val stats = SmsSegmentCounter.count(message.body)
-                            val segmentText = (
-                                "${message.body.length} · ${stats.segments} " +
-                                    if (stats.isUnicode) "UCS-2" else "GSM"
-                                ).inAppNumerals()
-                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
-                            DetailRow(kindText, segmentText)
-                        }
+                        MessageDetails.DeliveryDetailState.None -> Unit
                     }
-                }
-                if (status == MessageDetails.Status.FAILED && message.isMe) {
-                    val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(context, message.id)
-                    val detail = com.anindra.messages.sms.SmsSendTracker.failureDetailOf(context, message.id)
-                    if (reason != null) {
-                        val baseReason = stringResource(reason.messageRes())
-                        val fullReason = if (detail.isNotBlank()) "$baseReason ($detail)" else baseReason
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = cs.errorContainer,
-                            modifier = Modifier.fillMaxWidth()
+
+                    AnimatedVisibility(visible = expanded) {
+                        Column(
+                            modifier = Modifier.padding(top = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = cs.onErrorContainer,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = fullReason,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = cs.onErrorContainer
+                            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+                            gregorianCompanion(message.timestamp, calendar)?.let {
+                                DetailRow(stringResource(R.string.message_detail_gregorian), it.inAppNumerals())
+                            }
+                            DetailRow(
+                                stringResource(if (toSelf) R.string.message_detail_to else R.string.message_detail_from),
+                                peerText
+                            )
+                            if (message.body.isNotBlank() && !message.locked) {
+                                val stats = SmsSegmentCounter.count(message.body)
+                                DetailRow(
+                                    stringResource(R.string.message_details_title),
+                                    stringResource(
+                                        R.string.message_detail_chars_parts,
+                                        message.body.length,
+                                        stats.segments
+                                    ).inAppNumerals()
                                 )
                             }
                         }
                     }
                 }
             }
+
+            if (note.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = cs.tertiaryContainer.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.StickyNote2,
+                            contentDescription = null,
+                            tint = cs.onTertiaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onTertiaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            if (status == MessageDetails.Status.FAILED && message.isMe) {
+                val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(context, message.id)
+                val detail = com.anindra.messages.sms.SmsSendTracker.failureDetailOf(context, message.id)
+                if (reason != null) {
+                    val baseReason = stringResource(reason.messageRes())
+                    val fullReason = if (detail.isNotBlank()) "$baseReason ($detail)" else baseReason
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = cs.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ErrorOutline,
+                                contentDescription = null,
+                                tint = cs.onErrorContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = fullReason,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Expand toggle + actions row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { expanded = !expanded },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(
+                            if (expanded) R.string.message_detail_less else R.string.message_detail_more
+                        )
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (onEditNote != null && !message.locked) {
+                    OutlinedButton(
+                        onClick = onEditNote,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("message_details_note_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.StickyNote2,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            stringResource(
+                                if (note.isBlank()) R.string.chat_note_add else R.string.chat_note_edit
+                            )
+                        )
+                    }
+                }
+                Button(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.chat_close))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MessageNoteEditorDialog(
+    initialNote: String,
+    onSave: (String) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit
+) {
+    var draft by remember(initialNote) { mutableStateOf(initialNote) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.StickyNote2, contentDescription = null) },
+        title = { Text(stringResource(R.string.chat_note_title)) },
+        text = {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text(stringResource(R.string.chat_note_hint)) },
+                maxLines = 4,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("message_note_input")
+            )
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_close)) }
+            TextButton(
+                onClick = { onSave(draft) },
+                modifier = Modifier.testTag("message_note_save")
+            ) {
+                Text(stringResource(R.string.chat_note_save))
+            }
+        },
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = onDelete,
+                        modifier = Modifier.testTag("message_note_delete")
+                    ) {
+                        Text(
+                            stringResource(R.string.chat_note_delete),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
         }
     )
 }

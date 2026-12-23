@@ -58,4 +58,85 @@
     <string name="palette_rose">गुलाबी</string>
     <string name="palette_teal">टील</string>
     <string name="palette_amber">अंबर</string>
+    <string name="notif_display_mode_mandatory_hint">आगे बढ़ने के लिए लॉक रहने पर सूचनाएँ कैसे दिखें, यह चुनें।</string>
+
+    <string name="chat_style_shape_pill">पिल</string>
+    <string name="chat_style_shape_tail">टेल</string>
+    <string name="chat_style_shape_outline">आउटलाइन</string>
+    <string name="chat_style_shape_cut">कट कॉर्नर</string>
+
+    <string name="appearance_pattern_aurora">ऑरोरा</string>
+    <string name="appearance_pattern_waves">लहरें</string>
+    <string name="appearance_pattern_sparkles">चमक</string>
+    <string name="appearance_pattern_blobs">ब्लॉब्स</string>
+    <string name="appearance_pattern_geometric">ज्यामितीय</string>
+    <string name="appearance_pattern_grain">ग्रेन</string>
+    <string name="appearance_wallpaper_opacity">पैटर्न अस्पष्टता: %1$d%%</string>
+
+    <string name="chat_style_tab_colors">रंग</string>
+    <string name="chat_style_tab_bubbles">बबल्स</string>
+    <string name="chat_style_tab_wallpaper">वॉलपेपर</string>
+    <string name="chat_style_presets">त्वरित पैलेट</string>
+    <string name="chat_style_use_default">डिफ़ॉल्ट उपयोग करें</string>
+    <string name="settings_default_chat_style_title">डिफ़ॉल्ट चैट स्टाइल</string>
+    <string name="settings_default_chat_style_subtitle">सभी चैट के लिए बबल आकार, रंग और वॉलपेपर</string>
+    <string name="contact_chat_style_title">चैट स्टाइल</string>
+    <string name="contact_chat_style_custom">कस्टम स्टाइल सक्रिय</string>
+    <string name="contact_chat_style_default">डिफ़ॉल्ट स्टाइल उपयोग में</string>
+
+    <string name="chat_note_action">निजी नोट</string>
+    <string name="chat_note_add">नोट जोड़ें</string>
+    <string name="chat_note_edit">नोट संपादित करें</string>
+    <string name="chat_note_title">निजी नोट</string>
+    <string name="chat_note_hint">केवल इस डिवाइस पर सहेजा गया निजी नोट…</string>
+    <string name="chat_note_delete">हटाएँ</string>
+    <string name="chat_note_save">सहेजें</string>
+
+    <string name="message_detail_more">अधिक विवरण</string>
+    <string name="message_detail_less">कम</string>
+    <string name="message_detail_chars_parts">%1$d अक्षर · %2$d भाग</string>
+
+    <string name="settings_scheduled_enable_title">शेड्यूल किए गए संदेश चालू करें</string>
+    <string name="settings_system_notif_title">सिस्टम सूचना सेटिंग्स</string>
+
+    <string name="reply_excerpt_quick_title">त्वरित अंश</string>
+
+    <string name="chat_message_count">%1$d संदेश</string>
+    <string name="chat_delete_forever_title">स्थायी रूप से हटाएं?</string>
+    <string name="chat_delete_forever_message">यह संदेश स्थायी रूप से हटा दिया जाएगा और इसे पुनर्प्राप्त नहीं किया जा सकेगा।</string>
+    <string name="chat_delete_forever_action">हमेशा के लिए हटाएं</string>
+    <string name="chat_swipe_trash">ट्रैश में भेजें</string>
+    <string name="chat_swipe_delete_forever">स्थायी रूप से हटाएं</string>
+    <string name="chat_swipe_reply">जवाब दें</string>
+    <string name="chat_deselect_all">चयन हटाएं</string>
+    <string name="chat_delayed_canceled_toast">भेजना रद्द किया गया</string>
+    <string name="chat_selected_of_total">%2$d में से %1$d चयनित</string>
+    <string name="chat_selected_count_only">%1$d चयनित</string>
+
+    <string name="msg_swipe_section_title">संदेश स्वाइप जेस्चर</string>
+    <string name="msg_swipe_enable_title">संदेश स्वाइप सक्षम करें</string>
+    <string name="msg_swipe_enable_subtitle">त्वरित क्रियाओं के लिए चैट में संदेश बबल स्वाइप करें</string>
+    <string name="msg_swipe_action_menu">विकल्प मेनू (हटाएं, ट्रैश, नोट)</string>
+    <string name="msg_swipe_haptics_title">स्वाइप पर हैप्टिक फ़ीडबैक</string>
+    <string name="msg_swipe_reset_defaults">डिफ़ॉल्ट जेस्चर रीसेट करें</string>
+    <string name="msg_swipe_footer">यह चैट के अंदर लागू होता है। बाईं और दाईं दिशा स्थिर रहती है। डिफ़ॉल्ट: बाएँ विकल्प मेनू, दाएँ जवाब।</string>
+
+    <string name="onboarding_title">Messages में आपका स्वागत है</string>
+    <string name="onboarding_subtitle">संदेश, संपर्क और सूचनाएं सक्षम करने के लिए त्वरित सेटअप।</string>
+    <string name="onboarding_progress_label">सेटअप प्रगति</string>
+    <string name="onboarding_progress_count">%1$d / %2$d तैयार</string>
+    <string name="onboarding_step_default_title">डिफ़ॉल्ट SMS ऐप</string>
+    <string name="onboarding_step_default_subtitle">SMS और MMS संदेश आसानी से भेजें और प्राप्त करें</string>
+    <string name="onboarding_step_sms_title">SMS अनुमतियाँ</string>
+    <string name="onboarding_step_sms_subtitle">अपने डिवाइस पर संदेश पढ़ें, प्राप्त करें और भेजें</string>
+    <string name="onboarding_step_contacts_title">संपर्क एक्सेस</string>
+    <string name="onboarding_step_contacts_subtitle">बातचीत में नाम और फ़ोटो दिखाएं</string>
+    <string name="onboarding_step_notifications_title">सूचनाएं</string>
+    <string name="onboarding_step_notifications_subtitle">नए संदेश आने पर तुरंत अलर्ट प्राप्त करें</string>
+    <string name="onboarding_allow">अनुमति दें</string>
+    <string name="onboarding_granted">सक्रिय</string>
+    <string name="onboarding_cta_default">डिफ़ॉल्ट के रूप में सेट करें</string>
+    <string name="onboarding_cta_start">शुरू करें</string>
+    <string name="onboarding_skip">अभी छोड़ें</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

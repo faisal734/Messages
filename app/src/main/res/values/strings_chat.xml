@@ -255,4 +255,5 @@
     <string name="custom_cat_comma_hint">Separate multiple entries with commas</string>
     <string name="custom_cat_manual_only">Manual assignment</string>
     <string name="custom_cat_assign_title">Add to category</string>
+    <string name="message_status_unknown">Status unknown</string>
 </resources>

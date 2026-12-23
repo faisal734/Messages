@@ -58,4 +58,85 @@
     <string name="palette_rose">رز</string>
     <string name="palette_teal">سبزآبی</string>
     <string name="palette_amber">کهربایی</string>
+    <string name="notif_display_mode_mandatory_hint">برای ادامه، نحوه نمایش اعلان‌ها هنگام قفل بودن را انتخاب کنید.</string>
+
+    <string name="chat_style_shape_pill">کپسولی</string>
+    <string name="chat_style_shape_tail">دنباله‌دار</string>
+    <string name="chat_style_shape_outline">حاشیه‌دار</string>
+    <string name="chat_style_shape_cut">پخ‌دار</string>
+
+    <string name="appearance_pattern_aurora">شفق</string>
+    <string name="appearance_pattern_waves">امواج</string>
+    <string name="appearance_pattern_sparkles">درخشش</string>
+    <string name="appearance_pattern_blobs">حباب نرم</string>
+    <string name="appearance_pattern_geometric">هندسی</string>
+    <string name="appearance_pattern_grain">بافت ریز</string>
+    <string name="appearance_wallpaper_opacity">شفافیت الگو: %1$d%%</string>
+
+    <string name="chat_style_tab_colors">رنگ‌ها</string>
+    <string name="chat_style_tab_bubbles">حباب‌ها</string>
+    <string name="chat_style_tab_wallpaper">پس‌زمینه</string>
+    <string name="chat_style_presets">قالب‌های سریع</string>
+    <string name="chat_style_use_default">استفاده از پیش‌فرض</string>
+    <string name="settings_default_chat_style_title">سبک پیش‌فرض گفتگو</string>
+    <string name="settings_default_chat_style_subtitle">شکل حباب، رنگ‌ها و پس‌زمینه برای همه گفتگوها</string>
+    <string name="contact_chat_style_title">سبک گفتگو</string>
+    <string name="contact_chat_style_custom">سبک سفارشی فعال</string>
+    <string name="contact_chat_style_default">استفاده از سبک پیش‌فرض</string>
+
+    <string name="chat_note_action">یادداشت شخصی</string>
+    <string name="chat_note_add">افزودن یادداشت</string>
+    <string name="chat_note_edit">ویرایش یادداشت</string>
+    <string name="chat_note_title">یادداشت شخصی</string>
+    <string name="chat_note_hint">یادداشت خصوصی فقط در این دستگاه…</string>
+    <string name="chat_note_delete">حذف</string>
+    <string name="chat_note_save">ذخیره</string>
+
+    <string name="message_detail_more">جزئیات بیشتر</string>
+    <string name="message_detail_less">کمتر</string>
+    <string name="message_detail_chars_parts">%1$d نویسه · %2$d بخش</string>
+
+    <string name="settings_scheduled_enable_title">فعال‌سازی پیام‌های زمان‌بندی‌شده</string>
+    <string name="settings_system_notif_title">تنظیمات اعلان سیستم</string>
+
+    <string name="reply_excerpt_quick_title">بخش‌های سریع</string>
+
+    <string name="chat_message_count">%1$d پیام</string>
+    <string name="chat_delete_forever_title">حذف دائمی؟</string>
+    <string name="chat_delete_forever_message">این پیام برای همیشه حذف می‌شود و قابل بازیابی نیست.</string>
+    <string name="chat_delete_forever_action">حذف دائمی</string>
+    <string name="chat_swipe_trash">انتقال به زباله‌دان</string>
+    <string name="chat_swipe_delete_forever">حذف دائمی</string>
+    <string name="chat_swipe_reply">پاسخ</string>
+    <string name="chat_deselect_all">لغو انتخاب همه</string>
+    <string name="chat_delayed_canceled_toast">ارسال لغو شد</string>
+    <string name="chat_selected_of_total">%1$d از %2$d انتخاب شده</string>
+    <string name="chat_selected_count_only">%1$d انتخاب شده</string>
+
+    <string name="msg_swipe_section_title">ژست‌های کشیدن پیام</string>
+    <string name="msg_swipe_enable_title">فعال‌سازی کشیدن روی پیام‌ها</string>
+    <string name="msg_swipe_enable_subtitle">کشیدن حباب پیام داخل گفتگو برای اقدامات سریع</string>
+    <string name="msg_swipe_action_menu">منوی گزینه‌ها (حذف دائمی، زباله‌دان، یادداشت)</string>
+    <string name="msg_swipe_haptics_title">لرزش هنگام کشیدن</string>
+    <string name="msg_swipe_reset_defaults">بازنشانی به پیش‌فرض</string>
+    <string name="msg_swipe_footer">در داخل گفتگوها اعمال می‌شود. جهت‌های چپ و راست ثابت می‌مانند. پیش‌فرض: چپ منوی گزینه‌ها و راست پاسخ.</string>
+
+    <string name="onboarding_title">به Messages خوش آمدید</string>
+    <string name="onboarding_subtitle">راه‌اندازی سریع برای فعال‌سازی پیام‌ها، مخاطبین و اعلان‌ها.</string>
+    <string name="onboarding_progress_label">پیشرفت راه‌اندازی</string>
+    <string name="onboarding_progress_count">%1$d / %2$d آماده</string>
+    <string name="onboarding_step_default_title">برنامه پیش‌فرض پیامک</string>
+    <string name="onboarding_step_default_subtitle">ارسال، دریافت و مدیریت کامل پیام‌های SMS و MMS</string>
+    <string name="onboarding_step_sms_title">مجوزهای پیامک</string>
+    <string name="onboarding_step_sms_subtitle">خواندن، دریافت و ارسال پیام‌ها روی دستگاه شما</string>
+    <string name="onboarding_step_contacts_title">دسترسی به مخاطبین</string>
+    <string name="onboarding_step_contacts_subtitle">نمایش نام و تصویر افراد در گفتگوها</string>
+    <string name="onboarding_step_notifications_title">اعلان‌ها</string>
+    <string name="onboarding_step_notifications_subtitle">دریافت هشدار فوری هنگام رسیدن پیام جدید</string>
+    <string name="onboarding_allow">اجازه دادن</string>
+    <string name="onboarding_granted">فعال</string>
+    <string name="onboarding_cta_default">تنظیم به‌عنوان پیش‌فرض</string>
+    <string name="onboarding_cta_start">شروع استفاده</string>
+    <string name="onboarding_skip">فعلاً رد کردن</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

@@ -250,4 +250,5 @@
     <string name="custom_cat_comma_hint">Séparez plusieurs entrées par des virgules</string>
     <string name="custom_cat_manual_only">Attribution manuelle</string>
     <string name="custom_cat_assign_title">Ajouter à une catégorie</string>
+    <string name="message_status_unknown">Statut inconnu</string>
 </resources>

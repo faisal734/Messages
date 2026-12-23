@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -201,11 +202,13 @@ internal fun DeliveryIndicator(
     val isSending = status == MessageDetails.Status.SENDING
     val isFailed = status == MessageDetails.Status.FAILED
     val isSaved = status == MessageDetails.Status.SAVED
+    val isUnknown = status == MessageDetails.Status.UNKNOWN
 
     val labelText = when {
         isSaved -> stringResource(R.string.message_status_saved)
         isFailed -> stringResource(R.string.message_status_failed)
         isSending -> stringResource(R.string.message_status_sending)
+        isUnknown -> stringResource(R.string.message_status_unknown)
         isDelivered -> stringResource(R.string.status_delivered)
         else -> stringResource(R.string.message_status_sent)
     }
@@ -247,6 +250,12 @@ internal fun DeliveryIndicator(
                         tint = textColor,
                         modifier = Modifier.size(13.dp)
                     )
+                    isUnknown -> Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = labelText,
+                        tint = textColor.copy(alpha = 0.7f),
+                        modifier = Modifier.size(13.dp)
+                    )
                     isDelivered -> Icon(
                         imageVector = Icons.Rounded.DoneAll,
                         contentDescription = labelText,
@@ -273,6 +282,12 @@ internal fun DeliveryIndicator(
                         imageVector = Icons.Rounded.Schedule,
                         contentDescription = null,
                         tint = textColor,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    isUnknown -> Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = textColor.copy(alpha = 0.7f),
                         modifier = Modifier.size(12.dp)
                     )
                     isDelivered -> Icon(
@@ -304,11 +319,11 @@ internal fun DeliveryIndicator(
                             .clip(CircleShape)
                             .background(cs.error)
                     )
-                    isSending -> Box(
+                    isSending || isUnknown -> Box(
                         Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .border(1.5.dp, textColor.copy(alpha = 0.6f), CircleShape)
+                            .border(1.5.dp, textColor.copy(alpha = 0.5f), CircleShape)
                     )
                     isDelivered -> Box(
                         Modifier
@@ -336,6 +351,12 @@ internal fun DeliveryIndicator(
                         imageVector = Icons.Rounded.Schedule,
                         contentDescription = labelText,
                         tint = textColor,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    isUnknown -> Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = labelText,
+                        tint = textColor.copy(alpha = 0.7f),
                         modifier = Modifier.size(13.dp)
                     )
                     isDelivered -> Icon(
@@ -390,6 +411,7 @@ internal fun ExpandableMessageDetailsCard(
         MessageDetails.Status.RECEIVED -> stringResource(R.string.message_status_received)
         MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
         MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
+        MessageDetails.Status.UNKNOWN -> stringResource(R.string.message_status_unknown)
         MessageDetails.Status.SENT -> stringResource(R.string.message_status_sent)
     }
     val headerIcon = when (status) {
@@ -398,6 +420,7 @@ internal fun ExpandableMessageDetailsCard(
         MessageDetails.Status.RECEIVED -> Icons.Rounded.Check
         MessageDetails.Status.FAILED -> Icons.Rounded.ErrorOutline
         MessageDetails.Status.SAVED -> Icons.Rounded.Bookmark
+        MessageDetails.Status.UNKNOWN -> Icons.Rounded.Info
         MessageDetails.Status.SENT -> Icons.Rounded.Check
     }
     val headerBg = when (status) {
@@ -417,6 +440,7 @@ internal fun ExpandableMessageDetailsCard(
         MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
         MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
         MessageDetails.Status.SENDING -> stringResource(R.string.message_status_sending)
+        MessageDetails.Status.UNKNOWN -> stringResource(R.string.message_status_unknown)
         else -> stringResource(R.string.message_status_sent)
     }
 
@@ -431,6 +455,7 @@ internal fun ExpandableMessageDetailsCard(
             status == MessageDetails.Status.SAVED -> stringResource(R.string.message_status_saved)
             status == MessageDetails.Status.FAILED -> stringResource(R.string.message_status_failed)
             status == MessageDetails.Status.SENDING -> stringResource(R.string.message_status_sending)
+            status == MessageDetails.Status.UNKNOWN -> stringResource(R.string.message_status_unknown)
             status == MessageDetails.Status.DELIVERED -> stringResource(R.string.message_status_delivered)
             !deliveryReports -> stringResource(R.string.message_detail_reports_off)
             else -> stringResource(R.string.message_detail_pending_delivery)
@@ -555,7 +580,11 @@ internal fun ExpandableMessageDetailsCard(
                             !msg.isMe -> cs.primary
                             else -> cs.onSurfaceVariant
                         },
-                        icon = if (status == MessageDetails.Status.DELIVERED) Icons.Rounded.DoneAll else Icons.Rounded.Check
+                        icon = when (status) {
+                            MessageDetails.Status.DELIVERED -> Icons.Rounded.DoneAll
+                            MessageDetails.Status.UNKNOWN -> Icons.Rounded.Info
+                            else -> Icons.Rounded.Check
+                        }
                     )
                     if (gregorianText != null) {
                         HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.4f))

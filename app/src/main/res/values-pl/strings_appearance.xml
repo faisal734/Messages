@@ -58,4 +58,85 @@
     <string name="palette_rose">Róż</string>
     <string name="palette_teal">Morski</string>
     <string name="palette_amber">Bursztyn</string>
+    <string name="notif_display_mode_mandatory_hint">Aby kontynuować, wybierz sposób wyświetlania powiadomień podczas blokady.</string>
+
+    <string name="chat_style_shape_pill">Pigułka</string>
+    <string name="chat_style_shape_tail">Ogonek</string>
+    <string name="chat_style_shape_outline">Kontur</string>
+    <string name="chat_style_shape_cut">Ścięte</string>
+
+    <string name="appearance_pattern_aurora">Zorza</string>
+    <string name="appearance_pattern_waves">Fale</string>
+    <string name="appearance_pattern_sparkles">Iskry</string>
+    <string name="appearance_pattern_blobs">Plamy</string>
+    <string name="appearance_pattern_geometric">Geometryczny</string>
+    <string name="appearance_pattern_grain">Ziarno</string>
+    <string name="appearance_wallpaper_opacity">Krycie wzoru: %1$d%%</string>
+
+    <string name="chat_style_tab_colors">Kolory</string>
+    <string name="chat_style_tab_bubbles">Dymki</string>
+    <string name="chat_style_tab_wallpaper">Tapeta</string>
+    <string name="chat_style_presets">Szybkie palety</string>
+    <string name="chat_style_use_default">Użyj domyślnego</string>
+    <string name="settings_default_chat_style_title">Domyślny styl czatu</string>
+    <string name="settings_default_chat_style_subtitle">Kształt dymków, kolory i tapeta dla wszystkich czatów</string>
+    <string name="contact_chat_style_title">Styl czatu</string>
+    <string name="contact_chat_style_custom">Własny styl aktywny</string>
+    <string name="contact_chat_style_default">Używa stylu domyślnego</string>
+
+    <string name="chat_note_action">Notatka osobista</string>
+    <string name="chat_note_add">Dodaj notatkę</string>
+    <string name="chat_note_edit">Edytuj notatkę</string>
+    <string name="chat_note_title">Notatka osobista</string>
+    <string name="chat_note_hint">Prywatna notatka tylko na tym urządzeniu…</string>
+    <string name="chat_note_delete">Usuń</string>
+    <string name="chat_note_save">Zapisz</string>
+
+    <string name="message_detail_more">Więcej szczegółów</string>
+    <string name="message_detail_less">Mniej</string>
+    <string name="message_detail_chars_parts">%1$d znaków · %2$d część(ci)</string>
+
+    <string name="settings_scheduled_enable_title">Włącz zaplanowane wiadomości</string>
+    <string name="settings_system_notif_title">Ustawienia powiadomień systemu</string>
+
+    <string name="reply_excerpt_quick_title">Szybkie fragmenty</string>
+
+    <string name="chat_message_count">%1$d wiadomości</string>
+    <string name="chat_delete_forever_title">Usunąć na zawsze?</string>
+    <string name="chat_delete_forever_message">Ta wiadomość zostanie trwale usunięta i nie będzie można jej przywrócić.</string>
+    <string name="chat_delete_forever_action">Usuń trwale</string>
+    <string name="chat_swipe_trash">Przenieś do kosza</string>
+    <string name="chat_swipe_delete_forever">Usuń trwale</string>
+    <string name="chat_swipe_reply">Odpowiedz</string>
+    <string name="chat_deselect_all">Odznacz wszystko</string>
+    <string name="chat_delayed_canceled_toast">Anulowano wysyłanie</string>
+    <string name="chat_selected_of_total">Zaznaczono %1$d z %2$d</string>
+    <string name="chat_selected_count_only">Zaznaczono %1$d</string>
+
+    <string name="msg_swipe_section_title">Gesty przesuwania wiadomości</string>
+    <string name="msg_swipe_enable_title">Włącz przesuwanie wiadomości</string>
+    <string name="msg_swipe_enable_subtitle">Przesuwaj dymki w czacie dla szybkich akcji</string>
+    <string name="msg_swipe_action_menu">Menu opcji (Usuń, Kosz, Notatka)</string>
+    <string name="msg_swipe_haptics_title">Wibracja przy przesuwaniu</string>
+    <string name="msg_swipe_reset_defaults">Przywróć domyślne gesty</string>
+    <string name="msg_swipe_footer">Dotyczy wnętrza rozmów. Kierunki w lewo i prawo są stałe. Domyślnie: w lewo menu opcji, w prawo odpowiedź.</string>
+
+    <string name="onboarding_title">Witamy w Wiadomościach</string>
+    <string name="onboarding_subtitle">Szybka konfiguracja, aby włączyć wiadomości, kontakty i powiadomienia.</string>
+    <string name="onboarding_progress_label">Postęp konfiguracji</string>
+    <string name="onboarding_progress_count">%1$d / %2$d gotowe</string>
+    <string name="onboarding_step_default_title">Domyślna aplikacja SMS</string>
+    <string name="onboarding_step_default_subtitle">Wysyłaj, odbieraj i zarządzaj wiadomościami SMS i MMS bez problemów</string>
+    <string name="onboarding_step_sms_title">Uprawnienia SMS</string>
+    <string name="onboarding_step_sms_subtitle">Czytaj, odbieraj i wysyłaj wiadomości na urządzeniu</string>
+    <string name="onboarding_step_contacts_title">Dostęp do kontaktów</string>
+    <string name="onboarding_step_contacts_subtitle">Wyświetlaj nazwy i zdjęcia swoich rozmów</string>
+    <string name="onboarding_step_notifications_title">Powiadomienia</string>
+    <string name="onboarding_step_notifications_subtitle">Otrzymuj natychmiastowe alerty o nowych wiadomościach</string>
+    <string name="onboarding_allow">Zezwól</string>
+    <string name="onboarding_granted">Włączone</string>
+    <string name="onboarding_cta_default">Ustaw jako domyślną</string>
+    <string name="onboarding_cta_start">Rozpocznij</string>
+    <string name="onboarding_skip">Pomiń na razie</string>
+    <string name="developer_credit_faisal">تطوير وتعديل م: فيصل العفيف</string>
 </resources>

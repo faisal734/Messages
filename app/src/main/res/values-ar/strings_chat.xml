@@ -255,4 +255,5 @@
     <string name="custom_cat_comma_hint">افصل بين العناصر بفاصلة</string>
     <string name="custom_cat_manual_only">تعيين يدوي</string>
     <string name="custom_cat_assign_title">إضافة إلى تصنيف</string>
+    <string name="message_status_unknown">الحالة غير معروفة</string>
 </resources>

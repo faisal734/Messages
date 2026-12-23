@@ -51,6 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -66,6 +69,7 @@ import com.anindra.messages.data.AvatarShapeStyle
 import com.anindra.messages.data.ListDensity
 import com.anindra.messages.data.SettingsStore
 import com.anindra.messages.data.UnreadBadgeStyle
+import com.anindra.messages.data.WallpaperConfig
 import com.anindra.messages.data.WallpaperPattern
 import com.anindra.messages.data.WallpaperStore
 import com.anindra.messages.ui.theme.AppColorPalette
@@ -169,116 +173,141 @@ fun AppearanceCustomizationDialog(
                     }
                 }
 
-                Column(
+                val contentScroll = rememberScrollState()
+                val isCompactPreview by remember { derivedStateOf { contentScroll.value > 24 } }
+                val previewVerticalPad by animateDpAsState(
+                    targetValue = if (isCompactPreview) 8.dp else 14.dp,
+                    label = "preview_pad"
+                )
+                val previewRowGap by animateDpAsState(
+                    targetValue = if (isCompactPreview) 6.dp else 10.dp,
+                    label = "preview_gap"
+                )
+                val isDark = cs.background.luminance() < 0.5f
+
+                // Sticky live dual-bubble preview strip pinned above scrolling options
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = cs.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)),
                     modifier = Modifier
-                        .weight(1f, fill = false)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 10.dp)
                 ) {
-                    // Live dual-bubble preview strip
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = cs.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-                            if (wallpaper.hasVisual) {
-                                WallpaperLayer(config = wallpaper, modifier = Modifier.matchParentSize())
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = previewVerticalPad)) {
+                        if (wallpaper.hasVisual) {
+                            WallpaperLayer(config = wallpaper, modifier = Modifier.matchParentSize())
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(previewRowGap)
+                        ) {
+                            // Incoming row with avatar + badge
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                // Incoming row with avatar + badge
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(38.dp)
-                                                .background(cs.primaryContainer, avatarShape.toComposeShape()),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = "أ",
-                                                color = cs.onPrimaryContainer,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontFamily = AppFonts.familyFor(font)
-                                            )
-                                        }
-                                        Surface(
-                                            shape = RoundedCornerShape(
-                                                topStart = 6.dp,
-                                                topEnd = 18.dp,
-                                                bottomEnd = 18.dp,
-                                                bottomStart = 18.dp
-                                            ),
-                                            color = cs.incomingBubble
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.appearance_preview_sample),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = cs.onSurface,
-                                                fontFamily = AppFonts.familyFor(font),
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                            )
-                                        }
-                                    }
-                                    PreviewBadge(count = 3, style = badgeStyle)
-                                }
-                                // Outgoing bubble preview with active font + gradient option
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    val activePalette = AppColorPalette.fromKey(colorPalette)
-                                    val previewBg = activePalette.lightContainerSwatch
                                     Box(
                                         modifier = Modifier
-                                            .clip(
-                                                RoundedCornerShape(
-                                                    topStart = 18.dp,
-                                                    topEnd = 18.dp,
-                                                    bottomEnd = 6.dp,
-                                                    bottomStart = 18.dp
-                                                )
-                                            )
-                                            .then(
-                                                if (gradientBubbles) {
-                                                    Modifier.background(
-                                                        Brush.linearGradient(
-                                                            listOf(previewBg, previewBg.gradientPartner())
-                                                        )
-                                                    )
-                                                } else {
-                                                    Modifier.background(previewBg)
-                                                }
-                                            )
-                                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                                            .size(if (isCompactPreview) 32.dp else 38.dp)
+                                            .background(cs.primaryContainer, avatarShape.toComposeShape()),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "أهلاً بك · ${formatNumerals("12:30", numeralStyle)}",
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            text = "أ",
                                             color = cs.onPrimaryContainer,
+                                            fontWeight = FontWeight.SemiBold,
                                             fontFamily = AppFonts.familyFor(font)
                                         )
                                     }
+                                    Surface(
+                                        shape = RoundedCornerShape(
+                                            topStart = 6.dp,
+                                            topEnd = 18.dp,
+                                            bottomEnd = 18.dp,
+                                            bottomStart = 18.dp
+                                        ),
+                                        color = cs.incomingBubble
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.appearance_preview_sample),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = cs.onSurface,
+                                            fontFamily = AppFonts.familyFor(font),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                                PreviewBadge(count = 3, style = badgeStyle)
+                            }
+                            // Outgoing bubble preview with mode-matched palette swatch + contrast-safe ink
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                val activePalette = AppColorPalette.fromKey(colorPalette)
+                                val previewBg = if (isDark) activePalette.darkContainerSwatch else activePalette.lightContainerSwatch
+                                val previewPartner = previewBg.gradientPartner()
+                                val previewInk = if (gradientBubbles) {
+                                    contrastInkForColors(previewBg, previewPartner)
+                                } else {
+                                    if (isDark) activePalette.darkScheme().onPrimaryContainer
+                                    else activePalette.lightScheme().onPrimaryContainer
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(
+                                            RoundedCornerShape(
+                                                topStart = 18.dp,
+                                                topEnd = 18.dp,
+                                                bottomEnd = 6.dp,
+                                                bottomStart = 18.dp
+                                            )
+                                        )
+                                        .then(
+                                            if (gradientBubbles) {
+                                                Modifier.background(
+                                                    Brush.linearGradient(
+                                                        listOf(previewBg, previewPartner)
+                                                    )
+                                                )
+                                            } else {
+                                                Modifier.background(previewBg)
+                                            }
+                                        )
+                                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = "أهلاً بك · ${formatNumerals("12:30", numeralStyle)}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = previewInk,
+                                        fontFamily = AppFonts.familyFor(font)
+                                    )
                                 }
                             }
                         }
                     }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .verticalScroll(contentScroll)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
 
                     // Card: Color Palette
                     Surface(
@@ -442,26 +471,42 @@ fun AppearanceCustomizationDialog(
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 WallpaperPattern.entries.forEach { pattern ->
-                                    FilterChip(
-                                        selected = wallpaper.imagePath.isBlank() && wallpaper.pattern == pattern,
+                                    val isSelected = wallpaper.imagePath.isBlank() && wallpaper.pattern == pattern
+                                    WallpaperPatternPreviewCard(
+                                        pattern = pattern,
+                                        label = wallpaperPatternLabel(pattern),
+                                        selected = isSelected,
+                                        opacityPercent = wallpaper.patternOpacityPercent,
+                                        testTag = "appearance_pattern_${pattern.key}",
                                         onClick = {
                                             if (wallpaper.imagePath.isNotBlank()) {
                                                 WallpaperStore.clearImage(context, "global")
                                             }
                                             wallpaper = wallpaper.copy(imagePath = "", pattern = pattern)
                                             settings.globalWallpaper = wallpaper
-                                        },
-                                        label = { Text(wallpaperPatternLabel(pattern)) },
-                                        modifier = Modifier.testTag("appearance_pattern_${pattern.key}")
+                                        }
                                     )
                                 }
                             }
+                            if (wallpaper.imagePath.isBlank() && wallpaper.pattern != WallpaperPattern.NONE) {
+                                Text(
+                                    text = stringResource(R.string.appearance_wallpaper_opacity, wallpaper.patternOpacityPercent).inAppNumerals(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = cs.onSurfaceVariant
+                                )
+                                Slider(
+                                    value = wallpaper.patternOpacityPercent.toFloat(),
+                                    onValueChange = { wallpaper = wallpaper.copy(patternOpacityPercent = it.toInt()) },
+                                    onValueChangeFinished = { settings.globalWallpaper = wallpaper },
+                                    valueRange = 20f..100f
+                                )
+                            }
                             if (wallpaper.imagePath.isNotBlank()) {
                                 Text(
-                                    text = stringResource(R.string.appearance_wallpaper_dim, wallpaper.dimPercent),
+                                    text = stringResource(R.string.appearance_wallpaper_dim, wallpaper.dimPercent).inAppNumerals(),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = cs.onSurfaceVariant
                                 )
@@ -473,7 +518,7 @@ fun AppearanceCustomizationDialog(
                                 )
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                     Text(
-                                        text = stringResource(R.string.appearance_wallpaper_blur, wallpaper.blurDp),
+                                        text = stringResource(R.string.appearance_wallpaper_blur, wallpaper.blurDp).inAppNumerals(),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = cs.onSurfaceVariant
                                     )
@@ -757,6 +802,86 @@ internal fun wallpaperPatternLabel(pattern: WallpaperPattern): String = when (pa
     WallpaperPattern.GRID -> stringResource(R.string.appearance_pattern_grid)
     WallpaperPattern.DIAGONAL -> stringResource(R.string.appearance_pattern_diagonal)
     WallpaperPattern.DIAMONDS -> stringResource(R.string.appearance_pattern_diamonds)
+    WallpaperPattern.AURORA -> stringResource(R.string.appearance_pattern_aurora)
+    WallpaperPattern.WAVES -> stringResource(R.string.appearance_pattern_waves)
+    WallpaperPattern.SPARKLES -> stringResource(R.string.appearance_pattern_sparkles)
+    WallpaperPattern.BLOBS -> stringResource(R.string.appearance_pattern_blobs)
+    WallpaperPattern.GEOMETRIC -> stringResource(R.string.appearance_pattern_geometric)
+    WallpaperPattern.GRAIN -> stringResource(R.string.appearance_pattern_grain)
+}
+
+@Composable
+internal fun WallpaperPatternPreviewCard(
+    pattern: WallpaperPattern,
+    label: String,
+    selected: Boolean,
+    opacityPercent: Int = 100,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) cs.primaryContainer.copy(alpha = 0.45f) else cs.surfaceContainerLow,
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.4f)
+        ),
+        modifier = Modifier
+            .width(82.dp)
+            .heightIn(min = 48.dp)
+            .testTag(testTag)
+    ) {
+        Column(
+            modifier = Modifier.padding(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(cs.surfaceContainerLowest),
+                contentAlignment = Alignment.Center
+            ) {
+                if (pattern != WallpaperPattern.NONE) {
+                    WallpaperLayer(
+                        config = WallpaperConfig(
+                            pattern = pattern,
+                            patternOpacityPercent = opacityPercent
+                        ),
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(cs.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = cs.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) cs.primary else cs.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable

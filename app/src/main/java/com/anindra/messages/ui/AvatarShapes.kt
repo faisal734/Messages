@@ -1,13 +1,17 @@
 package com.anindra.messages.ui
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.anindra.messages.data.AvatarShapeStyle
+import com.anindra.messages.data.BubbleShapeStyle
+import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.ListDensity
 import com.anindra.messages.data.UnreadBadgeStyle
 import com.anindra.messages.data.WallpaperConfig
@@ -32,6 +36,20 @@ fun AvatarShapeStyle.toComposeShape(): Shape = when (this) {
     AvatarShapeStyle.HEXAGON -> HexagonAvatarShape
 }
 
+fun BubbleShapeStyle.composeShape(position: BubblePosition, isMe: Boolean): Shape {
+    val c = corners(position, isMe)
+    return if (isCutCorner) {
+        CutCornerShape(
+            topStart = c.topStart.dp,
+            topEnd = c.topEnd.dp,
+            bottomStart = c.bottomStart.dp,
+            bottomEnd = c.bottomEnd.dp
+        )
+    } else {
+        c.toShape()
+    }
+}
+
 private val HexagonAvatarShape: Shape = GenericShape { size, _ ->
     val cx = size.width / 2f
     val cy = size.height / 2f
@@ -46,11 +64,19 @@ private val HexagonAvatarShape: Shape = GenericShape { size, _ ->
     close()
 }
 
-fun Color.gradientPartner(): Color {
+fun Color.toPackedArgb(): Long {
     val a = ((alpha * 255f).toInt().coerceIn(0, 255).toLong())
     val r = ((red * 255f).toInt().coerceIn(0, 255).toLong())
     val g = ((green * 255f).toInt().coerceIn(0, 255).toLong())
     val b = ((blue * 255f).toInt().coerceIn(0, 255).toLong())
-    val packed = (a shl 24) or (r shl 16) or (g shl 8) or b
-    return Color(WallpaperStore.gradientEndArgb(packed))
+    return (a shl 24) or (r shl 16) or (g shl 8) or b
 }
+
+fun Color.gradientPartner(): Color = Color(WallpaperStore.gradientEndArgb(toPackedArgb()))
+
+fun contrastInkForColor(background: Color): Color =
+    Color(ChatStylePalette.contrastTextArgb(background.toPackedArgb()))
+
+fun contrastInkForColors(start: Color, end: Color): Color =
+    contrastInkForColor(lerp(start, end, 0.5f))
+

@@ -501,5 +501,7 @@ internal fun Identity(
                 )
             }
         }
+        Spacer(Modifier.height(10.dp))
+        DeveloperCreditPill()
     }
 }

@@ -151,6 +151,7 @@ fun SettingsScreen(
     onOpenScheduled: () -> Unit = {},
     onOpenStarred: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
     onSearchNavigate: (String, Int) -> Unit = { _, _ -> },
     scrollState: ScrollState = rememberScrollState()
 ) {
@@ -183,6 +184,7 @@ fun SettingsScreen(
 
     var simDialog by remember { mutableStateOf(false) }
     var appearanceDialog by remember { mutableStateOf(false) }
+    var defaultChatStyleDialog by remember { mutableStateOf(false) }
 
     val searchResults = remember(
         searchQuery, revision, scheduledAll.size, vm.a11y.enabled, vm.settings.delayedSendingEnabled
@@ -459,9 +461,9 @@ fun SettingsScreen(
                     )
                     SettingsRow(
                         position = RowPosition.MIDDLE,
-                        title = stringResource(R.string.appearance_customize_title),
-                        subtitle = stringResource(R.string.appearance_customize_subtitle),
-                        onClick = { appearanceDialog = true },
+                        title = stringResource(R.string.settings_default_chat_style_title),
+                        subtitle = stringResource(R.string.settings_default_chat_style_subtitle),
+                        onClick = { defaultChatStyleDialog = true },
                         leadingIcon = Icons.Rounded.AutoAwesome,
                         showChevron = true
                     )
@@ -480,8 +482,16 @@ fun SettingsScreen(
                 SettingsRow(
                     position = RowPosition.FIRST,
                     title = stringResource(R.string.settings_notif_title),
-                    onClick = { openSystemNotificationSettings(context) },
+                    subtitle = stringResource(R.string.settings_notif_subtitle),
+                    onClick = onOpenNotifications,
                     leadingIcon = Icons.Rounded.Notifications,
+                    showChevron = true
+                )
+                SettingsRow(
+                    position = RowPosition.MIDDLE,
+                    title = stringResource(R.string.settings_system_notif_title),
+                    onClick = { openSystemNotificationSettings(context) },
+                    leadingIcon = Icons.Rounded.Tune,
                     showChevron = true
                 )
                 // Android owns this one: its per-app Bubbles page already carries
@@ -679,6 +689,23 @@ fun SettingsScreen(
         )
     }
 
+    if (defaultChatStyleDialog) {
+        ChatStyleDialog(
+            initialStyle = vm.settings.defaultChatStyle,
+            onApply = {
+                vm.settings.defaultChatStyle = it
+                defaultChatStyleDialog = false
+            },
+            onReset = {
+                vm.settings.clearChatStyle(com.anindra.messages.data.SettingsStore.DEFAULT_CHAT_STYLE_ID)
+                defaultChatStyleDialog = false
+            },
+            onDismiss = { defaultChatStyleDialog = false },
+            wallpaperScopeKey = "global_default",
+            isPerChat = false
+        )
+    }
+
     if (themeDialog) {
         val cs = MaterialTheme.colorScheme
         AlertDialog(
@@ -774,15 +801,16 @@ fun SettingsScreen(
     if (appLockNotifModeDialog) {
         NotificationDisplayModeDialog(
             title = stringResource(R.string.notif_display_mode_dialog_app_title),
-            selected = vm.settings.notificationDisplayMode,
+            selected = null,
             allowDefaultOption = false,
+            mandatory = true,
             onSelect = { picked ->
                 if (picked != null) {
                     vm.settings.notificationDisplayMode = picked
                 }
                 appLockNotifModeDialog = false
             },
-            onDismiss = { appLockNotifModeDialog = false }
+            onDismiss = {}
         )
     }
 

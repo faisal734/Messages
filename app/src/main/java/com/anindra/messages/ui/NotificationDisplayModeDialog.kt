@@ -12,16 +12,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.anindra.messages.R
 import com.anindra.messages.data.NotificationDisplayMode
 
@@ -48,12 +54,19 @@ internal fun NotificationDisplayModeDialog(
     selected: NotificationDisplayMode?,
     allowDefaultOption: Boolean = false,
     appDefaultMode: NotificationDisplayMode = NotificationDisplayMode.SENDER_AND_BODY,
+    mandatory: Boolean = false,
     onSelect: (NotificationDisplayMode?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    var pendingChoice by remember(selected, mandatory) { mutableStateOf(selected) }
+    val activeSelection = if (mandatory) pendingChoice else selected
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!mandatory) onDismiss() },
+        properties = DialogProperties(
+            dismissOnBackPress = !mandatory,
+            dismissOnClickOutside = !mandatory
+        ),
         modifier = Modifier.testTag("notif_display_mode_dialog"),
         title = { Text(title) },
         text = {
@@ -62,8 +75,16 @@ internal fun NotificationDisplayModeDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
-                if (allowDefaultOption) {
-                    val isDefaultSelected = selected == null
+                if (mandatory) {
+                    Text(
+                        text = stringResource(R.string.notif_display_mode_mandatory_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.primary,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+                if (allowDefaultOption && !mandatory) {
+                    val isDefaultSelected = activeSelection == null
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -88,12 +109,18 @@ internal fun NotificationDisplayModeDialog(
                     }
                 }
                 NotificationDisplayMode.entries.forEach { mode ->
-                    val isChecked = selected == mode
+                    val isChecked = activeSelection == mode
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clickable { onSelect(mode) }
+                            .clickable {
+                                if (mandatory) {
+                                    pendingChoice = mode
+                                } else {
+                                    onSelect(mode)
+                                }
+                            }
                             .padding(vertical = 8.dp, horizontal = 4.dp)
                             .testTag("notif_mode_${mode.storageValue}"),
                         verticalAlignment = Alignment.CenterVertically
@@ -117,8 +144,18 @@ internal fun NotificationDisplayModeDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.chat_cancel))
+            if (mandatory) {
+                Button(
+                    enabled = pendingChoice != null,
+                    onClick = { pendingChoice?.let { onSelect(it) } },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("notif_mode_confirm_button")
+                ) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.chat_cancel))
+                }
             }
         }
     )

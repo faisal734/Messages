@@ -251,7 +251,7 @@ onOpenAccessibility: () -> Unit = {},
                 )
                 SettingsRow(
                     position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_scheduled_title),
+                    title = stringResource(R.string.settings_scheduled_enable_title),
                     subtitle = stringResource(R.string.settings_scheduled_subtitle),
                     checked = vm.settings.scheduledMessagesEnabled,
                     onChecked = { vm.settings.scheduledMessagesEnabled = it },
@@ -279,23 +279,7 @@ onOpenAccessibility: () -> Unit = {},
             SettingsSectionHeader(stringResource(R.string.settings_section_reading))
             SearchableSettingsCard(1) {
                 SettingsRow(
-                    position = RowPosition.FIRST,
-                    title = stringResource(R.string.settings_notif_title),
-                    subtitle = stringResource(R.string.settings_notif_subtitle),
-                    onClick = onOpenNotifications,
-                    leadingIcon = Icons.Rounded.Notifications,
-                    showChevron = true
-                )
-                SettingsRow(
-                    position = RowPosition.MIDDLE,
-                    title = stringResource(R.string.settings_font_title),
-                    subtitle = fontLabel(vm.fontFamily),
-                    onClick = { fontDialog = true },
-                    leadingIcon = Icons.Rounded.TextFields,
-                    showChevron = true
-                )
-                SettingsRow(
-                    position = if (vm.a11y.enabled) RowPosition.MIDDLE else RowPosition.LAST,
+                    position = if (vm.a11y.enabled) RowPosition.FIRST else RowPosition.SINGLE,
                     title = stringResource(R.string.settings_accessibility_title),
                     checked = vm.a11y.enabled,
                     onChecked = { vm.a11yEnabled = it },
