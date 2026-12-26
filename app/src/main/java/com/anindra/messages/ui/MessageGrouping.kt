@@ -51,6 +51,7 @@ private const val BUBBLE_JOINED_DP = 8f
  * <= [GROUP_GAP_MS]). Alternating senders are always separate runs.
  */
 fun bubblePosition(messages: List<Message>, index: Int): BubblePosition {
+    if (index !in messages.indices) return BubblePosition.SINGLE
     val current = messages[index]
     val previous = messages.getOrNull(index - 1)
     val next = messages.getOrNull(index + 1)

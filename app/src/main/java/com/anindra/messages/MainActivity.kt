@@ -59,6 +59,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -827,6 +828,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(getApplication(), stored.id)
                 ?: com.anindra.messages.sms.SendFailureReason.GENERIC
             repo.markMessageStatusSuspend(stored.id, "failed")
+            repo.writeFailedToSystem(convo.address, body, subId, stored.id)
             NotificationHelper.showSendFailed(getApplication(), convo.address, stored.id, reason)
         }
     }
@@ -904,7 +906,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch onStored(0)
             }
             val stored = repo.sendMediaAlbum(
-                conversationId, kinds, uris.map { it.toString() }, caption
+                conversationId, kinds, uris.map { it.toString() }, caption, settings.simSubscriptionId
             )
             if (stored.isEmpty()) return@launch onStored(0)
             // The rows exist now, so the composer may stop holding the pictures
@@ -1029,15 +1031,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     SmsSender.sendMms(
                         getApplication(), listOf(messageId), recipients, emptyList(), simId, msg.body
                     )
-                msg.mediaType.let { it == "image" || it == "audio" } &&
-                    msg.mediaUri.isNotBlank() -> {
+                msg.mediaType != "text" && msg.mediaUri.isNotBlank() -> {
                     val album = if (msg.sysId > 0) repo.messagesBySysId(msg.sysId) else emptyList()
                     val rows = album.filter { it.mediaUri.isNotBlank() }.ifEmpty { listOf(msg) }
                     SmsSender.sendMms(
                         getApplication(), rows.map { it.id }, recipients,
                         rows.map { Uri.parse(it.mediaUri) }, simId,
                         rows.firstOrNull { it.body.isNotBlank() }?.body.orEmpty(),
-                        rows.map { if (it.mediaType == "audio") "audio/mp4" else null }
+                        rows.map { MmsSupport.outgoingMime(it.mediaType) }
                     )
                 }
                 else -> {
@@ -1049,13 +1050,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (!handedOff) {
                 val reason = com.anindra.messages.sms.SmsSendTracker.failureReasonOf(getApplication(), messageId)
-                    ?: if (msg.transport == MmsSupport.TRANSPORT_MMS) {
+                    ?: if (msg.transport == MmsSupport.TRANSPORT_MMS || msg.mediaType != "text") {
                         com.anindra.messages.sms.SendFailureReason.MMS_FAILED
                     } else {
                         com.anindra.messages.sms.SendFailureReason.GENERIC
                     }
                 com.anindra.messages.sms.SmsSendTracker.recordFailureReason(getApplication(), messageId, reason)
                 repo.markMessageStatusSuspend(messageId, "failed")
+                if (msg.mediaType == "text" && msg.transport != MmsSupport.TRANSPORT_MMS) {
+                    repo.writeFailedToSystem(convo.address, msg.body, simId, messageId)
+                }
                 NotificationHelper.showSendFailed(getApplication(), convo.address, messageId, reason)
             }
         }
@@ -1527,7 +1531,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     SmsSender.sendMms(
                         getApplication(), stored.map { it.id }, listOf(target.address),
                         uris.map { Uri.parse(it) }, subId, caption,
-                        types.map { if (it == "audio") "audio/mp4" else null }
+                        types.map { MmsSupport.outgoingMime(it) }
                     )
                 }
             }
@@ -1550,6 +1554,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         rowIds.forEach {
             com.anindra.messages.sms.SmsSendTracker.recordFailureReason(getApplication(), it, reason)
             repo.markMessageStatusSuspend(it, "failed")
+            val msg = repo.messageByIdSuspend(it)
+            if (msg != null && msg.mediaType == "text" &&
+                msg.transport != MmsSupport.TRANSPORT_MMS
+            ) {
+                repo.writeFailedToSystem(address, msg.body, msg.subId, it)
+            }
         }
         NotificationHelper.showSendFailed(getApplication(), address, firstId, reason)
     }
@@ -2750,60 +2760,62 @@ open class MainActivity : FragmentActivity() {
                                             }
                                         }
                                     )
-                                    else -> ChatScreen(
-                                        vm = vm,
-                                        conversationId = chatId,
-                                        searchQuery = chatSearchQuery,
-                                        focusMessageId = chatFocusMessageId,
-                                        focusToken = chatFocusToken,
-                                        onFocusMessageConsumed = { chatFocusMessageId = null },
-                                        initialDraft = pendingShareBody,
-                                        initialMedia = pendingShareMedia,
-                                        initialStagedMedia = stagedMediaProbe,
-                                        backHandled = bubbleBackHandled,
-                                        onOpenConversationList = bubbleArrowOpensList,
-                                        onBack = {
-                                            chatFocusMessageId = null
-                                            pendingShareBody = ""
-                                            pendingShareMedia = emptyList()
-                                            stagedMediaProbe = emptyList()
-                                            // A bubble hosts one conversation, so
-                                            // Back stays on the chat unless the
-                                            // user asked for the plain "Back
-                                            // dismisses it" behaviour (#354
-                                            // follow-up).
-                                            when (bubbleBackAction(bubbleMode, vm.settings.bubbleBackCloses)) {
-                                                BubbleBack.FINISH -> finish()
-                                                BubbleBack.SHOW_LIST -> {
-                                                    navRoute = chatReturnRoute
-                                                    chatReturnRoute = "list"
+                                    else -> key(chatId) {
+                                        ChatScreen(
+                                            vm = vm,
+                                            conversationId = chatId,
+                                            searchQuery = chatSearchQuery,
+                                            focusMessageId = chatFocusMessageId,
+                                            focusToken = chatFocusToken,
+                                            onFocusMessageConsumed = { chatFocusMessageId = null },
+                                            initialDraft = pendingShareBody,
+                                            initialMedia = pendingShareMedia,
+                                            initialStagedMedia = stagedMediaProbe,
+                                            backHandled = bubbleBackHandled,
+                                            onOpenConversationList = bubbleArrowOpensList,
+                                            onBack = {
+                                                chatFocusMessageId = null
+                                                pendingShareBody = ""
+                                                pendingShareMedia = emptyList()
+                                                stagedMediaProbe = emptyList()
+                                                // A bubble hosts one conversation, so
+                                                // Back stays on the chat unless the
+                                                // user asked for the plain "Back
+                                                // dismisses it" behaviour (#354
+                                                // follow-up).
+                                                when (bubbleBackAction(bubbleMode, vm.settings.bubbleBackCloses)) {
+                                                    BubbleBack.FINISH -> finish()
+                                                    BubbleBack.SHOW_LIST -> {
+                                                        navRoute = chatReturnRoute
+                                                        chatReturnRoute = "list"
+                                                    }
+                                                    BubbleBack.STAY -> Unit
                                                 }
-                                                BubbleBack.STAY -> Unit
-                                            }
-                                        },
-                                        // Leaving for contact details consumes the
-                                        // search handoff. ChatScreen lives inside
-                                        // AnimatedContent and is disposed on the
-                                        // route change, so coming back built a fresh
-                                        // one that re-read this same query and replayed
-                                        // the highlight on the message. Every other
-                                        // route out of a chat already clears it.
-                                        onOpenDetails = {
-                                            detailsId = chatId
-                                            chatSearchQuery = null
-                                            chatFocusMessageId = null
-                                            navRoute = "details"
-                                        },
-                                        onAddPeople = {
-                                            addPeopleReturn = "chat"
-                                            detailsId = chatId
-                                            chatFocusMessageId = null
-                                            navRoute = "add-people"
-                                        },
-                                        onInitialDraftConsumed = { pendingShareBody = "" },
-                                        onInitialMediaConsumed = { pendingShareMedia = emptyList() },
-                                        onInitialStagedMediaConsumed = { stagedMediaProbe = emptyList() }
-                                    )
+                                            },
+                                            // Leaving for contact details consumes the
+                                            // search handoff. ChatScreen lives inside
+                                            // AnimatedContent and is disposed on the
+                                            // route change, so coming back built a fresh
+                                            // one that re-read this same query and replayed
+                                            // the highlight on the message. Every other
+                                            // route out of a chat already clears it.
+                                            onOpenDetails = {
+                                                detailsId = chatId
+                                                chatSearchQuery = null
+                                                chatFocusMessageId = null
+                                                navRoute = "details"
+                                            },
+                                            onAddPeople = {
+                                                addPeopleReturn = "chat"
+                                                detailsId = chatId
+                                                chatFocusMessageId = null
+                                                navRoute = "add-people"
+                                            },
+                                            onInitialDraftConsumed = { pendingShareBody = "" },
+                                            onInitialMediaConsumed = { pendingShareMedia = emptyList() },
+                                            onInitialStagedMediaConsumed = { stagedMediaProbe = emptyList() }
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Folder
@@ -113,6 +114,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -185,6 +187,7 @@ fun SettingsScreen(
     var simDialog by remember { mutableStateOf(false) }
     var appearanceDialog by remember { mutableStateOf(false) }
     var defaultChatStyleDialog by remember { mutableStateOf(false) }
+    var listStyleDialog by remember { mutableStateOf(false) }
 
     val searchResults = remember(
         searchQuery, revision, scheduledAll.size, vm.a11y.enabled, vm.settings.delayedSendingEnabled
@@ -468,6 +471,14 @@ fun SettingsScreen(
                         showChevron = true
                     )
                     SettingsRow(
+                        position = RowPosition.MIDDLE,
+                        title = "تخصيص قائمة المحادثات",
+                        subtitle = "القوالب الجاهزة، الأنماط، الألوان والخطوط",
+                        onClick = { listStyleDialog = true },
+                        leadingIcon = Icons.Rounded.DashboardCustomize,
+                        showChevron = true
+                    )
+                    SettingsRow(
                         position = RowPosition.LAST,
                         title = stringResource(R.string.settings_inbox_title),
                         onClick = onOpenInbox,
@@ -690,6 +701,9 @@ fun SettingsScreen(
     }
 
     if (defaultChatStyleDialog) {
+        val templatesRevision by vm.settings.templatesRevision.collectAsState()
+        val savedTemplates = remember(templatesRevision) { vm.settings.savedChatTemplates }
+        val hasCopied = remember(templatesRevision) { vm.settings.copiedChatStyleJson.isNotBlank() }
         ChatStyleDialog(
             initialStyle = vm.settings.defaultChatStyle,
             onApply = {
@@ -702,7 +716,64 @@ fun SettingsScreen(
             },
             onDismiss = { defaultChatStyleDialog = false },
             wallpaperScopeKey = "global_default",
-            isPerChat = false
+            isPerChat = false,
+            hasCopiedStyle = hasCopied,
+            savedTemplates = savedTemplates,
+            onCopyStyle = { vm.settings.copiedChatStyleJson = it.toExtendedJson() },
+            onPasteStyle = {
+                val raw = vm.settings.copiedChatStyleJson
+                if (raw.isBlank()) null else vm.settings.defaultChatStyle.mergeExtendedJson(raw)
+            },
+            onSaveTemplate = { name, style ->
+                val list = vm.settings.savedChatTemplates.toMutableList()
+                list.add(
+                    com.anindra.messages.data.SavedStyleTemplate(
+                        id = System.currentTimeMillis().toString(),
+                        name = name,
+                        payload = style.toExtendedJson()
+                    )
+                )
+                vm.settings.savedChatTemplates = list
+            },
+            onDeleteTemplate = { id ->
+                vm.settings.savedChatTemplates = vm.settings.savedChatTemplates.filterNot { it.id == id }
+            }
+        )
+    }
+
+    if (listStyleDialog) {
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val separate = vm.settings.listStyleSeparateThemes
+        val templatesRevision by vm.settings.templatesRevision.collectAsState()
+        val savedListTemplates = remember(templatesRevision) { vm.settings.savedListTemplates }
+        ListStyleDialog(
+            initialStyle = vm.settings.listStyleFor(isDark),
+            separateThemes = separate,
+            savedTemplates = savedListTemplates,
+            isDark = isDark,
+            onSaveTemplate = { name, style ->
+                val list = vm.settings.savedListTemplates.toMutableList()
+                list.add(
+                    com.anindra.messages.data.SavedStyleTemplate(
+                        id = System.currentTimeMillis().toString(),
+                        name = name,
+                        payload = style.toJson()
+                    )
+                )
+                vm.settings.savedListTemplates = list
+            },
+            onDeleteTemplate = { id ->
+                vm.settings.savedListTemplates = vm.settings.savedListTemplates.filterNot { it.id == id }
+            },
+            onApply = { style, separateThemes ->
+                vm.settings.setListStyleFor(isDark, style, separateThemes)
+                listStyleDialog = false
+            },
+            onReset = {
+                vm.settings.setListStyleFor(isDark, com.anindra.messages.data.ListStyle.DEFAULT, separate)
+                listStyleDialog = false
+            },
+            onDismiss = { listStyleDialog = false }
         )
     }
 

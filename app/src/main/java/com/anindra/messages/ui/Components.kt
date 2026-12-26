@@ -543,13 +543,16 @@ private fun isYesterday(ts: Long): Boolean =
 @Composable
 fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
     val style = LocalUnreadBadgeStyle.current
+    val listStyle = LocalListStyle.current
     val cs = MaterialTheme.colorScheme
+    val badgeBg = listStyle.unreadBadgeBgArgb?.let { Color(it) } ?: cs.primary
+    val badgeInk = listStyle.unreadBadgeTextArgb?.let { Color(it) } ?: cs.onPrimary
     when (style) {
         com.anindra.messages.data.UnreadBadgeStyle.DOT -> {
             Box(
                 modifier = modifier
                     .size(10.dp)
-                    .background(cs.primary, CircleShape)
+                    .background(badgeBg, CircleShape)
                     .clearAndSetSemantics {}
             )
         }
@@ -557,7 +560,7 @@ fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
             Box(
                 modifier = modifier
                     .background(Color.Transparent, CircleShape)
-                    .border(1.5.dp, cs.primary, CircleShape)
+                    .border(1.5.dp, badgeBg, CircleShape)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center
@@ -565,7 +568,7 @@ fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
                 androidx.compose.material3.Text(
                     text = (if (count > 99) "99+" else count.toString()).inAppNumerals(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = cs.primary,
+                    color = badgeBg,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
                 )
             }
@@ -573,7 +576,7 @@ fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
         com.anindra.messages.data.UnreadBadgeStyle.PILL -> {
             Box(
                 modifier = modifier
-                    .background(cs.primary, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                    .background(badgeBg, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                     .padding(horizontal = 7.dp, vertical = 2.dp)
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center
@@ -581,7 +584,7 @@ fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
                 androidx.compose.material3.Text(
                     text = (if (count > 99) "99+" else count.toString()).inAppNumerals(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = cs.onPrimary,
+                    color = badgeInk,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
                 )
             }
@@ -590,14 +593,14 @@ fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
             Box(
                 modifier = modifier
                     .size(20.dp)
-                    .background(cs.primary, CircleShape)
+                    .background(badgeBg, CircleShape)
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.material3.Text(
                     text = if (count > 99) "99+" else count.toString(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = cs.onPrimary,
+                    color = badgeInk,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
                 )
             }

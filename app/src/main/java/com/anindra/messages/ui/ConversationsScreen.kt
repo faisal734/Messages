@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -118,10 +119,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.ripple
@@ -153,6 +153,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -204,10 +205,14 @@ import com.anindra.messages.AppViewModel
 import com.anindra.messages.R
 import com.anindra.messages.hideUrls
 import com.anindra.messages.data.Conversation
+import com.anindra.messages.data.ConversationListLayout
 import com.anindra.messages.data.InboxCategory
+import com.anindra.messages.data.ListStyle
+import com.anindra.messages.data.ListTimePosition
 import com.anindra.messages.data.StarredMessage
 import com.anindra.messages.data.ConversationList
 import com.anindra.messages.data.SwipeAction
+import com.anindra.messages.data.UnreadHighlightStyle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -354,6 +359,8 @@ fun ConversationsScreen(
     // singleton, so keying on the object would freeze these at first composition).
     val settingsRevision by vm.settings.revision.collectAsState()
     val customCategories = remember(settingsRevision) { vm.settings.customCategories }
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val listStyle = remember(settingsRevision, isDarkTheme) { vm.settings.listStyleFor(isDarkTheme) }
     var showAdvancedSearch by remember { mutableStateOf(false) }
     var assignCategoryConvoIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val leftSwipe = vm.settings.swipeLeftAction != SwipeAction.OFF
@@ -656,9 +663,12 @@ fun ConversationsScreen(
         }
     }
 
+    CompositionLocalProvider(LocalListStyle provides listStyle) {
     Box(Modifier.fillMaxSize()) {
+    val pageBgColor = listStyle.pageBgArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+    val pageBgEndColor = listStyle.pageBgEndArgb?.let { Color(it) }
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (pageBgEndColor != null) Color.Transparent else pageBgColor,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!showArchived) {
@@ -669,13 +679,18 @@ fun ConversationsScreen(
         val cs = MaterialTheme.colorScheme
         Column(
             Modifier
+                .then(
+                    if (pageBgEndColor != null) {
+                        Modifier.background(Brush.verticalGradient(listOf(pageBgColor, pageBgEndColor)))
+                    } else Modifier
+                )
                 .padding(padding)
                 .fillMaxSize()
                 .nestedScroll(pullToReveal)
                 .drawBehind {
                     val isAmoled = cs.background == Color.Black
                     val isLight = cs.background.luminance() > 0.5f
-                    if (!isAmoled) {
+                    if (!isAmoled && listStyle.pageBgArgb == null && listStyle.pageBgEndArgb == null) {
                         val headerAlpha = if (isLight) 0.38f else 0.16f
                         drawRect(
                             brush = Brush.radialGradient(
@@ -704,9 +719,11 @@ fun ConversationsScreen(
                     onAssignCategory = { assignCategoryConvoIds = selectedIds }
                 )
             } else {
+            val headerBg = listStyle.headerBgArgb?.let { Color(it) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (headerBg != null) Modifier.background(headerBg) else Modifier)
                     .height(ConversationHeader.HEIGHT)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -714,35 +731,66 @@ fun ConversationsScreen(
                 if (searching) {
                     Surface(
                         shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = listStyle.searchBgArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceContainerHigh,
                         tonalElevation = 2.dp,
                         border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 4.dp)
                         ) {
                             IconButton(onClick = { searching = false; query = "" }) {
                                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.icon_close_search))
                             }
                             val focusRequester = remember { FocusRequester() }
                             LaunchedEffect(Unit) { focusRequester.requestFocus() }
-                            TextField(
+                            BasicTextField(
                                 value = query,
                                 onValueChange = { query = it },
-                                placeholder = { Text(stringResource(R.string.conversations_search)) },
                                 singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent,
-                                    unfocusedContainerColor = Color.Transparent,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    color = MaterialTheme.colorScheme.onSurface
                                 ),
-                                modifier = Modifier.weight(1f).focusRequester(focusRequester)
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(vertical = 8.dp)
+                                    .focusRequester(focusRequester),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        contentAlignment = Alignment.CenterStart,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        if (query.isEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.conversations_search),
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                }
                             )
+                            if (query.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { query = "" },
+                                    modifier = Modifier.testTag("search_clear_button")
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.search_advanced_clear)
+                                    )
+                                }
+                            }
                         }
                     }
                 } else {
@@ -1120,50 +1168,70 @@ fun ConversationsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     } else
-                    LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = if (
+                            listStyle.layout == ConversationListLayout.CARDS ||
+                            listStyle.layout == ConversationListLayout.GLASS
+                        ) Arrangement.spacedBy(listStyle.cardSpacingDp.dp) else Arrangement.Top
+                    ) {
                         itemsIndexed(scoped, key = { _, convo -> convo.id }) { index, convo ->
-                            SwipeableConversationItem(
-                                context,
-                                modifier = Modifier
-                                    .spreadRow(index)
-                                    .animateItem(
-                                    fadeInSpec = motionTween(
-                                        reduceMotion = reduceMotion,
-                                        durationMs = Motion.DURATION_SHORT4
-                                    ),
-                                    placementSpec = motionSpring(reduceMotion),
-                                    fadeOutSpec = motionTween(
-                                        reduceMotion = reduceMotion,
-                                        durationMs = Motion.DURATION_SHORT4
-                                    )
-                                ),
-                                settings = rowSettings,
-                                swipeEnabled = rowSettings.swipeEnabled && !showArchived && !selectionActive,
-                                convo = convo,
-                                workProfile = workNums.contains(phoneKey(convo.address)),
-                                showArchived = showArchived,
-                                selected = convo.id in selectedIds,
-                                selectionMode = selectionActive,
-                                onClick = {
-                                    if (selectionActive) {
-                                        toggleSelection(convo)
-                                    } else {
-                                        openConversationFromSearch(
-                                            convo.id,
-                                            if (searching) ConversationList.handoffQuery(convo, query) else ""
+                            Column {
+                                SwipeableConversationItem(
+                                    context,
+                                    modifier = Modifier
+                                        .spreadRow(index)
+                                        .animateItem(
+                                        fadeInSpec = motionTween(
+                                            reduceMotion = reduceMotion,
+                                            durationMs = Motion.DURATION_SHORT4
+                                        ),
+                                        placementSpec = motionSpring(reduceMotion),
+                                        fadeOutSpec = motionTween(
+                                            reduceMotion = reduceMotion,
+                                            durationMs = Motion.DURATION_SHORT4
                                         )
-                                    }
-                                },
-                                onDelete = {
-                                    if (vm.settings.permanentDeleteEnabled) moveToTrash(convo)
-                                    else trashSwipeTarget = convo
-                                },
-                                onArchive = { archiveWithUndo(convo) },
-                                onToggleRead = { markReadWithUndo(convo) },
-                                onTogglePin = { pinWithUndo(convo) },
-                                onBlock = { blockWithUndo(convo) },
-                                onLongClick = { sheetConvoId = convo.id }
-                            )
+                                    ),
+                                    settings = rowSettings,
+                                    swipeEnabled = rowSettings.swipeEnabled && !showArchived && !selectionActive,
+                                    convo = convo,
+                                    workProfile = workNums.contains(phoneKey(convo.address)),
+                                    showArchived = showArchived,
+                                    selected = convo.id in selectedIds,
+                                    selectionMode = selectionActive,
+                                    onClick = {
+                                        if (selectionActive) {
+                                            toggleSelection(convo)
+                                        } else {
+                                            openConversationFromSearch(
+                                                convo.id,
+                                                if (searching) ConversationList.handoffQuery(convo, query) else ""
+                                            )
+                                        }
+                                    },
+                                    onDelete = {
+                                        if (vm.settings.permanentDeleteEnabled) moveToTrash(convo)
+                                        else trashSwipeTarget = convo
+                                    },
+                                    onArchive = { archiveWithUndo(convo) },
+                                    onToggleRead = { markReadWithUndo(convo) },
+                                    onTogglePin = { pinWithUndo(convo) },
+                                    onBlock = { blockWithUndo(convo) },
+                                    onLongClick = { sheetConvoId = convo.id }
+                                )
+                                if (listStyle.showDividers &&
+                                    index < scoped.lastIndex &&
+                                    (listStyle.layout == ConversationListLayout.CLASSIC || listStyle.layout == ConversationListLayout.COMPACT)
+                                ) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = if (listStyle.showAvatars) 72.dp else 16.dp),
+                                        thickness = 0.5.dp,
+                                        color = listStyle.dividerArgb?.let { Color(it) }
+                                            ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                    )
+                                }
+                            }
                         }
                         item(key = "spacer") { Spacer(Modifier.height(96.dp)) }
                     }
@@ -1399,6 +1467,7 @@ fun ConversationsScreen(
             },
             onDismiss = { showNewChatChoice = false }
         )
+    }
     }
 }
 
@@ -1898,29 +1967,89 @@ internal fun ConversationRow(
     )
     Box(modifier = modifier.fillMaxWidth()) {
         val cs = MaterialTheme.colorScheme
+        val listStyle = LocalListStyle.current
         val isLight = cs.background.luminance() > 0.5f
         val isSelectedRow = selected && selectionMode
         val isPinnedRow = convo.pinned && settings.pinnedEnabled
         val hasUnread = convo.unreadCount > 0
-        val pinnedTint = when {
+        val isCardLayout = listStyle.layout == ConversationListLayout.CARDS ||
+            listStyle.layout == ConversationListLayout.GLASS
+        val isCompactLayout = listStyle.layout == ConversationListLayout.COMPACT
+        val isGlassLayout = listStyle.layout == ConversationListLayout.GLASS
+        val rowAlpha = (listStyle.cardAlphaPercent.coerceIn(60, 100) / 100f)
+        val hasCustomBg = listStyle.rowBgArgb != null || listStyle.unreadRowBgArgb != null ||
+            listStyle.pinnedRowBgArgb != null || isCardLayout
+        val baseRowBg = when {
             isSelectedRow -> cs.secondaryContainer.copy(alpha = 0.72f)
-            isPinnedRow -> cs.surfaceContainerLow
-            isLight && hasUnread -> cs.surfaceContainerLowest
+            isPinnedRow -> listStyle.pinnedRowBgArgb?.let { Color(it).copy(alpha = if (isGlassLayout) rowAlpha else 1f) }
+                ?: cs.surfaceContainerLow.copy(alpha = if (isGlassLayout) rowAlpha else 1f)
+            hasUnread && listStyle.unreadRowBgArgb != null ->
+                Color(listStyle.unreadRowBgArgb).copy(alpha = if (isGlassLayout) rowAlpha else 1f)
+            isLight && hasUnread && listStyle.rowBgArgb == null -> cs.surfaceContainerLowest
+            listStyle.rowBgArgb != null ->
+                Color(listStyle.rowBgArgb).copy(alpha = if (isGlassLayout) rowAlpha else 1f)
+            isCardLayout -> cs.surfaceContainerLow.copy(alpha = if (isGlassLayout) rowAlpha else 1f)
             else -> cs.background
         }
+        val useRoundedRow = isSelectedRow || isCardLayout || isPinnedRow || (hasUnread && isLight)
+        val rowCorner = if (isCardLayout) listStyle.cardCornerDp.dp else if (useRoundedRow) 16.dp else 0.dp
+        val rowShape = RoundedCornerShape(rowCorner)
         val rowBorder = when {
             isSelectedRow -> BorderStroke(1.dp, cs.primary.copy(alpha = 0.45f))
+            listStyle.borderEnabled || isGlassLayout -> BorderStroke(
+                width = listStyle.borderWidthDp.coerceAtLeast(0.5f).dp,
+                color = listStyle.borderArgb?.let { Color(it).copy(alpha = if (isGlassLayout) 0.55f else 1f) }
+                    ?: cs.outlineVariant.copy(alpha = if (isGlassLayout) 0.55f else 0.45f)
+            )
             isPinnedRow && isLight -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.40f))
             hasUnread && isLight -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.32f))
             else -> null
         }
-        val rowShape = if (isSelectedRow || isPinnedRow || (hasUnread && isLight)) RoundedCornerShape(16.dp) else RoundedCornerShape(0.dp)
-        val outerInset = if (isSelectedRow || isPinnedRow || (hasUnread && isLight)) 8.dp else 0.dp
+        val outerInset = when {
+            isCardLayout -> 12.dp
+            useRoundedRow -> 8.dp
+            else -> 0.dp
+        }
+        val verticalPad = when {
+            isCompactLayout -> listStyle.cardPaddingV.coerceIn(4, 12).dp
+            listStyle.cardPaddingV != ListStyle.DEFAULT.cardPaddingV -> listStyle.cardPaddingV.dp
+            else -> LocalListDensity.current.verticalPaddingDp.dp
+        }
+        val titleBaseColor = listStyle.titleArgb?.let { Color(it) } ?: cs.onSurface
+        val snippetBaseColor = listStyle.snippetArgb?.let { Color(it) } ?: cs.onSurfaceVariant
+        val timeBaseColor = listStyle.timeArgb?.let { Color(it) } ?: cs.onSurfaceVariant
+        val nameStyle = MaterialTheme.typography.bodyLarge.let { base ->
+            if (listStyle.nameScalePercent != 100) base.copy(fontSize = base.fontSize * (listStyle.nameScalePercent / 100f))
+            else base
+        }
+        val snippetStyle = MaterialTheme.typography.bodyMedium.let { base ->
+            if (listStyle.snippetScalePercent != 100) base.copy(fontSize = base.fontSize * (listStyle.snippetScalePercent / 100f))
+            else base
+        }
+        val unreadBold = hasUnread && (listStyle.unreadHighlight == UnreadHighlightStyle.BOLD || listStyle.unreadHighlight == UnreadHighlightStyle.COLOR)
+        val previewMaxLines = if (listStyle.previewLines != ListStyle.DEFAULT.previewLines) {
+            listStyle.previewLines.coerceIn(1, 3)
+        } else {
+            LocalPreviewLines.current
+        }
+        val timeLabel = formatListTime(convo.timestamp, now, context).inAppNumerals()
+        val timeColor = if (hasUnread && listStyle.unreadHighlight == UnreadHighlightStyle.COLOR) {
+            listStyle.unreadBadgeBgArgb?.let { Color(it) } ?: cs.primary
+        } else if (hasUnread && listStyle.timeArgb == null) {
+            cs.primary
+        } else {
+            timeBaseColor
+        }
 
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = outerInset, vertical = if (isSelectedRow || isPinnedRow || (hasUnread && isLight)) 2.dp else 0.dp)
+                .fillMaxWidth()
+                .padding(horizontal = outerInset, vertical = if (!isCardLayout && useRoundedRow) 2.dp else 0.dp)
+                .then(
+                    if (isCardLayout && !isGlassLayout && listStyle.cardElevationDp > 0) {
+                        Modifier.shadow(listStyle.cardElevationDp.coerceAtMost(4).dp, rowShape, clip = false)
+                    } else Modifier
+                )
                 .then(
                     if (rowBorder != null) {
                         Modifier.border(rowBorder, rowShape)
@@ -1944,29 +2073,53 @@ internal fun ConversationRow(
                     onClick = onClick,
                     onLongClick = onLongClick
                 )
-                .background(pinnedTint)
-                .padding(horizontal = 16.dp - outerInset.coerceAtMost(4.dp), vertical = LocalListDensity.current.verticalPaddingDp.dp),
+                .background(baseRowBg)
+                .padding(horizontal = (16.dp - outerInset.coerceAtMost(4.dp)), vertical = verticalPad),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ConversationAvatar(
-                name = convo.name,
-                address = convo.address,
-                groupTitle = convo.groupTitle,
-                photoModel = convo.groupAvatar.takeIf { it.isNotBlank() },
-                memberAddresses = convo.members,
-                size = LocalListDensity.current.avatarSizeDp.dp
-            )
-            Spacer(Modifier.width(14.dp))
+            if (hasUnread && listStyle.unreadHighlight == UnreadHighlightStyle.ACCENT_BAR) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .height(if (isCompactLayout) 28.dp else 36.dp)
+                        .clip(CircleShape)
+                        .background(listStyle.unreadBadgeBgArgb?.let { Color(it) } ?: cs.primary)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            if (listStyle.showAvatars) {
+                ConversationAvatar(
+                    name = convo.name,
+                    address = convo.address,
+                    groupTitle = convo.groupTitle,
+                    photoModel = convo.groupAvatar.takeIf { it.isNotBlank() },
+                    memberAddresses = convo.members,
+                    size = if (isCompactLayout) 38.dp else LocalListDensity.current.avatarSizeDp.dp
+                )
+                Spacer(Modifier.width(if (isCompactLayout) 10.dp else 14.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = senderLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (convo.unreadCount > 0) FontWeight.SemiBold else FontWeight.Medium,
+                        style = nameStyle,
+                        color = if (hasUnread && listStyle.unreadHighlight == UnreadHighlightStyle.COLOR) {
+                            listStyle.unreadBadgeBgArgb?.let { Color(it) } ?: cs.primary
+                        } else titleBaseColor,
+                        fontWeight = if (unreadBold || listStyle.boldNames) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (listStyle.timePosition == ListTimePosition.INLINE) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = timeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = timeColor,
+                            maxLines = 1
+                        )
+                    }
                     AnimatedVisibility(
                         visible = convo.isFavorite,
                         enter = if (reduceMotion) fadeIn(snap())
@@ -2025,12 +2178,11 @@ internal fun ConversationRow(
                         WorkProfileBadge()
                     }
                 }
-                Spacer(Modifier.height(LocalListDensity.current.rowGapDp.dp))
-                val previewMaxLines = LocalPreviewLines.current
+                Spacer(Modifier.height(if (isCompactLayout) 1.dp else LocalListDensity.current.rowGapDp.dp))
                 if (hasDraft) {
                     Text(
                         text = previewLabel,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = snippetStyle,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = previewMaxLines,
                         overflow = TextOverflow.Ellipsis
@@ -2038,12 +2190,12 @@ internal fun ConversationRow(
                 } else {
                     Text(
                         text = previewLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (convo.unreadCount > 0) FontWeight.Medium else FontWeight.Normal,
+                        style = snippetStyle,
+                        fontWeight = if (hasUnread) FontWeight.Medium else FontWeight.Normal,
                         color = when {
                             hideLockedContent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                            convo.unreadCount > 0 -> MaterialTheme.colorScheme.onSurface
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            hasUnread && listStyle.snippetArgb == null -> cs.onSurface
+                            else -> snippetBaseColor
                         },
                         maxLines = previewMaxLines,
                         overflow = TextOverflow.Ellipsis
@@ -2052,19 +2204,20 @@ internal fun ConversationRow(
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = formatListTime(convo.timestamp, now, context).inAppNumerals(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (convo.unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (convo.unreadCount > 0) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(6.dp))
+                if (listStyle.timePosition == ListTimePosition.TOP_END) {
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Normal,
+                        color = timeColor
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    if (convo.messageCount > 0) {
+                    if (listStyle.showMessageCount && convo.messageCount > 0) {
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -2091,11 +2244,29 @@ internal fun ConversationRow(
                             }
                         }
                     }
-                    if (convo.unreadCount > 0) {
-                        UnreadBadge(convo.unreadCount)
+                    if (hasUnread) {
+                        if (listStyle.unreadHighlight == UnreadHighlightStyle.DOT) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(listStyle.unreadBadgeBgArgb?.let { Color(it) } ?: cs.primary)
+                            )
+                        } else {
+                            UnreadBadge(convo.unreadCount)
+                        }
                     } else if (convo.messageCount == 0) {
                         Spacer(Modifier.height(20.dp))
                     }
+                }
+                if (listStyle.timePosition == ListTimePosition.BOTTOM_END) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Normal,
+                        color = timeColor
+                    )
                 }
             }
             if (selectionMode) {
@@ -2166,6 +2337,9 @@ internal fun StartChatFab(
     }
     val p = progress.value
     val naturalWidthDp = with(LocalDensity.current) { naturalWidthPx.toDp() }
+    val listStyle = LocalListStyle.current
+    val fabBg = listStyle.fabBgArgb?.let { Color(it) } ?: cs.startChatContainer
+    val fabInk = listStyle.fabIconArgb?.let { Color(it) } ?: cs.startChatContent
     Row(
         modifier = Modifier
             .height(collapsedSize)
@@ -2176,12 +2350,12 @@ internal fun StartChatFab(
             .onSizeChanged { if (naturalWidthPx <= 0) naturalWidthPx = it.width }
             .shadow(elevation = 4.dp, shape = RoundedCornerShape(18.dp), clip = false)
             .then(
-                if (cs.background.luminance() > 0.5f) {
+                if (cs.background.luminance() > 0.5f && listStyle.fabBgArgb == null) {
                     Modifier.border(BorderStroke(0.75.dp, cs.primary.copy(alpha = 0.22f)), RoundedCornerShape(18.dp))
                 } else Modifier
             )
             .clip(RoundedCornerShape(18.dp))
-            .background(cs.startChatContainer)
+            .background(fabBg)
             .clickable(onClick = onClick)
             .semantics { contentDescription = context.getString(R.string.access_start_chat) }
             // Padding, not spacers: a spacer can be squeezed to zero while the
@@ -2191,7 +2365,7 @@ internal fun StartChatFab(
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = cs.startChatContent)
+        Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = fabInk)
         if (p > 0.01f) {
             Spacer(Modifier.width(8.dp))
             Text(
@@ -2201,7 +2375,7 @@ internal fun StartChatFab(
                 // the matching "on" role: primary on secondaryContainer is not a
                 // pair Material defines, and a wallpaper palette can make the
                 // two nearly the same darkness (the FAB read as black).
-                color = cs.startChatContent,
+                color = fabInk,
                 maxLines = 1,
                 softWrap = false
             )

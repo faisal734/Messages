@@ -162,12 +162,13 @@ internal fun InlineQuotedMessage(
     accentColor: Color,
     textColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    backgroundColor: Color? = null
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        color = textColor.copy(alpha = 0.08f),
+        color = backgroundColor ?: textColor.copy(alpha = 0.08f),
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 5.dp)

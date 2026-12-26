@@ -245,10 +245,14 @@ import kotlin.math.roundToInt
 import com.anindra.messages.R
 import com.anindra.messages.hideUrls
 import com.anindra.messages.data.BubbleMetaDisplay
+import com.anindra.messages.data.BubbleMetaPlacement
+import com.anindra.messages.data.ChatLayoutMode
 import com.anindra.messages.data.ChatStyle
 import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.ChatWallpaperStyle
+import com.anindra.messages.data.ComposerVisualStyle
 import com.anindra.messages.data.Conversation
+import com.anindra.messages.data.DateDividerStyle
 import com.anindra.messages.data.DeliveryIndicatorStyle
 import com.anindra.messages.data.Message
 import com.anindra.messages.data.MessagePhoneLinks
@@ -431,25 +435,42 @@ internal fun ChatBubble(
 ) {
     val cs = MaterialTheme.colorScheme
     val outgoingBg = chatStyle.outgoingArgb?.let { Color(it) } ?: cs.waOutgoingBubble
-    val outgoingInk = chatStyle.outgoingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.waOnOutgoingBubble
+    val outgoingInk = chatStyle.resolvedOutgoingTextArgb()?.let { Color(it) } ?: cs.waOnOutgoingBubble
     val incomingBg = chatStyle.incomingArgb?.let { Color(it) } ?: cs.waIncomingBubble
-    val incomingInk = chatStyle.incomingArgb?.let { Color(ChatStylePalette.contrastTextArgb(it)) } ?: cs.waOnIncomingBubble
+    val incomingInk = chatStyle.resolvedIncomingTextArgb()?.let { Color(it) } ?: cs.waOnIncomingBubble
     val baseFill = if (isSelected) cs.selectedBubble else if (msg.isMe) outgoingBg else incomingBg
     val isOutlinedBubble = chatStyle.shape.isOutlined && !isSelected
-    val useGradientBubble = (chatStyle.gradientBubbles || LocalGradientBubbles.current) &&
-        msg.isMe && !isSelected && !isOutlinedBubble
-    val gradientPartnerColor = baseFill.gradientPartner()
-    val bubbleFill = if (isOutlinedBubble) baseFill.copy(alpha = if (msg.isMe) 0.2f else 0.14f) else baseFill
-    val customTextColor = chatStyle.textArgb?.let { Color(it) }
+    val isGlassBubble = chatStyle.layoutMode == ChatLayoutMode.GLASS && !isSelected
+    val isAccentBarBubble = chatStyle.layoutMode == ChatLayoutMode.ACCENT_BAR && !isSelected
+    val bubbleAlpha = when {
+        isSelected -> 1f
+        isGlassBubble -> (chatStyle.bubbleAlphaPercent.coerceIn(45, 92) / 100f)
+        else -> (chatStyle.bubbleAlphaPercent.coerceIn(45, 100) / 100f)
+    }
+    val customGradEnd = if (msg.isMe) chatStyle.outgoingGradientEndArgb else chatStyle.incomingGradientEndArgb
+    val useGradientBubble = !isSelected && !isOutlinedBubble &&
+        (customGradEnd != null || ((chatStyle.gradientBubbles || LocalGradientBubbles.current) && msg.isMe))
+    val gradientPartnerColor = customGradEnd?.let { Color(it) } ?: baseFill.gradientPartner()
+    val bubbleFill = when {
+        isOutlinedBubble -> baseFill.copy(alpha = if (msg.isMe) 0.2f else 0.14f)
+        bubbleAlpha < 0.99f -> baseFill.copy(alpha = bubbleAlpha)
+        else -> baseFill
+    }
+    val explicitPerSideText = if (msg.isMe) chatStyle.outgoingTextCustomArgb != null || chatStyle.textArgb != null
+    else chatStyle.incomingTextCustomArgb != null || chatStyle.textArgb != null
     val bubbleInk = when {
         isSelected -> cs.onSelectedBubble
-        customTextColor != null -> customTextColor
+        explicitPerSideText -> if (msg.isMe) outgoingInk else incomingInk
         isOutlinedBubble -> cs.onSurface
         useGradientBubble -> contrastInkForColors(baseFill, gradientPartnerColor)
         msg.isMe -> outgoingInk
         else -> incomingInk
     }
-    val bubbleMetaInk = if (isSelected) cs.onSelectedBubble.copy(alpha = 0.8f) else bubbleInk.copy(alpha = 0.68f)
+    val bubbleMetaInk = when {
+        isSelected -> cs.onSelectedBubble.copy(alpha = 0.8f)
+        chatStyle.metaCustomArgb != null -> Color(chatStyle.metaCustomArgb)
+        else -> bubbleInk.copy(alpha = 0.68f)
+    }
     val bubbleAccent = chatStyle.accentArgb?.let { Color(it) } ?: cs.primary
     val customBorderColor = chatStyle.borderArgb?.let { Color(it) } ?: bubbleAccent
     val context = LocalContext.current
@@ -486,7 +507,8 @@ internal fun ChatBubble(
         onPhoneClick = if (isLockedAndHidden) null else onPhoneClick,
         textColor = bubbleInk,
         searchQuery = if (isLockedAndHidden) null else searchQuery,
-        searchHighlightAlpha = searchHighlightAlpha
+        searchHighlightAlpha = searchHighlightAlpha,
+        linkColorOverride = chatStyle.linkCustomArgb?.let { Color(it) }
     )
     // Content, not a direction computed here: each line is laid out in the
     // direction its own first strong character gives, which is what Google
@@ -494,9 +516,16 @@ internal fun ChatBubble(
     // in one bubble only works if the base direction is resolved per line.
     // BubbleDirection reports those per-line directions for the regression
     // scripts; the paint itself is the platform's.
-    val bodyStyle = MaterialTheme.typography.bodyLarge.merge(
+    val baseBodyStyle = MaterialTheme.typography.bodyLarge
+    val fontScale = (chatStyle.fontScalePercent.coerceIn(75, 145) / 100f)
+    val scaledFontSize = baseBodyStyle.fontSize * fontScale
+    val lineHeightScale = (chatStyle.lineHeightPercent.coerceIn(100, 180) / 100f)
+    val bodyStyle = baseBodyStyle.merge(
         TextStyle(
             color = bubbleInk,
+            fontSize = scaledFontSize,
+            lineHeight = scaledFontSize * lineHeightScale,
+            fontWeight = if (chatStyle.fontWeightBold) FontWeight.SemiBold else baseBodyStyle.fontWeight,
             textDirection = TextDirection.Content
         )
     )
@@ -525,7 +554,7 @@ internal fun ChatBubble(
         }
     }
 
-    val corners = chatStyle.shape.corners(position, msg.isMe)
+    val corners = chatStyle.resolvedCorners(position, msg.isMe)
     LaunchedEffect(msg.id, position) {
         android.util.Log.d(
             "BubbleShape",
@@ -684,94 +713,169 @@ internal fun ChatBubble(
                 } else {
                     val isLight = cs.background.luminance() > 0.5f
                     val useGradient = useGradientBubble
-                    val bubbleShape = chatStyle.shape.composeShape(position, msg.isMe)
+                    val bubbleShape = if (chatStyle.customCornerDp >= 0 || chatStyle.layoutMode == ChatLayoutMode.FLAT) {
+                        corners.toShape()
+                    } else {
+                        chatStyle.shape.composeShape(position, msg.isMe)
+                    }
                     val gradientPartner = gradientPartnerColor
                     val gradientMid = androidx.compose.ui.graphics.lerp(baseFill, gradientPartner, 0.48f)
+                    val borderW = chatStyle.borderWidthDp.coerceIn(0.5f, 4f).dp
                     val bubbleBorder = when {
                         isSearchFocus -> BorderStroke(2.dp, bubbleAccent.copy(alpha = searchHighlightAlpha))
-                        chatStyle.borderEnabled && !isSelected -> BorderStroke(
-                            1.75.dp,
-                            if (chatStyle.borderArgb != null || msg.isMe) customBorderColor else customBorderColor.copy(alpha = 0.7f)
+                        (chatStyle.borderEnabled || isGlassBubble) && !isSelected -> BorderStroke(
+                            borderW,
+                            if (chatStyle.borderArgb != null || msg.isMe) {
+                                customBorderColor.copy(alpha = if (isGlassBubble) 0.55f else 1f)
+                            } else {
+                                customBorderColor.copy(alpha = if (isGlassBubble) 0.45f else 0.7f)
+                            }
                         )
                         isOutlinedBubble -> BorderStroke(
-                            1.5.dp,
+                            borderW,
                             if (chatStyle.borderArgb != null || msg.isMe) customBorderColor else customBorderColor.copy(alpha = 0.55f)
                         )
                         isLight && !isSelected && !msg.isMe -> BorderStroke(0.75.dp, cs.outlineVariant.copy(alpha = 0.48f))
                         isLight && !isSelected && msg.isMe -> BorderStroke(0.75.dp, bubbleAccent.copy(alpha = 0.16f))
                         else -> null
                     }
-                    Surface(
-                        color = if (useGradient) Color.Transparent else bubbleFill,
-                        shape = bubbleShape,
-                        border = bubbleBorder,
-                        tonalElevation = if (useGradient || isOutlinedBubble) 0.dp else 0.5.dp,
-                        shadowElevation = if (isLight && !isSelected && !isOutlinedBubble) 1.5.dp else 0.dp,
-                        modifier = Modifier
-                            .widthIn(max = 300.dp)
-                            .then(
-                                if (useGradient) {
-                                    Modifier.background(
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(baseFill, gradientMid, gradientPartner)
-                                        ),
-                                        shape = bubbleShape
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .combinedClickable(
-                                onClick = { onTap() },
-                                onLongClick = { onLongPress() }
-                            )
-                    ) {
-                        val cal = remember(context) { SettingsStore.calendarSystemOf(context) }
-                        val inlineTime = (if (bubbleMetaDisplay == BubbleMetaDisplay.DATE_TIME_AND_STATUS) {
-                            formatDateTime(msg.timestamp, DateStyle.Day, is24HourFormat(context), cal)
-                        } else {
-                            formatTimeOnly(msg.timestamp, is24HourFormat(context))
-                        }).inAppNumerals()
-                        val showStatusIndicator = msg.isMe && bubbleMetaDisplay != BubbleMetaDisplay.TIME_ONLY
-                        Column(
-                            modifier = Modifier.padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 5.dp),
-                            horizontalAlignment = Alignment.End
-                        ) {
-                            if (parsedReply != null) {
-                                InlineQuotedMessage(
-                                    quote = parsedReply.quote,
-                                    accentColor = bubbleAccent,
-                                    textColor = bubbleInk,
-                                    onClick = { onQuoteClick(parsedReply.quote) }
+                    val maxBubbleDp = (380f * chatStyle.maxBubbleWidthPercent.coerceIn(55, 95) / 100f).dp
+                    val cal = remember(context) { SettingsStore.calendarSystemOf(context) }
+                    val inlineTime = (if (bubbleMetaDisplay == BubbleMetaDisplay.DATE_TIME_AND_STATUS) {
+                        formatDateTime(msg.timestamp, DateStyle.Day, is24HourFormat(context), cal)
+                    } else {
+                        formatTimeOnly(msg.timestamp, is24HourFormat(context))
+                    }).inAppNumerals()
+                    val showStatusIndicator = msg.isMe && bubbleMetaDisplay != BubbleMetaDisplay.TIME_ONLY
+                    val padH = chatStyle.bubblePaddingH.coerceIn(8, 22).dp
+                    val padV = chatStyle.bubblePaddingV.coerceIn(4, 16).dp
+                    val bubbleGradientBrush = remember(useGradient, baseFill, gradientMid, gradientPartner, bubbleAlpha) {
+                        if (useGradient) {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    baseFill.copy(alpha = bubbleAlpha),
+                                    gradientMid.copy(alpha = bubbleAlpha),
+                                    gradientPartner.copy(alpha = bubbleAlpha)
                                 )
-                            }
-                            Text(
-                                text = bodyText,
-                                style = bodyStyle,
-                                modifier = Modifier.semantics {
-                                    if (isSearchFocus) contentDescription =
-                                        A11y.describe(bodyText.text, searchResultLabel)
-                                }
                             )
+                        } else null
+                    }
+                    Column(horizontalAlignment = if (msg.isMe) Alignment.End else Alignment.Start) {
+                        Surface(
+                            color = if (useGradient) Color.Transparent else bubbleFill,
+                            shape = bubbleShape,
+                            border = bubbleBorder,
+                            tonalElevation = if (useGradient || isOutlinedBubble || isGlassBubble || chatStyle.layoutMode == ChatLayoutMode.FLAT) 0.dp else 0.5.dp,
+                            shadowElevation = if (isLight && !isSelected && !isOutlinedBubble && chatStyle.layoutMode != ChatLayoutMode.FLAT) 1.5.dp else 0.dp,
+                            modifier = Modifier
+                                .widthIn(max = maxBubbleDp)
+                                .then(
+                                    if (bubbleGradientBrush != null) {
+                                        Modifier.background(
+                                            brush = bubbleGradientBrush,
+                                            shape = bubbleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .combinedClickable(
+                                    onClick = { onTap() },
+                                    onLongClick = { onLongPress() }
+                                )
+                        ) {
                             Row(
-                                modifier = Modifier.padding(top = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = if (isAccentBarBubble) Modifier.height(IntrinsicSize.Min) else Modifier
+                            ) {
+                                if (isAccentBarBubble) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp)
+                                            .width(3.dp)
+                                            .fillMaxHeight()
+                                            .clip(CircleShape)
+                                            .background(bubbleAccent)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.padding(
+                                        start = if (isAccentBarBubble) 8.dp else padH,
+                                        end = padH,
+                                        top = padV,
+                                        bottom = (padV - 2.dp).coerceAtLeast(3.dp)
+                                    ),
+                                    horizontalAlignment = Alignment.End
+                                ) {
+                                    if (parsedReply != null) {
+                                        InlineQuotedMessage(
+                                            quote = parsedReply.quote,
+                                            accentColor = bubbleAccent,
+                                            textColor = bubbleInk,
+                                            backgroundColor = chatStyle.quoteBgCustomArgb?.let { Color(it) },
+                                            onClick = { onQuoteClick(parsedReply.quote) }
+                                        )
+                                    }
+                                    Text(
+                                        text = bodyText,
+                                        style = bodyStyle,
+                                        modifier = Modifier.semantics {
+                                            if (isSearchFocus) contentDescription =
+                                                A11y.describe(bodyText.text, searchResultLabel)
+                                        }
+                                    )
+                                    val showInlineMeta = when (chatStyle.metaPlacement) {
+                                        BubbleMetaPlacement.AUTO, BubbleMetaPlacement.INSIDE -> true
+                                        BubbleMetaPlacement.TAP_ONLY -> showDetails
+                                        BubbleMetaPlacement.BELOW -> false
+                                    }
+                                    if (showInlineMeta) {
+                                        Row(
+                                            modifier = Modifier.padding(top = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = inlineTime,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = ChatMetaWeight
+                                                ),
+                                                color = bubbleMetaInk
+                                            )
+                                            if (showStatusIndicator) {
+                                                DeliveryIndicator(
+                                                    rawStatus = msg.status,
+                                                    deliveryReports = deliveryReports,
+                                                    style = deliveryIndicatorStyle,
+                                                    textColor = bubbleMetaInk
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (chatStyle.metaPlacement == BubbleMetaPlacement.BELOW) {
+                            Row(
+                                modifier = Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = inlineTime,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = ChatMetaWeight
                                     ),
-                                    color = bubbleMetaInk
+                                    color = chatStyle.metaCustomArgb?.let { Color(it) } ?: cs.onSurfaceVariant
                                 )
                                 if (showStatusIndicator) {
                                     DeliveryIndicator(
                                         rawStatus = msg.status,
                                         deliveryReports = deliveryReports,
                                         style = deliveryIndicatorStyle,
-                                        textColor = bubbleMetaInk
+                                        textColor = chatStyle.metaCustomArgb?.let { Color(it) } ?: cs.onSurfaceVariant
                                     )
                                 }
                             }
@@ -1293,6 +1397,13 @@ fun ChatScreen(
     val quickTemplates = remember(settingsRevision) { vm.settings.quickTemplates }
     val chatStyle = remember(settingsRevision, conversationId) { vm.settings.effectiveChatStyleFor(conversationId) }
     val autoDeleteConfig = remember(settingsRevision, conversationId) { vm.settings.chatAutoDeleteFor(conversationId) }
+    val msgSwipeEnabled = remember(settingsRevision) { vm.settings.messageSwipeEnabled }
+    val msgSwipeLeft = remember(settingsRevision) { vm.settings.messageSwipeLeftAction }
+    val msgSwipeRight = remember(settingsRevision) { vm.settings.messageSwipeRightAction }
+    val msgSwipeHaptics = remember(settingsRevision) { vm.settings.messageSwipeHapticsEnabled }
+    val msgTrayTrash = remember(settingsRevision) { vm.settings.messageSwipeTrayTrash }
+    val msgTrayForever = remember(settingsRevision) { vm.settings.messageSwipeTrayDeleteForever }
+    val msgTrayNote = remember(settingsRevision) { vm.settings.messageSwipeTrayNote }
     val isSavedMessages = remember(convo?.address) { SavedMessages.isSaved(convo?.address) }
     var showTemplatesSheet by remember { mutableStateOf(false) }
     var showChatStyleDialog by remember { mutableStateOf(false) }
@@ -2227,6 +2338,7 @@ fun ChatScreen(
                 autoDeleteConfig = autoDeleteConfig,
                 starredCount = starredCount,
                 messageCount = if (messages.isNotEmpty()) messages.size else (convo?.messageCount ?: 0),
+                containerColorOverride = chatStyle.topBarBgCustomArgb?.let { Color(it) },
                 onToggleFavorite = if (isSavedMessages) null else {
                     {
                         val next = convo?.isFavorite != true
@@ -2293,10 +2405,15 @@ fun ChatScreen(
             }
         },
         bottomBar = {
-            val frostedBottom = LocalFrostedBars.current
+            val frostedBottom = LocalFrostedBars.current || chatStyle.composerStyle == ComposerVisualStyle.GLASS
             val barCs = MaterialTheme.colorScheme
-            val barModifier = if (frostedBottom) {
-                Modifier.background(
+            val customComposerBg = chatStyle.composerBgCustomArgb?.let { Color(it) }
+            val barModifier = when {
+                chatStyle.composerStyle == ComposerVisualStyle.TRANSPARENT -> Modifier
+                customComposerBg != null -> Modifier.background(
+                    if (frostedBottom) customComposerBg.copy(alpha = 0.90f) else customComposerBg
+                )
+                frostedBottom -> Modifier.background(
                     Brush.verticalGradient(
                         colors = listOf(
                             barCs.chatBar.copy(alpha = 0.96f),
@@ -2304,11 +2421,13 @@ fun ChatScreen(
                         )
                     )
                 )
-            } else {
-                Modifier.background(barCs.background)
+                else -> Modifier.background(barCs.background)
             }
+            val isCompactComposer = chatStyle.composerStyle == ComposerVisualStyle.COMPACT_BAR
             Column(
-                barModifier.navigationBarsPadding()
+                barModifier
+                    .then(if (isCompactComposer) Modifier.padding(vertical = 0.dp) else Modifier.padding(vertical = 2.dp))
+                    .navigationBarsPadding()
             ) {
                 if (frostedBottom) {
                     HorizontalDivider(
@@ -2583,7 +2702,7 @@ fun ChatScreen(
                         onRecordingChanged = { recordingNow = it },
                         suggestions = emptyList(),
                         onSuggestion = {},
-                        accentColorOverride = chatStyle.accentArgb?.let { Color(it) }
+                        accentColorOverride = (chatStyle.sendButtonBgCustomArgb ?: chatStyle.accentArgb)?.let { Color(it) }
                     )
                 } else {
                     AlphanumericNotice(address = chatAddress)
@@ -2713,6 +2832,20 @@ fun ChatScreen(
                     config = effectiveWallpaper,
                     modifier = Modifier.fillMaxSize()
                 )
+            } else if (chatStyle.bgColorCustomArgb != null || chatStyle.bgGradientEndArgb != null) {
+                val bgStart = chatStyle.bgColorCustomArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+                val bgEnd = chatStyle.bgGradientEndArgb?.let { Color(it) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (bgEnd != null) {
+                                Modifier.background(Brush.verticalGradient(listOf(bgStart, bgEnd)))
+                            } else {
+                                Modifier.background(bgStart)
+                            }
+                        )
+                )
             } else {
                 WhatsAppWallpaperBackground(
                     modifier = Modifier.fillMaxSize(),
@@ -2738,7 +2871,7 @@ fun ChatScreen(
                         )
                     },
                 contentPadding = listContentPadding,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(chatStyle.messageGapDp.coerceIn(1, 14).dp)
             ) {
                 itemsIndexed(chatRows, key = { _, row -> row.key }) { idx, row ->
                     if (row is ChatRow.Pending) {
@@ -2773,42 +2906,68 @@ fun ChatScreen(
                             )
                     ) {
                         if (groupStart) {
+                            val dateLabel = formatGroupLabel(
+                                msg.timestamp,
+                                is24HourFormat(context),
+                                stringResource(R.string.time_yesterday),
+                                SettingsStore.calendarSystemOf(context)
+                            ).inAppNumerals()
                             Box(
                                 Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val isLightChat = MaterialTheme.colorScheme.background.luminance() > 0.5f
-                                Surface(
-                                    color = MaterialTheme.colorScheme.waDatePill,
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = if (isLightChat) {
-                                        BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
-                                    } else null,
-                                    shadowElevation = if (isLightChat) 1.5.dp else 0.5.dp
-                                ) {
-                                    Text(
-                                        formatGroupLabel(
-                                            msg.timestamp,
-                                            is24HourFormat(context),
-                                            stringResource(R.string.time_yesterday),
-                                            SettingsStore.calendarSystemOf(context)
-                                        ).inAppNumerals(),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = ChatMetaWeight
-                                        ),
-                                        color = MaterialTheme.colorScheme.waOnDatePill,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                    )
+                                when (chatStyle.dateDividerStyle) {
+                                    DateDividerStyle.LINE -> {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                                        ) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.weight(1f),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                            )
+                                            Text(
+                                                dateLabel,
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = ChatMetaWeight),
+                                                color = chatStyle.metaCustomArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            HorizontalDivider(
+                                                modifier = Modifier.weight(1f),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                            )
+                                        }
+                                    }
+                                    DateDividerStyle.MINIMAL -> {
+                                        Text(
+                                            dateLabel,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = ChatMetaWeight),
+                                            color = chatStyle.metaCustomArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    else -> {
+                                        val isLightChat = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.waDatePill,
+                                            shape = RoundedCornerShape(12.dp),
+                                            border = if (isLightChat) {
+                                                BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+                                            } else null,
+                                            shadowElevation = if (isLightChat) 1.5.dp else 0.5.dp
+                                        ) {
+                                            Text(
+                                                dateLabel,
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = ChatMetaWeight
+                                                ),
+                                                color = MaterialTheme.colorScheme.waOnDatePill,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                        val msgSwipeEnabled = remember(settingsRevision) { vm.settings.messageSwipeEnabled }
-                        val msgSwipeLeft = remember(settingsRevision) { vm.settings.messageSwipeLeftAction }
-                        val msgSwipeRight = remember(settingsRevision) { vm.settings.messageSwipeRightAction }
-                        val msgSwipeHaptics = remember(settingsRevision) { vm.settings.messageSwipeHapticsEnabled }
-                        val msgTrayTrash = remember(settingsRevision) { vm.settings.messageSwipeTrayTrash }
-                        val msgTrayForever = remember(settingsRevision) { vm.settings.messageSwipeTrayDeleteForever }
-                        val msgTrayNote = remember(settingsRevision) { vm.settings.messageSwipeTrayNote }
                         SwipeableMessageItem(
                             enabled = msgSwipeEnabled && !selectionActive && !msg.locked,
                             isMe = msg.isMe,
@@ -2912,7 +3071,11 @@ fun ChatScreen(
                             searchQuery = if (msg.id == focusedSearchId) activeSearch else null,
                             isSearchFocus = msg.id == focusedSearchId,
                             searchHighlightAlpha = if (msg.id == focusedSearchId) searchFlashAlpha else 0f,
-                            position = bubblePosition(messages, sentIndexAt[idx]),
+                            position = run {
+                                val sentIdx = sentIndexAt.getOrNull(idx) ?: -1
+                                if (sentIdx in messages.indices) bubblePosition(messages, sentIdx)
+                                else BubblePosition.SINGLE
+                            },
                             animateIn = BubbleEntrance.shouldAnimate(
                                 msg.id, entranceBaseline, msg.id in animatedIds,
                                 reduceMotion = LocalReduceMotion.current
@@ -2932,11 +3095,14 @@ fun ChatScreen(
                                 else tappedPhone = raw to dialable
                             },
                             onQuoteClick = { quote ->
-                                val targetIdx = MessageReplyCodec.findTargetIndex(messages, sentIndexAt[idx], quote)
-                                if (targetIdx in messages.indices) {
-                                    scrolledToFocusedId = null
-                                    jumpTargetId = messages[targetIdx].id
-                                    jumpNonce++
+                                val sentIdx = sentIndexAt.getOrNull(idx) ?: -1
+                                if (sentIdx in messages.indices) {
+                                    val targetIdx = MessageReplyCodec.findTargetIndex(messages, sentIdx, quote)
+                                    if (targetIdx in messages.indices) {
+                                        scrolledToFocusedId = null
+                                        jumpTargetId = messages[targetIdx].id
+                                        jumpNonce++
+                                    }
                                 }
                             },
                             note = remember(settingsRevision, msg.id) { vm.settings.messageNoteFor(msg.id) },
@@ -3110,6 +3276,7 @@ fun ChatScreen(
             dialableNumber = dialable,
             onDismiss = { tappedPhone = null },
             onMessage = { number ->
+                tappedPhone = null
                 runCatching {
                     context.startActivity(
                         Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))
@@ -3465,6 +3632,9 @@ fun ChatScreen(
         )
     }
     if (showChatStyleDialog) {
+        val templatesRevision by vm.settings.templatesRevision.collectAsState()
+        val savedTemplates = remember(templatesRevision) { vm.settings.savedChatTemplates }
+        val hasCopied = remember(templatesRevision) { vm.settings.copiedChatStyleJson.isNotBlank() }
         ChatStyleDialog(
             initialStyle = chatStyle,
             onApply = {
@@ -3476,7 +3646,28 @@ fun ChatScreen(
                 showChatStyleDialog = false
             },
             onDismiss = { showChatStyleDialog = false },
-            wallpaperScopeKey = "chat_$conversationId"
+            wallpaperScopeKey = "chat_$conversationId",
+            hasCopiedStyle = hasCopied,
+            savedTemplates = savedTemplates,
+            onCopyStyle = { vm.settings.copiedChatStyleJson = it.toExtendedJson() },
+            onPasteStyle = {
+                val raw = vm.settings.copiedChatStyleJson
+                if (raw.isBlank()) null else chatStyle.mergeExtendedJson(raw)
+            },
+            onSaveTemplate = { name, style ->
+                val list = vm.settings.savedChatTemplates.toMutableList()
+                list.add(
+                    com.anindra.messages.data.SavedStyleTemplate(
+                        id = System.currentTimeMillis().toString(),
+                        name = name,
+                        payload = style.toExtendedJson()
+                    )
+                )
+                vm.settings.savedChatTemplates = list
+            },
+            onDeleteTemplate = { id ->
+                vm.settings.savedChatTemplates = vm.settings.savedChatTemplates.filterNot { it.id == id }
+            }
         )
     }
     if (showAssignCategoryDialog) {
@@ -3845,17 +4036,19 @@ internal fun ChatTopBar(
     onBlock: () -> Unit,
     onUnblock: () -> Unit,
     onAddPeople: () -> Unit,
-    onSearch: () -> Unit
+    onSearch: () -> Unit,
+    containerColorOverride: Color? = null
 ) {
     val context = LocalContext.current
     val frostedTop = LocalFrostedBars.current
     val topCs = MaterialTheme.colorScheme
+    val topBarBg = containerColorOverride ?: topCs.chatBar
     Column {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = if (frostedTop) topCs.chatBar.copy(alpha = 0.97f)
-            else topCs.chatBar,
-            scrolledContainerColor = topCs.chatBar
+            containerColor = if (frostedTop) topBarBg.copy(alpha = 0.97f)
+            else topBarBg,
+            scrolledContainerColor = topBarBg
         ),
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -4120,7 +4313,7 @@ internal fun ChatMessageList(
             val rowIsUnlocked = remember(msg.id, unlockedIds) { msg.id in unlockedIds }
             MessageRow(
                 msg = msg,
-                showDividerBefore = idx == 0 || !sameDay(messages[idx - 1].timestamp, msg.timestamp),
+                showDividerBefore = messages.getOrNull(idx - 1)?.let { !sameDay(it.timestamp, msg.timestamp) } ?: true,
                 showStatus = idx == messages.lastIndex && msg.isMe,
                 deliveryReports = deliveryReports,
                 forwardingEnabled = forwardingEnabled,
@@ -4363,9 +4556,11 @@ private fun rememberLinkedText(
     onPhoneClick: ((String, String) -> Unit)? = null,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     searchQuery: String? = null,
-    searchHighlightAlpha: Float = 1f
+    searchHighlightAlpha: Float = 1f,
+    linkColorOverride: Color? = null
 ): AnnotatedString {
-    val linkColor = if (highlight) textColor.copy(alpha = 0.92f) else MaterialTheme.colorScheme.primary
+    val linkColor = linkColorOverride
+        ?: if (highlight) textColor.copy(alpha = 0.92f) else MaterialTheme.colorScheme.primary
     val searchBackground = MaterialTheme.colorScheme.tertiaryContainer.copy(
         alpha = 0.6f * searchHighlightAlpha.coerceIn(0f, 1f)
     )

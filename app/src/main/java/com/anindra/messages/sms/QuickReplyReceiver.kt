@@ -3,6 +3,7 @@ package com.anindra.messages.sms
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import com.anindra.messages.MessagesApplication
@@ -17,12 +18,13 @@ class QuickReplyReceiver : BroadcastReceiver() {
         val address = intent.getStringExtra(EXTRA_ADDRESS) ?: return
         val from = intent.getStringExtra(EXTRA_FROM) ?: address
         if (!com.anindra.messages.data.AddressIdentity.isReplyable(address)) return
-        val replyText = extractReplyText(intent) ?: return
+        val replyText = extractReplyText(intent)?.takeIf { it.isNotBlank() } ?: return
         // NotificationHelper passes the exact id it posted under; the hashCode
         // fallback covers stale intents from before the id scheme changed
         val notificationId = intent.getIntExtra(EXTRA_NOTIF_ID, from.hashCode())
 
         val pendingResult = goAsync()
+        val wakeLock = ReceiverWakeLock.acquire(context, "quick-reply")
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val app = context.applicationContext as MessagesApplication
@@ -45,11 +47,14 @@ class QuickReplyReceiver : BroadcastReceiver() {
                         val reason = SmsSendTracker.failureReasonOf(context, message.id)
                             ?: SendFailureReason.GENERIC
                         repo.markMessageStatusSuspend(message.id, "failed")
+                        repo.writeFailedToSystem(address, replyText, subId, message.id)
                         NotificationHelper.showSendFailed(context, address, message.id, reason)
                     }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e(TAG, "Quick reply failed", e)
             } finally {
+                wakeLock.safeRelease()
                 pendingResult.finish()
             }
         }
@@ -61,6 +66,7 @@ class QuickReplyReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private const val TAG = "QuickReplyReceiver"
         const val ACTION_REPLY = "com.anindra.messages.QUICK_REPLY"
         const val EXTRA_ADDRESS = "address"
         const val EXTRA_FROM = "from"

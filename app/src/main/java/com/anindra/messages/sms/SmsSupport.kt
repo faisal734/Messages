@@ -148,14 +148,17 @@ object NotificationHelper {
         senderIcon: IconCompat? = null,
         audio: Boolean = false,
         contact: Boolean = false,
-        hideBody: Boolean = false
+        hideBody: Boolean = false,
+        senderKey: String? = null
     ): NotificationCompat.Style {
         val hideLinks = app.repository.settings.hideLinks
+        val fallbackIcon = IconCompat.createWithResource(context, notificationSmallIconRes(context, convoId))
         val person = Person.Builder().setName(senderName)
-            .setIcon(senderIcon ?: IconCompat.createWithResource(context, R.drawable.ic_stat_message))
+            .apply { if (!senderKey.isNullOrBlank()) setKey(senderKey) }
+            .setIcon(senderIcon ?: fallbackIcon)
             .build()
         val me = Person.Builder().setName(context.getString(R.string.notif_you))
-            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_stat_message))
+            .setIcon(fallbackIcon)
             .build()
         val style = NotificationCompat.MessagingStyle(me)
             .setConversationTitle(senderName)
@@ -687,7 +690,7 @@ object NotificationHelper {
                 groupedStyle(
                     context, app, convoId, title, text, imageUri, privacyMode,
                     senderIcon = avatar?.icon, audio = audio, contact = contact,
-                    hideBody = hideBody
+                    hideBody = hideBody, senderKey = from
                 )
             )
         avatar?.let { builder.setLargeIcon(it.bitmap) }
@@ -966,9 +969,10 @@ object NotificationHelper {
             String.format(context.getString(R.string.notif_delivered_body), recipient)
         }
 
+        val convoId = app.repository.conversationIdForAddress(to)
         val notif = NotificationCompat.Builder(context, NotificationChannels.DELIVERY_REPORT)
-            .setSmallIcon(notificationSmallIconRes(context))
-            .setColor(notificationAccentColorInt(context))
+            .setSmallIcon(notificationSmallIconRes(context, convoId))
+            .setColor(notificationAccentColorInt(context, convoId))
             .setContentTitle(context.getString(R.string.notif_delivered_title))
             .setContentText(text)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -1147,7 +1151,16 @@ object SmsSender {
                 0
             ) == 1
         }.getOrDefault(false)
-        if (airplaneOn) {
+        val serviceState = if (airplaneOn) {
+            runCatching {
+                val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
+                val scoped = if (subscriptionId > 0) tm?.createForSubscriptionId(subscriptionId) else tm
+                scoped?.serviceState?.state
+            }.getOrNull()
+        } else {
+            null
+        }
+        if (shouldBlockForAirplaneMode(airplaneOn, serviceState)) {
             SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.AIRPLANE_MODE)
             return false
         }
@@ -1195,9 +1208,12 @@ object SmsSender {
 
         val totalParts = prepared.sumOf { it.second.size }
         val token = SmsSendTracker.begin(context, messageId, totalParts, wantDeliveryReport)
-        val piFlags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        // Explicit component + package keeps FLAG_MUTABLE compliant on Android 14-16
+        // while allowing vendor telephony stacks to attach errorCode extras.
+        val piFlags = PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         var anyAccepted = false
-        var anyFailed = false
+        var failedRecipients = 0
+        var lastFailureReason: SendFailureReason? = null
         var globalPartIdx = 0
 
         for ((dest, parts) in prepared) {
@@ -1251,25 +1267,43 @@ object SmsSender {
                 }
                 anyAccepted = true
             } catch (e: Exception) {
-                anyFailed = true
-                SmsSendTracker.recordFailureReason(
-                    context, messageId, SendFailureReason.fromException(e)
-                )
+                failedRecipients++
+                lastFailureReason = SendFailureReason.fromException(e)
                 repeat(parts.size) {
                     SmsSendTracker.recordSent(context, messageId, token, ok = false)
                 }
             }
         }
-        return if (anyAccepted && !anyFailed) {
+        return if (anyAccepted && failedRecipients == 0) {
             SmsSendTracker.scheduleTimeout(context, messageId, token)
             true
         } else {
-            SmsSendTracker.cancelTimeout(context, messageId, token)
-            if (SmsSendTracker.failureReasonOf(context, messageId) == null) {
-                SmsSendTracker.recordFailureReason(context, messageId, SendFailureReason.GENERIC)
+            val detail = if (anyAccepted && failedRecipients > 0) {
+                "$failedRecipients/${prepared.size} failed"
+            } else {
+                ""
             }
+            SmsSendTracker.cancelTimeout(context, messageId, token)
+            SmsSendTracker.recordFailureReason(
+                context,
+                messageId,
+                lastFailureReason ?: SmsSendTracker.failureReasonOf(context, messageId)
+                    ?: SendFailureReason.GENERIC,
+                detail
+            )
             false
         }
+    }
+
+    /**
+     * Pure JVM decision helper: only block on airplane mode when the radio
+     * explicitly reports it is NOT in service, so Wi-Fi Calling (IMS) can still
+     * send SMS while airplane mode is enabled.
+     */
+    internal fun shouldBlockForAirplaneMode(airplaneOn: Boolean, serviceState: Int?): Boolean {
+        if (!airplaneOn) return false
+        if (serviceState == null) return false
+        return serviceState != android.telephony.ServiceState.STATE_IN_SERVICE
     }
 
     /**

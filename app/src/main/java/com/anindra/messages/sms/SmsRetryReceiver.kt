@@ -50,15 +50,14 @@ class SmsRetryReceiver : BroadcastReceiver() {
                         recipients.size > 1 -> SmsSender.sendMms(
                         context, listOf(messageId), recipients, emptyList(), subId, msg.body
                     )
-                    msg.mediaType.let { it == "image" || it == "audio" } &&
-                        msg.mediaUri.isNotBlank() -> {
+                    msg.mediaType != "text" && msg.mediaUri.isNotBlank() -> {
                         val album = if (msg.sysId > 0) repo.messagesBySysId(msg.sysId) else emptyList()
                         val rows = album.filter { it.mediaUri.isNotBlank() }.ifEmpty { listOf(msg) }
                         SmsSender.sendMms(
                             context, rows.map { it.id }, recipients,
                             rows.map { Uri.parse(it.mediaUri) }, subId,
                             rows.firstOrNull { it.body.isNotBlank() }?.body.orEmpty(),
-                            rows.map { if (it.mediaType == "audio") "audio/mp4" else null }
+                            rows.map { MmsSupport.outgoingMime(it.mediaType) }
                         )
                     }
                     else -> SmsSender.sendToRecipients(
@@ -69,8 +68,15 @@ class SmsRetryReceiver : BroadcastReceiver() {
 
                 if (!handedOff) {
                     val reason = SmsSendTracker.failureReasonOf(context, messageId)
-                        ?: SendFailureReason.GENERIC
+                        ?: if (msg.transport == MmsSupport.TRANSPORT_MMS || msg.mediaType != "text") {
+                            SendFailureReason.MMS_FAILED
+                        } else {
+                            SendFailureReason.GENERIC
+                        }
                     repo.markMessageStatusSuspend(messageId, "failed")
+                    if (msg.mediaType == "text" && msg.transport != MmsSupport.TRANSPORT_MMS) {
+                        repo.writeFailedToSystem(convo.address, msg.body, subId, messageId)
+                    }
                     NotificationHelper.showSendFailed(context, convo.address, messageId, reason)
                 }
             } finally {

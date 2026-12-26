@@ -13,6 +13,7 @@ import com.anindra.messages.data.AvatarShapeStyle
 import com.anindra.messages.data.BubbleShapeStyle
 import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.ListDensity
+import com.anindra.messages.data.ListStyle
 import com.anindra.messages.data.UnreadBadgeStyle
 import com.anindra.messages.data.WallpaperConfig
 import com.anindra.messages.data.WallpaperStore
@@ -22,6 +23,7 @@ import kotlin.math.sin
 
 val LocalAvatarShape = compositionLocalOf { AvatarShapeStyle.CIRCLE }
 val LocalListDensity = compositionLocalOf { ListDensity.DEFAULT }
+val LocalListStyle = compositionLocalOf { ListStyle.DEFAULT }
 val LocalPreviewLines = compositionLocalOf { 1 }
 val LocalUnreadBadgeStyle = compositionLocalOf { UnreadBadgeStyle.CIRCLE }
 val LocalGradientBubbles = compositionLocalOf { false }

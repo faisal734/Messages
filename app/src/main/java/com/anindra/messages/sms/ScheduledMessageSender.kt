@@ -63,7 +63,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
     private fun send(context: Context, id: Long, address: String, body: String, subId: Int) {
         try {
             val repo = (context.applicationContext as MessagesApplication).repository
-            val stored = repo.sendText(repo.getOrCreateConversationBlocking(address), body)
+            val stored = repo.sendText(repo.getOrCreateConversationBlocking(address), body, subId)
             if (stored != null) {
                 val handedOff = SmsSender.send(
                     context, stored.id, address, body, subId,
@@ -73,6 +73,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
                     val reason = SmsSendTracker.failureReasonOf(context, stored.id)
                         ?: SendFailureReason.GENERIC
                     repo.markMessageStatusSuspend(stored.id, "failed")
+                    repo.writeFailedToSystem(address, body, subId, stored.id)
                     NotificationHelper.showSendFailed(context, address, stored.id, reason)
                 }
             }
@@ -83,6 +84,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "ScheduledSend"
+        private const val OVERDUE_DELAY_MS = 5_000L
         const val EXTRA_ID = "scheduled_id"
         const val EXTRA_ADDRESS = "scheduled_address"
         const val EXTRA_BODY = "scheduled_body"
@@ -93,6 +95,31 @@ class ScheduledMessageSender : BroadcastReceiver() {
          *  distinct from the alarm's, which shares the request code. */
         const val ACTION_SEND_NOW = "com.anindra.messages.SCHEDULED_SEND_NOW"
         const val ACTION_CANCEL = "com.anindra.messages.SCHEDULED_CANCEL"
+
+        /** Pure JVM helper: overdue rows (e.g., while powered off) fire shortly after boot. */
+        fun effectiveTriggerAt(triggerAtMillis: Long, nowMillis: Long): Long =
+            if (triggerAtMillis > nowMillis) triggerAtMillis else nowMillis + OVERDUE_DELAY_MS
+
+        /** Re-registers AlarmManager alarms for every pending scheduled row (cleared on reboot). */
+        fun rescheduleAll(context: Context) {
+            val app = context.applicationContext as MessagesApplication
+            val now = System.currentTimeMillis()
+            val rows = app.repository.scheduledMessagesBlocking()
+            rows.forEach { row ->
+                runCatching {
+                    schedule(
+                        context = context,
+                        id = row.id,
+                        address = row.address,
+                        body = row.body,
+                        subId = row.subId,
+                        triggerAtMillis = effectiveTriggerAt(row.timestamp, now)
+                    )
+                }.onFailure {
+                    Log.w(TAG, "failed to reschedule message ${row.id}", it)
+                }
+            }
+        }
 
         fun schedule(context: Context, id: Long, address: String, body: String, subId: Int, triggerAtMillis: Long) {
             val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
@@ -108,7 +135,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
             intent.putExtra(EXTRA_ID, id)
             val pendingIntent = PendingIntent.getBroadcast(
                 context, id.toInt(), intent,
-                PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             // Prefer setAlarmClock — it does NOT require SCHEDULE_EXACT_ALARM,
             // and Android will not silently downgrade it like it does
@@ -120,7 +147,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
                 showIntent.setPackage(context.packageName)
                 val showPi = PendingIntent.getActivity(
                     context, id.toInt(), showIntent,
-                    PendingIntent.FLAG_IMMUTABLE
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
                 val info = AlarmManager.AlarmClockInfo(triggerAtMillis, showPi)
                 alarmManager.setAlarmClock(info, pendingIntent)
@@ -142,6 +169,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
             context: Context, id: Long, address: String, body: String, subId: Int
         ): PendingIntent {
             val intent = Intent(context, ScheduledMessageSender::class.java).apply {
+                setPackage(context.packageName)
                 action = ACTION_SEND
                 if (address.isNotEmpty()) putExtra(EXTRA_ADDRESS, address)
                 if (body.isNotEmpty()) putExtra(EXTRA_BODY, body)
@@ -150,7 +178,7 @@ class ScheduledMessageSender : BroadcastReceiver() {
             }
             return PendingIntent.getBroadcast(
                 context, id.toInt(), intent,
-                PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
         }
     }

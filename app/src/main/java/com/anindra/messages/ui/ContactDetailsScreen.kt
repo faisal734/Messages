@@ -702,9 +702,26 @@ onBack: () -> Unit,
                             null
                         }
                     )
+                    val systemBubblesAllowed = remember(context, bubbleRevision) {
+                        com.anindra.messages.sms.NotificationHelper.bubblesAllowed(context)
+                    }
                     DetailCardRow(
                         icon = Icons.Rounded.ChatBubble,
                         title = stringResource(R.string.contact_bubble_conversation),
+                        subtitle = if (bubbleEnabled && !systemBubblesAllowed) {
+                            "الفقاعات متوقفة من إعدادات النظام — اضغط للفتح"
+                        } else null,
+                        onClick = if (bubbleEnabled && !systemBubblesAllowed) {
+                            {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                            putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        }
+                                    )
+                                }
+                            }
+                        } else null,
                         trailing = {
                             Switch(
                                 checked = bubbleEnabled,
@@ -851,6 +868,9 @@ onBack: () -> Unit,
     }
 
     if (showChatStyleDialog) {
+        val templatesRevision by vm.settings.templatesRevision.collectAsState()
+        val savedTemplates = remember(templatesRevision) { vm.settings.savedChatTemplates }
+        val hasCopied = remember(templatesRevision) { vm.settings.copiedChatStyleJson.isNotBlank() }
         ChatStyleDialog(
             initialStyle = effectiveChatStyle,
             onApply = {
@@ -863,7 +883,28 @@ onBack: () -> Unit,
             },
             onDismiss = { showChatStyleDialog = false },
             wallpaperScopeKey = "chat_$conversationId",
-            isPerChat = true
+            isPerChat = true,
+            hasCopiedStyle = hasCopied,
+            savedTemplates = savedTemplates,
+            onCopyStyle = { vm.settings.copiedChatStyleJson = it.toExtendedJson() },
+            onPasteStyle = {
+                val raw = vm.settings.copiedChatStyleJson
+                if (raw.isBlank()) null else effectiveChatStyle.mergeExtendedJson(raw)
+            },
+            onSaveTemplate = { name, style ->
+                val list = vm.settings.savedChatTemplates.toMutableList()
+                list.add(
+                    com.anindra.messages.data.SavedStyleTemplate(
+                        id = System.currentTimeMillis().toString(),
+                        name = name,
+                        payload = style.toExtendedJson()
+                    )
+                )
+                vm.settings.savedChatTemplates = list
+            },
+            onDeleteTemplate = { id ->
+                vm.settings.savedChatTemplates = vm.settings.savedChatTemplates.filterNot { it.id == id }
+            }
         )
     }
 

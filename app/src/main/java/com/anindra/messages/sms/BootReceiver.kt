@@ -25,8 +25,9 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 NotificationHelper.repostUnread(context)
-                // A reboot or an update also wipes the schedule countdown cards,
-                // and the alarms they mirror survive (#475).
+                // A reboot wipes AlarmManager alarms as well as the notification
+                // shade, so re-arm every pending send before refreshing the cards.
+                ScheduledMessageSender.rescheduleAll(context)
                 ScheduledNotifications.sync(context)
                 MessageReminderReceiver.sync(context)
             } catch (_: Exception) {

@@ -85,16 +85,25 @@ class SmsReceiver : BroadcastReceiver() {
     ) {
         val body = MessageBody.normalize(parts.joinToString("") { it.messageBody.orEmpty() })
         val sentAt = parts.first().timestampMillis
+        val isBlockedSender = repo.isAddressBlocked(address)
+        val isBlockedKeyword = !isBlockedSender &&
+            KeywordFilter.route(body, repo.settings.blockedKeywords) == KeywordFilter.Route.TRASH
 
+        // Blocked/spam messages are still stored in the system provider for
+        // recoverability when switching apps, but marked read+seen so they do
+        // not trigger phantom unread counts in other apps or wearables.
         val sysId = if (isDefaultHandler) {
-            insertIntoSystemInbox(context, address, body, sentAt, subId)
+            insertIntoSystemInbox(
+                context, address, body, sentAt, subId,
+                markRead = isBlockedSender || isBlockedKeyword
+            )
         } else {
             0L
         }
 
         // Blocked sender: keep the message in the "Spam & blocked" folder
         // (no notification, no sound) instead of dropping it.
-        if (repo.isAddressBlocked(address)) {
+        if (isBlockedSender) {
             persistWithRetry("receiveSpamMessage") {
                 repo.receiveSpamMessage(address, body, sysId = sysId, subId = subId)
             }
@@ -103,7 +112,7 @@ class SmsReceiver : BroadcastReceiver() {
 
         // Blocked keyword: store it soft-deleted for Spam & blocked and skip
         // the notification/sound. It does not go to Trash.
-        if (KeywordFilter.route(body, repo.settings.blockedKeywords) == KeywordFilter.Route.TRASH) {
+        if (isBlockedKeyword) {
             persistWithRetry("receiveBlockedMessage") {
                 repo.receiveBlockedMessage(address, body, sysId = sysId, subId = subId)
             }
@@ -154,7 +163,8 @@ class SmsReceiver : BroadcastReceiver() {
         address: String,
         body: String,
         sentAt: Long,
-        subId: Int
+        subId: Int,
+        markRead: Boolean = false
     ): Long {
         return try {
             val values = android.content.ContentValues().apply {
@@ -162,9 +172,10 @@ class SmsReceiver : BroadcastReceiver() {
                 put(Telephony.Sms.BODY, body)
                 put(Telephony.Sms.DATE, System.currentTimeMillis())
                 put(Telephony.Sms.DATE_SENT, sentAt)
-                put(Telephony.Sms.READ, 0)
+                put(Telephony.Sms.READ, if (markRead) 1 else 0)
+                put(Telephony.Sms.SEEN, if (markRead) 1 else 0)
                 put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
-                put(Telephony.Sms.SUBSCRIPTION_ID, subId)
+                if (subId > 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
             }
             context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
                 ?.lastPathSegment?.toLongOrNull() ?: 0L

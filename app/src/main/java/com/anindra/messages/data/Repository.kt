@@ -1200,7 +1200,7 @@ class Repository(private val context: Context) {
             if (convoId > 0) {
                 db.writableDatabase.execSQL(
                     "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                    arrayOf(convoId, target)
+                    arrayOf<Any>(convoId, target)
                 )
             }
             notifyChanged()
@@ -1232,7 +1232,7 @@ class Repository(private val context: Context) {
             if (convoId > 0L) {
                 database.execSQL(
                     "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                    arrayOf(convoId, SavedMessages.ADDRESS)
+                    arrayOf<Any>(convoId, SavedMessages.ADDRESS)
                 )
             }
             notifyChanged()
@@ -1279,7 +1279,7 @@ class Repository(private val context: Context) {
             upsertParticipant(db.writableDatabase, a)
             db.writableDatabase.execSQL(
                 "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                arrayOf(newId, a)
+                arrayOf<Any>(newId, a)
             )
         }
         ensureGroupTitle(newId)
@@ -1312,14 +1312,14 @@ class Repository(private val context: Context) {
         upsertParticipant(db.writableDatabase, target)
         db.writableDatabase.execSQL(
             "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-            arrayOf(newId, target)
+            arrayOf<Any>(newId, target)
         )
         for (a in wanted) {
             val t = canonical(a).ifEmpty { a }
             upsertParticipant(db.writableDatabase, t)
             db.writableDatabase.execSQL(
                 "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                arrayOf(newId, t)
+                arrayOf<Any>(newId, t)
             )
         }
         ensureGroupTitle(newId)
@@ -1410,7 +1410,7 @@ class Repository(private val context: Context) {
                 added += address
                 db.writableDatabase.execSQL(
                     "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                    arrayOf(conversationId, address)
+                    arrayOf<Any>(conversationId, address)
                 )
             }
             // A conversation that somehow lost its own recipient row would
@@ -1422,7 +1422,7 @@ class Repository(private val context: Context) {
             if (primary != null && primary !in existing && added.isNotEmpty()) {
                 db.writableDatabase.execSQL(
                     "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                    arrayOf(conversationId, primary)
+                    arrayOf<Any>(conversationId, primary)
                 )
             }
             if (added.isNotEmpty()) {
@@ -1601,7 +1601,7 @@ class Repository(private val context: Context) {
             upsertParticipant(db.writableDatabase, clean)
             db.writableDatabase.execSQL(
                 "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                arrayOf(conversationId, clean)
+                arrayOf<Any>(conversationId, clean)
             )
             added += clean
         }
@@ -1639,7 +1639,7 @@ class Repository(private val context: Context) {
             upsertParticipant(db.writableDatabase, address, subId)
             db.writableDatabase.execSQL(
                 "INSERT OR IGNORE INTO conversation_recipients(conversation_id, address) VALUES(?,?)",
-                arrayOf(id, address)
+                arrayOf<Any>(id, address)
             )
         }
         ensureGroupTitle(id)
@@ -1869,7 +1869,8 @@ class Repository(private val context: Context) {
         conversationId: Long,
         mediaTypes: List<String>,
         uris: List<String>,
-        caption: String = ""
+        caption: String = "",
+        subId: Int = -1
     ): List<Message> {
         if (uris.isEmpty()) return emptyList()
         val now = System.currentTimeMillis()
@@ -1889,10 +1890,11 @@ class Repository(private val context: Context) {
                     put("status", "sending")
                     put("media_type", kind)
                     put("media_uri", uri)
-                    put("transport", MmsSupport.TRANSPORT_SMS)
+                    put("transport", MmsSupport.TRANSPORT_MMS)
+                    put("sub_id", subId)
                 }
                 val id = database.insertOrThrow("messages", null, cv)
-                out.add(Message(id, conversationId, body, now, true, "sending", kind, uri))
+                out.add(Message(id, conversationId, body, now, true, "sending", kind, uri, subId = subId))
             }
             database.setTransactionSuccessful()
         } finally {
@@ -2170,7 +2172,7 @@ class Repository(private val context: Context) {
         val next = InboxCategoryRules.afterOtp(current, ruleMatched) ?: return
         db.writableDatabase.execSQL(
             "UPDATE conversations SET category=? WHERE id=?",
-            arrayOf(next, conversationId)
+            arrayOf<Any>(next, conversationId)
         )
         notifyChanged()
     }
@@ -7243,25 +7245,81 @@ class Repository(private val context: Context) {
     }
 
     /** Writes an outgoing SMS into the system Sent box (required when default app)
-     *  and links the new provider id to our local row, preventing re-import dups. */
+     *  and links the new provider id to our local row, preventing re-import dups.
+     *  If the local row already owns a provider id (e.g., from a previous failed
+     *  attempt), that row is updated in place to SENT instead of duplicated. */
     fun writeSentToSystem(address: String, body: String, subId: Int = -1, messageId: Long = -1L) {
+        writeOutgoingToSystem(
+            address = address,
+            body = body,
+            subId = subId,
+            messageId = messageId,
+            messageType = android.provider.Telephony.Sms.MESSAGE_TYPE_SENT,
+            insertUri = android.provider.Telephony.Sms.Sent.CONTENT_URI
+        )
+    }
+
+    /** Writes a failed outgoing SMS into the system Failed box (or updates its
+     *  existing provider row) so other SMS apps see the true send outcome. */
+    fun writeFailedToSystem(address: String, body: String, subId: Int = -1, messageId: Long = -1L) {
+        writeOutgoingToSystem(
+            address = address,
+            body = body,
+            subId = subId,
+            messageId = messageId,
+            messageType = android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED,
+            insertUri = android.provider.Telephony.Sms.CONTENT_URI
+        )
+    }
+
+    private fun writeOutgoingToSystem(
+        address: String,
+        body: String,
+        subId: Int,
+        messageId: Long,
+        messageType: Int,
+        insertUri: android.net.Uri
+    ) {
         try {
             val now = System.currentTimeMillis()
+            lastLocalProviderWriteMs = android.os.SystemClock.elapsedRealtime()
+            val existingSysId = if (messageId > 0L) {
+                db.readableDatabase.rawQuery(
+                    "SELECT sys_id FROM messages WHERE id=?", arrayOf(messageId.toString())
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+            } else {
+                0L
+            }
+            if (existingSysId > 0L) {
+                val updateValues = ContentValues().apply {
+                    put(android.provider.Telephony.Sms.DATE, now)
+                    put(android.provider.Telephony.Sms.READ, 1)
+                    put(android.provider.Telephony.Sms.SEEN, 1)
+                    put(android.provider.Telephony.Sms.TYPE, messageType)
+                    if (subId > 0) put(android.provider.Telephony.Sms.SUBSCRIPTION_ID, subId)
+                }
+                val updated = context.contentResolver.update(
+                    android.net.Uri.withAppendedPath(
+                        android.provider.Telephony.Sms.CONTENT_URI,
+                        existingSysId.toString()
+                    ),
+                    updateValues,
+                    null,
+                    null
+                )
+                if (updated > 0) return
+            }
             val cv = ContentValues().apply {
                 put(android.provider.Telephony.Sms.ADDRESS, address)
                 put(android.provider.Telephony.Sms.BODY, body)
                 put(android.provider.Telephony.Sms.DATE, now)
                 put(android.provider.Telephony.Sms.READ, 1)
-                put(
-                    android.provider.Telephony.Sms.TYPE,
-                    android.provider.Telephony.Sms.MESSAGE_TYPE_SENT
-                )
+                put(android.provider.Telephony.Sms.SEEN, 1)
+                put(android.provider.Telephony.Sms.TYPE, messageType)
                 if (subId > 0) put(android.provider.Telephony.Sms.SUBSCRIPTION_ID, subId)
             }
-            lastLocalProviderWriteMs = android.os.SystemClock.elapsedRealtime()
-            val sysId = context.contentResolver.insert(
-                android.provider.Telephony.Sms.Sent.CONTENT_URI, cv
-            )?.lastPathSegment?.toLongOrNull() ?: -1L
+            val sysId = context.contentResolver.insert(insertUri, cv)
+                ?.lastPathSegment?.toLongOrNull() ?: -1L
             if (sysId > 0) {
                 if (messageId > 0L) {
                     db.writableDatabase.execSQL(

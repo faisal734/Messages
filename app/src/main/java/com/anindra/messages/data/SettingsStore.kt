@@ -35,6 +35,8 @@ class SettingsStore(context: Context) {
 
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
+    private val _templatesRevision = MutableStateFlow(0)
+    val templatesRevision: StateFlow<Int> = _templatesRevision.asStateFlow()
 
     companion object {
         private const val PREFS_NAME = "messages_settings"
@@ -160,6 +162,14 @@ class SettingsStore(context: Context) {
         const val KEY_CHAT_WP_DIM_PREFIX = "chat_wp_dim_"
         const val KEY_CHAT_WP_BLUR_PREFIX = "chat_wp_blur_"
         const val KEY_CHAT_WP_OPACITY_PREFIX = "chat_wp_opacity_"
+        const val KEY_CHAT_STYLE_EXT_PREFIX = "chat_style_ext_"
+        const val KEY_COPIED_CHAT_STYLE_JSON = "copied_chat_style_json"
+        const val KEY_SAVED_CHAT_TEMPLATES = "saved_chat_templates"
+        const val KEY_LIST_STYLE_JSON = "list_style_json"
+        const val KEY_LIST_STYLE_LIGHT_JSON = "list_style_light_json"
+        const val KEY_LIST_STYLE_DARK_JSON = "list_style_dark_json"
+        const val KEY_LIST_STYLE_SEPARATE_THEMES = "list_style_separate_themes"
+        const val KEY_SAVED_LIST_TEMPLATES = "saved_list_templates"
         const val KEY_MESSAGE_NOTE_PREFIX = "msg_note_"
         const val DEFAULT_CHAT_STYLE_ID = 0L
         const val KEY_AVATAR_SHAPE = "avatar_shape"
@@ -886,7 +896,8 @@ class SettingsStore(context: Context) {
             prefs.contains(KEY_CHAT_STYLE_TEXT_COLOR_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_NOTIF_ICON_PREFIX + conversationId) ||
             prefs.contains(KEY_CHAT_WP_IMAGE_PREFIX + conversationId) ||
-            prefs.contains(KEY_CHAT_WP_PATTERN_PREFIX + conversationId)
+            prefs.contains(KEY_CHAT_WP_PATTERN_PREFIX + conversationId) ||
+            prefs.contains(KEY_CHAT_STYLE_EXT_PREFIX + conversationId)
 
     /** Effective chat style: per-conversation override if customized, otherwise global default. */
     fun effectiveChatStyleFor(conversationId: Long): ChatStyle {
@@ -935,7 +946,7 @@ class SettingsStore(context: Context) {
             blurDp = prefs.getInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, 0).coerceIn(0, 24),
             patternOpacityPercent = prefs.getInt(KEY_CHAT_WP_OPACITY_PREFIX + conversationId, 100).coerceIn(20, 100)
         )
-    )
+    ).mergeExtendedJson(prefs.getString(KEY_CHAT_STYLE_EXT_PREFIX + conversationId, null))
 
     fun setChatStyle(conversationId: Long, style: ChatStyle) {
         prefs.edit()
@@ -953,6 +964,13 @@ class SettingsStore(context: Context) {
             .putInt(KEY_CHAT_WP_DIM_PREFIX + conversationId, style.wallpaper.dimPercent.coerceIn(0, 85))
             .putInt(KEY_CHAT_WP_BLUR_PREFIX + conversationId, style.wallpaper.blurDp.coerceIn(0, 24))
             .putInt(KEY_CHAT_WP_OPACITY_PREFIX + conversationId, style.wallpaper.patternOpacityPercent.coerceIn(20, 100))
+            .apply {
+                if (style.hasExtendedOverrides) {
+                    putString(KEY_CHAT_STYLE_EXT_PREFIX + conversationId, style.toExtendedJson())
+                } else {
+                    remove(KEY_CHAT_STYLE_EXT_PREFIX + conversationId)
+                }
+            }
             .apply()
         _revision.value++
     }
@@ -973,9 +991,64 @@ class SettingsStore(context: Context) {
             .remove(KEY_CHAT_WP_DIM_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_BLUR_PREFIX + conversationId)
             .remove(KEY_CHAT_WP_OPACITY_PREFIX + conversationId)
+            .remove(KEY_CHAT_STYLE_EXT_PREFIX + conversationId)
             .apply()
         _revision.value++
     }
+
+    var copiedChatStyleJson: String
+        get() = prefs.getString(KEY_COPIED_CHAT_STYLE_JSON, "") ?: ""
+        set(v) {
+            prefs.edit().putString(KEY_COPIED_CHAT_STYLE_JSON, v).apply()
+            _templatesRevision.value++
+        }
+
+    var savedChatTemplates: List<SavedStyleTemplate>
+        get() = StyleCodec.decodeList(prefs.getString(KEY_SAVED_CHAT_TEMPLATES, null))
+        set(v) {
+            prefs.edit().putString(KEY_SAVED_CHAT_TEMPLATES, StyleCodec.encodeList(v)).apply()
+            _templatesRevision.value++
+        }
+
+    var listStyleSeparateThemes: Boolean
+        get() = prefs.getBoolean(KEY_LIST_STYLE_SEPARATE_THEMES, false)
+        set(v) {
+            prefs.edit().putBoolean(KEY_LIST_STYLE_SEPARATE_THEMES, v).apply()
+            _revision.value++
+        }
+
+    var listStyle: ListStyle
+        get() = ListStyle.fromJson(prefs.getString(KEY_LIST_STYLE_JSON, null))
+        set(v) {
+            prefs.edit().putString(KEY_LIST_STYLE_JSON, v.toJson()).apply()
+            _revision.value++
+        }
+
+    fun listStyleFor(isDark: Boolean): ListStyle {
+        if (!listStyleSeparateThemes) return listStyle
+        val key = if (isDark) KEY_LIST_STYLE_DARK_JSON else KEY_LIST_STYLE_LIGHT_JSON
+        val raw = prefs.getString(key, null)
+        return if (raw.isNullOrBlank()) listStyle else ListStyle.fromJson(raw)
+    }
+
+    fun setListStyleFor(isDark: Boolean, style: ListStyle, separate: Boolean = listStyleSeparateThemes) {
+        val editor = prefs.edit().putBoolean(KEY_LIST_STYLE_SEPARATE_THEMES, separate)
+        if (separate) {
+            val key = if (isDark) KEY_LIST_STYLE_DARK_JSON else KEY_LIST_STYLE_LIGHT_JSON
+            editor.putString(key, style.toJson())
+        } else {
+            editor.putString(KEY_LIST_STYLE_JSON, style.toJson())
+        }
+        editor.apply()
+        _revision.value++
+    }
+
+    var savedListTemplates: List<SavedStyleTemplate>
+        get() = StyleCodec.decodeList(prefs.getString(KEY_SAVED_LIST_TEMPLATES, null))
+        set(v) {
+            prefs.edit().putString(KEY_SAVED_LIST_TEMPLATES, StyleCodec.encodeList(v)).apply()
+            _templatesRevision.value++
+        }
 
     /** Personal local note attached to a single message (never sent over SMS/MMS). */
     fun messageNoteFor(messageId: Long): String =

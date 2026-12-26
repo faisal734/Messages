@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -41,30 +42,32 @@ fun WallpaperLayer(
         modifier = modifier
             .fillMaxSize()
             .background(baseBg)
-            .drawBehind {
-                if (!isAmoled && config.imagePath.isBlank()) {
+            .drawWithCache {
+                if (isAmoled || config.imagePath.isNotBlank()) {
+                    onDrawBehind {}
+                } else {
                     val primaryBloomAlpha = if (isLight) 0.55f else 0.22f
                     val tertiaryBloomAlpha = if (isLight) 0.42f else 0.16f
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                cs.primaryContainer.copy(alpha = primaryBloomAlpha),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.88f, size.height * 0.14f),
-                            radius = size.maxDimension * 0.78f
-                        )
+                    val primaryBrush = Brush.radialGradient(
+                        colors = listOf(
+                            cs.primaryContainer.copy(alpha = primaryBloomAlpha),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.88f, size.height * 0.14f),
+                        radius = size.maxDimension * 0.78f
                     )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                cs.tertiaryContainer.copy(alpha = tertiaryBloomAlpha),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.12f, size.height * 0.82f),
-                            radius = size.maxDimension * 0.72f
-                        )
+                    val tertiaryBrush = Brush.radialGradient(
+                        colors = listOf(
+                            cs.tertiaryContainer.copy(alpha = tertiaryBloomAlpha),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.12f, size.height * 0.82f),
+                        radius = size.maxDimension * 0.72f
                     )
+                    onDrawBehind {
+                        drawRect(brush = primaryBrush)
+                        drawRect(brush = tertiaryBrush)
+                    }
                 }
             }
     ) {
@@ -92,6 +95,7 @@ fun WallpaperLayer(
             val secondaryWash = cs.tertiary.copy(alpha = (if (isLight) 0.10f else 0.08f) * opacityFactor)
             val containerWash = cs.primaryContainer.copy(alpha = (if (isLight) 0.58f else 0.30f) * opacityFactor)
             val tertiaryWash = cs.tertiaryContainer.copy(alpha = (if (isLight) 0.45f else 0.24f) * opacityFactor)
+            val path = remember { Path() }
             Canvas(modifier = Modifier.fillMaxSize()) {
                 when (config.pattern) {
                     WallpaperPattern.DOTS -> {
@@ -139,7 +143,6 @@ fun WallpaperLayer(
                     WallpaperPattern.DIAMONDS -> {
                         val step = 44.dp.toPx()
                         val half = step / 2f
-                        val path = Path()
                         var y = 0f
                         while (y < size.height + step) {
                             var x = 0f
@@ -183,7 +186,6 @@ fun WallpaperLayer(
                         val bandStep = 36.dp.toPx()
                         val amp = 10.dp.toPx()
                         val w = 1.3.dp.toPx()
-                        val path = Path()
                         var baseY = bandStep * 0.5f
                         var row = 0
                         while (baseY < size.height + bandStep) {
@@ -206,7 +208,6 @@ fun WallpaperLayer(
                     WallpaperPattern.SPARKLES -> {
                         val step = 52.dp.toPx()
                         val starR = 5.5.dp.toPx()
-                        val path = Path()
                         var y = step * 0.45f
                         var row = 0
                         while (y < size.height + step) {

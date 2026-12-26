@@ -54,7 +54,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
                             delivered(repo, context, messageId)
                         }
                     }
-                    else -> {
+                    action == ACTION_SMS_SENT -> {
                         val outcome = SmsSendTracker.recordSent(
                             context, messageId, sendToken, resultCodeSnapshot == Activity.RESULT_OK
                         )
@@ -65,14 +65,18 @@ class SmsStatusReceiver : BroadcastReceiver() {
                             }
                             SmsSendTracker.Outcome.FAILED -> {
                                 SmsSendTracker.cancelTimeout(context, messageId, sendToken)
+                                val errorCode = intent.getIntExtra("errorCode", -1)
+                                val detail = if (errorCode >= 0) "errorCode=$errorCode" else ""
                                 fail(
                                     repo, context, messageId,
-                                    SendFailureReason.fromSmsResultCode(resultCodeSnapshot)
+                                    SendFailureReason.fromSmsResultCode(resultCodeSnapshot),
+                                    detail
                                 )
                             }
                             else -> Unit
                         }
                     }
+                    else -> Unit
                 }
             } finally {
                 wakeLock.safeRelease()
@@ -135,7 +139,9 @@ class SmsStatusReceiver : BroadcastReceiver() {
         SmsSendTracker.clearFailureReason(context, messageId)
         repo.markMessageStatusSuspend(messageId, "sent")
         if (repo.settings.soundsEnabled) NotificationHelper.playSentSound(context)
-        if (existing.mediaType == "text") {
+        if (existing.mediaType == "text" &&
+            existing.transport != com.anindra.messages.data.MmsSupport.TRANSPORT_MMS
+        ) {
             val convo = repo.conversationByIdSuspend(existing.conversationId) ?: return
             repo.writeSentToSystem(convo.address, existing.body, existing.subId, messageId)
         }
@@ -161,6 +167,11 @@ class SmsStatusReceiver : BroadcastReceiver() {
         repo.markMessageStatusSuspend(messageId, "failed")
         val msg = repo.messageByIdSuspend(messageId) ?: return
         val convo = repo.conversationByIdSuspend(msg.conversationId) ?: return
+        if (msg.mediaType == "text" &&
+            msg.transport != com.anindra.messages.data.MmsSupport.TRANSPORT_MMS
+        ) {
+            repo.writeFailedToSystem(convo.address, msg.body, msg.subId, messageId)
+        }
         NotificationHelper.showSendFailed(context, convo.address, messageId, reason)
     }
 

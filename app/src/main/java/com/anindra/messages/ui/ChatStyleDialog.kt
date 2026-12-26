@@ -86,6 +86,7 @@ import com.anindra.messages.data.ChatColorPreset
 import com.anindra.messages.data.ChatStyle
 import com.anindra.messages.data.ChatStylePalette
 import com.anindra.messages.data.NotificationIconStyle
+import com.anindra.messages.data.SavedStyleTemplate
 import com.anindra.messages.data.WallpaperPattern
 import com.anindra.messages.data.WallpaperStore
 import com.anindra.messages.sms.defaultColor
@@ -119,10 +120,18 @@ internal fun ChatStyleDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
     wallpaperScopeKey: String = "chat_default",
-    isPerChat: Boolean = true
+    isPerChat: Boolean = true,
+    hasCopiedStyle: Boolean = false,
+    savedTemplates: List<SavedStyleTemplate> = emptyList(),
+    onCopyStyle: (ChatStyle) -> Unit = {},
+    onPasteStyle: () -> ChatStyle? = { null },
+    onSaveTemplate: (String, ChatStyle) -> Unit = { _, _ -> },
+    onDeleteTemplate: (String) -> Unit = {},
+    showStudioButton: Boolean = true
 ) {
     var draft by remember(initialStyle) { mutableStateOf(initialStyle) }
     var activeTab by remember { mutableIntStateOf(0) }
+    var showStudioDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -303,7 +312,63 @@ internal fun ChatStyleDialog(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
+
+            if (showStudioButton) {
+                Surface(
+                    onClick = { showStudioDialog = true },
+                    shape = RoundedCornerShape(16.dp),
+                    color = cs.primaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .heightIn(min = 48.dp)
+                        .testTag("chat_style_open_studio_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Palette,
+                                contentDescription = null,
+                                tint = cs.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "الاستوديو المتقدم (ألوان حرة وقوالب وتخطيط)",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (draft.hasExtendedOverrides) {
+                            Surface(
+                                shape = CircleShape,
+                                color = cs.primary
+                            ) {
+                                Text(
+                                    text = "مخصص",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
 
             // 4-tab selector pill bar
             Row(
@@ -831,6 +896,27 @@ internal fun ChatStyleDialog(
                 }
             }
         }
+    }
+
+    if (showStudioDialog) {
+        ChatStyleStudioDialog(
+            initialStyle = draft,
+            hasCopiedStyle = hasCopiedStyle,
+            savedTemplates = savedTemplates,
+            onCopyStyle = onCopyStyle,
+            onPasteStyle = onPasteStyle,
+            onSaveTemplate = onSaveTemplate,
+            onDeleteTemplate = onDeleteTemplate,
+            onApply = { updated ->
+                draft = updated
+                showStudioDialog = false
+            },
+            onReset = {
+                draft = ChatStyle.DEFAULT.copy(wallpaper = draft.wallpaper, notificationIcon = draft.notificationIcon)
+                showStudioDialog = false
+            },
+            onDismiss = { showStudioDialog = false }
+        )
     }
 }
 

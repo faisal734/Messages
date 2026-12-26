@@ -138,4 +138,11 @@ class MessageGroupingTest {
         assertEquals(4f, bubbleCorners(BubblePosition.FIRST, isMe = false).bottomStart, 0f)
         assertEquals(4f, bubbleCorners(BubblePosition.LAST, isMe = false).topStart, 0f)
     }
+
+    @Test
+    fun outOfBoundsIndexReturnsSingle() {
+        assertEquals(BubblePosition.SINGLE, bubblePosition(emptyList(), 1505))
+        assertEquals(BubblePosition.SINGLE, bubblePosition(listOf(msg(1, true)), -1))
+        assertEquals(BubblePosition.SINGLE, bubblePosition(listOf(msg(1, true)), 1))
+    }
 }

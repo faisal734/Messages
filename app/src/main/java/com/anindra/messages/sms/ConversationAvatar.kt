@@ -129,9 +129,24 @@ object ConversationAvatar {
         val id = contactId(context, address)
         val bitmap = id?.let { contactId ->
             val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             ContactsContract.Contacts.openContactPhotoInputStream(
-                context.contentResolver, uri, true
-            )?.use { BitmapFactory.decodeStream(it) }
+                context.contentResolver, uri, false
+            )?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                null
+            } else {
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= SIZE_PX &&
+                    bounds.outHeight / (sample * 2) >= SIZE_PX
+                ) {
+                    sample *= 2
+                }
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                ContactsContract.Contacts.openContactPhotoInputStream(
+                    context.contentResolver, uri, false
+                )?.use { BitmapFactory.decodeStream(it, null, opts) }
+            }
         }
         bitmap?.let { scaled(it) }
     } catch (_: Exception) {
@@ -147,7 +162,7 @@ object ConversationAvatar {
             ?.use { if (it.moveToFirst()) it.getLong(0) else null }
     }
 
-    /** Centre-crops to a square and scales to the adaptive grid. */
+    /** Centre-crops to a square and scales to the adaptive grid, recycling temporaries. */
     private fun scaled(source: Bitmap): Bitmap {
         val side = minOf(source.width, source.height)
         val square = Bitmap.createBitmap(
@@ -157,14 +172,19 @@ object ConversationAvatar {
             side,
             side
         )
-        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        val target = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
-        Canvas(target).drawBitmap(
-            square,
-            null,
-            android.graphics.Rect(0, 0, SIZE_PX, SIZE_PX),
-            paint
-        )
-        return target
+        try {
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+            val target = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
+            Canvas(target).drawBitmap(
+                square,
+                null,
+                android.graphics.Rect(0, 0, SIZE_PX, SIZE_PX),
+                paint
+            )
+            return target
+        } finally {
+            if (square !== source) square.recycle()
+            if (!source.isRecycled) source.recycle()
+        }
     }
 }
